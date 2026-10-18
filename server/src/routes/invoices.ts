@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../index';
 import { authenticate } from '../utils/auth';
 import { sendProcessUpdateEmail } from '../services/emailService';
+import { getWebUrl } from '../utils/config';
 
 const createInvoiceSchema = z.object({
     projectId: z.string().min(1),
@@ -101,7 +102,7 @@ export async function invoiceRoutes(server: FastifyInstance) {
                     { label: 'Client', value: project.clientEmail || 'Client' }
                 ],
                 actionText: 'View Invoices',
-                actionUrl: 'http://localhost:3000/?view=invoices'
+                actionUrl: `${getWebUrl()}/?view=invoices`
             }).catch(err => console.error('[Invoice Email Error]', err));
         }
 
@@ -118,7 +119,7 @@ export async function invoiceRoutes(server: FastifyInstance) {
                     { label: 'Due Date', value: invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'Upon Receipt' }
                 ],
                 actionText: 'Review Invoice & Pay',
-                actionUrl: `http://localhost:3000/client/access/${project.clientAccessParam}`
+                actionUrl: `${getWebUrl()}/client/access/${project.clientAccessParam}`
             }).catch(err => console.error('[Client Invoice Email Error]', err));
         }
 
@@ -213,7 +214,7 @@ export async function invoiceRoutes(server: FastifyInstance) {
                     { label: 'Date', value: new Date().toLocaleDateString() }
                 ],
                 actionText: 'View Payments Ledger',
-                actionUrl: 'http://localhost:3000/?view=finance'
+                actionUrl: `${getWebUrl()}/?view=finance`
             }).catch(err => console.error('[Payment Notification Error]', err));
         }
 

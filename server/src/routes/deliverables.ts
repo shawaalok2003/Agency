@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../index';
 import { authenticate } from '../utils/auth';
 import { sendProcessUpdateEmail } from '../services/emailService';
+import { getWebUrl } from '../utils/config';
 
 const createDeliverableSchema = z.object({
     projectId: z.string().uuid(),
@@ -261,7 +262,7 @@ export async function deliverableRoutes(server: FastifyInstance) {
                     { label: 'Date', value: new Date().toLocaleString() }
                 ],
                 actionText: 'View Deliverables in Project',
-                actionUrl: `http://localhost:3000/projects/${deliverable.projectId}`
+                actionUrl: `${getWebUrl()}/projects/${deliverable.projectId}`
             }).catch(err => console.error('[Approval Notification Error]', err));
         }
 

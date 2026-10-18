@@ -26,7 +26,14 @@ const buildServer = async () => {
     const server = (0, fastify_1.default)({
         logger: true,
         rewriteUrl: (req) => {
-            return req.url ? req.url.replace(/\/{2,}/g, '/') : '/';
+            let url = req.url ? req.url.replace(/\/{2,}/g, '/') : '/';
+            if (url.startsWith('/api/')) {
+                url = url.slice(4);
+            }
+            else if (url === '/api') {
+                url = '/';
+            }
+            return url;
         }
     });
     await server.register(cors_1.default, {
@@ -73,8 +80,15 @@ const start = async () => {
 if (require.main === module) {
     start();
 }
+let cachedApp = null;
+const getApp = async () => {
+    if (!cachedApp) {
+        cachedApp = await buildServer();
+        await cachedApp.ready();
+    }
+    return cachedApp;
+};
 exports.default = async (req, res) => {
-    const app = await buildServer();
-    await app.ready();
+    const app = await getApp();
     app.server.emit('request', req, res);
 };

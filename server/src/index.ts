@@ -23,7 +23,13 @@ const buildServer = async () => {
     const server = Fastify({
         logger: true,
         rewriteUrl: (req) => {
-            return req.url ? req.url.replace(/\/{2,}/g, '/') : '/';
+            let url = req.url ? req.url.replace(/\/{2,}/g, '/') : '/';
+            if (url.startsWith('/api/')) {
+                url = url.slice(4);
+            } else if (url === '/api') {
+                url = '/';
+            }
+            return url;
         }
     });
 
@@ -77,8 +83,16 @@ if (require.main === module) {
     start();
 }
 
+let cachedApp: FastifyInstance | null = null;
+const getApp = async () => {
+    if (!cachedApp) {
+        cachedApp = await buildServer();
+        await cachedApp.ready();
+    }
+    return cachedApp;
+};
+
 export default async (req: any, res: any) => {
-    const app = await buildServer();
-    await app.ready();
+    const app = await getApp();
     app.server.emit('request', req, res);
 };

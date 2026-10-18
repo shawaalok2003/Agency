@@ -5,6 +5,7 @@ const zod_1 = require("zod");
 const index_1 = require("../index");
 const auth_1 = require("../utils/auth");
 const emailService_1 = require("../services/emailService");
+const config_1 = require("../utils/config");
 const createDeliverableSchema = zod_1.z.object({
     projectId: zod_1.z.string().uuid(),
     fileUrl: zod_1.z.string().url(), // S3 URL
@@ -237,7 +238,7 @@ async function deliverableRoutes(server) {
                     { label: 'Date', value: new Date().toLocaleString() }
                 ],
                 actionText: 'View Deliverables in Project',
-                actionUrl: `http://localhost:3000/projects/${deliverable.projectId}`
+                actionUrl: `${(0, config_1.getWebUrl)()}/projects/${deliverable.projectId}`
             }).catch(err => console.error('[Approval Notification Error]', err));
         }
         return approval;

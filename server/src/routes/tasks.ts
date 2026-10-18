@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../index';
 import { authenticate } from '../utils/auth';
 import { sendProcessUpdateEmail } from '../services/emailService';
+import { getWebUrl } from '../utils/config';
 
 export async function taskRoutes(server: FastifyInstance) {
     // Get all tasks for user's projects
@@ -75,7 +76,7 @@ export async function taskRoutes(server: FastifyInstance) {
                         { label: 'Due Date', value: task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'None' }
                     ],
                     actionText: 'View Task in Project',
-                    actionUrl: `http://localhost:3000/projects/${task.projectId}`
+                    actionUrl: `${getWebUrl()}/projects/${task.projectId}`
                 }).catch(err => console.error('[Email Notification Error]', err));
             }
 
@@ -122,7 +123,7 @@ export async function taskRoutes(server: FastifyInstance) {
                         { label: 'Updated', value: new Date().toLocaleTimeString() }
                     ],
                     actionText: 'Open Project',
-                    actionUrl: `http://localhost:3000/projects/${task.projectId}`
+                    actionUrl: `${getWebUrl()}/projects/${task.projectId}`
                 }).catch(err => console.error('[Email Notification Error]', err));
             }
 
