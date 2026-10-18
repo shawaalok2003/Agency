@@ -295,14 +295,20 @@ export default function Sidebar({
             >
                 {/* Header / Logo */}
                 <div className="px-2 pt-2 pb-4 flex items-center justify-between border-b border-white/[0.06] mb-3">
-                    <Link href="/?view=dashboard" className="flex items-center gap-2 group">
-                        <img
-                            src="/logo.png"
-                            alt="agnecyos"
-                            className="h-11 w-auto max-w-[185px] object-contain rounded-xl border border-white/10 group-hover:border-indigo-500/40 transition-all shadow-md shadow-indigo-500/10"
-                        />
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 uppercase tracking-widest shrink-0">
-                            v2.4
+                    <Link href="/?view=dashboard" className="flex items-center gap-2.5 group">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-[1px] shadow-lg shadow-indigo-500/25 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                            <div className="w-full h-full bg-[#070b14] rounded-[11px] flex items-center justify-center">
+                                <span className="material-symbols-outlined text-indigo-400 text-lg font-bold">sync_alt</span>
+                            </div>
+                        </div>
+                        <div className="flex flex-col">
+                            <span className="text-base font-extrabold tracking-tight text-white flex items-center">
+                                Scope<span className="text-indigo-400">Sync</span>
+                            </span>
+                            <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency OS</span>
+                        </div>
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 ml-auto rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 uppercase tracking-widest shrink-0">
+                            Free
                         </span>
                     </Link>
                     <button
@@ -355,73 +361,20 @@ export default function Sidebar({
 
                 {/* Bottom Subscription & User Profile */}
                 <div className="mt-auto pt-4 border-t border-white/[0.06] space-y-3">
-                    {/* Subscription Status Card */}
-                    {isPro ? (
-                        <div className="p-3 rounded-xl bg-gradient-to-r from-emerald-950/40 to-teal-950/20 border border-emerald-500/20">
-                            <div className="flex items-center justify-between text-xs mb-1">
-                                <span className="flex items-center gap-1.5 font-bold text-emerald-400">
-                                    <ShieldCheck size={14} /> Growth Plan
-                                </span>
-                                <span className="text-[10px] text-gray-400">Renews Oct 28, 2026</span>
-                            </div>
-                            <div className="text-[11px] text-gray-400">
-                                Unlimited projects & client portals
-                            </div>
+                    {/* Free Edition Status Card */}
+                    <div className="p-3 rounded-xl bg-gradient-to-r from-indigo-950/40 via-purple-950/30 to-indigo-950/20 border border-indigo-500/20">
+                        <div className="flex items-center justify-between text-xs mb-1">
+                            <span className="flex items-center gap-1.5 font-bold text-indigo-300">
+                                <Sparkles size={13} className="text-indigo-400" /> ScopeSync Core
+                            </span>
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase tracking-wider">
+                                Free For Now
+                            </span>
                         </div>
-                    ) : isTrialActive ? (
-                        <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-950/60 to-purple-950/40 border border-indigo-500/30">
-                            <div className="flex items-center justify-between mb-1">
-                                <span className="text-xs font-bold text-indigo-300 flex items-center gap-1">
-                                    <Sparkles size={13} className="text-indigo-400" /> Pro Trial
-                                </span>
-                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">
-                                    {trialDaysRemaining}d remaining
-                                </span>
-                            </div>
-                            <p className="text-[11px] text-gray-400 mb-2.5">
-                                Using all premium agency features
-                            </p>
-                            <button
-                                onClick={async () => {
-                                    if (confirm('Upgrade to Pro Growth Plan?')) {
-                                        try {
-                                            await api.post('/auth/upgrade');
-                                            alert('Upgraded to Pro Plan!');
-                                            window.location.reload();
-                                        } catch (e) {
-                                            alert('Upgrade failed.');
-                                        }
-                                    }
-                                }}
-                                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs py-2 rounded-lg font-bold shadow-md shadow-indigo-600/30 transition-all active:scale-95 flex items-center justify-center gap-1.5"
-                            >
-                                Upgrade Plan <ChevronRight size={13} />
-                            </button>
+                        <div className="text-[11px] text-gray-400">
+                            Unlimited projects & scope tracking (Free for now)
                         </div>
-                    ) : (
-                        <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-                            <div className="text-xs font-bold text-gray-300 mb-1">Free Plan</div>
-                            <p className="text-[11px] text-gray-400 mb-2">
-                                Unlock unlimited projects, GST & client portals.
-                            </p>
-                            <button
-                                onClick={async () => {
-                                    if (confirm('Upgrade to Pro Plan?')) {
-                                        try {
-                                            await api.post('/auth/upgrade');
-                                            alert('Upgraded to Pro Plan!');
-                                            window.location.reload();
-                                        } catch (e) {
-                                            alert('Upgrade failed.');
-                                        }
-                                    }
-                                }}
-                                className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 text-white text-xs py-2 rounded-lg font-bold shadow-md transition-all active:scale-95"
-                            >
-                                Upgrade Plan
-                            </button>
-                        </div>
-                    )}
+                    </div>
 
                     {/* User Profile Bar */}
                     {user && (

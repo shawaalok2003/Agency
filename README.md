@@ -1,6 +1,6 @@
-# agnecyos
+# ScopeSync
 
-A specialized Internal OS for freelancers and small agencies to manage deliverables, approvals, and invoices.
+Agency and project scope operating software for modern agencies, design studios, and engineering teams to sync scopes, manage client approvals, track daily attendance, and organize deliverables — free to use for now.
 
 ## Project Structure
 

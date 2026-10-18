@@ -8,8 +8,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "agnecyos - The Modern Agency Operating System",
-  description: "Internal OS for modern agencies to manage deliverables, approvals, invoices, and profitability.",
+  title: "ScopeSync - Free Agency & Project Scope Operating System",
+  description: "Internal OS for modern agencies to manage project scopes, client approvals, team attendance, deliverables, and invoices — free to use for now.",
   icons: {
     icon: "/logo.png",
     shortcut: "/logo.png",

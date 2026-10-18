@@ -1,11 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 
 export default function PricingPage() {
-    const [billingInterval, setBillingInterval] = useState<'monthly' | 'yearly'>('monthly');
-
     return (
         <div className="bg-[#030712] text-slate-300 font-sans min-h-screen relative overflow-x-hidden selection:bg-indigo-500 selection:text-white">
             <style jsx global>{`
@@ -30,12 +28,9 @@ export default function PricingPage() {
                 .glow-emerald {
                     background: radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, transparent 70%);
                 }
-                .pro-glow {
-                    box-shadow: 0 0 40px -10px rgba(80, 72, 229, 0.4);
-                    border: 1px solid rgba(80, 72, 229, 0.5);
-                }
-                .material-symbols-outlined {
-                    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+                .free-glow {
+                    box-shadow: 0 0 50px -10px rgba(99, 102, 241, 0.35);
+                    border: 1px solid rgba(99, 102, 241, 0.4);
                 }
             `}</style>
 
@@ -45,288 +40,184 @@ export default function PricingPage() {
                 <div className="absolute bottom-0 right-0 w-[50%] h-[50%] glow-emerald"></div>
             </div>
 
-            {/* Navigation (Floating Pill from LandingPage) */}
+            {/* Navigation */}
             <nav className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-6 px-4">
-                <div className="glass max-w-7xl w-full flex items-center justify-between px-8 py-4 rounded-full">
-                    <Link href="/" className="flex items-center gap-3">
-                        <img src="/logo.png" alt="agnecyos" className="h-12 md:h-14 w-auto object-contain rounded-xl border border-white/15 shadow-md hover:scale-105 transition-all" />
+                <div className="glass max-w-7xl w-full flex items-center justify-between px-6 sm:px-8 py-3.5 rounded-full shadow-2xl">
+                    <Link href="/" className="flex items-center gap-2.5 group">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-[1px] shadow-lg shadow-indigo-500/25 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                            <div className="w-full h-full bg-[#070b14] rounded-[11px] flex items-center justify-center">
+                                <span className="material-symbols-outlined text-indigo-400 text-xl font-bold">sync_alt</span>
+                            </div>
+                        </div>
+                        <div className="flex flex-col">
+                            <span className="text-xl font-black tracking-tight text-white flex items-center">
+                                Scope<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Sync</span>
+                            </span>
+                            <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency OS</span>
+                        </div>
                     </Link>
+
                     <div className="hidden md:flex items-center gap-8">
-                        <Link href="/portfolio" className="text-slate-400 hover:text-white text-sm font-medium transition-colors">Showcase</Link>
-                        <Link href="/workflow" className="text-slate-400 hover:text-white text-sm font-medium transition-colors">Workflow</Link>
-                        <Link href="/features" className="text-slate-400 hover:text-white text-sm font-medium transition-colors">Features</Link>
-                        <Link href="/pricing" className="text-white text-sm font-medium transition-colors">Pricing</Link>
+                        <Link href="/workflow" className="text-slate-400 hover:text-white text-sm font-medium transition-colors">
+                            Workflow
+                        </Link>
+                        <Link href="/features" className="text-slate-400 hover:text-white text-sm font-medium transition-colors">
+                            Features
+                        </Link>
+                        <Link href="/pricing" className="text-indigo-400 hover:text-indigo-300 text-sm font-semibold flex items-center gap-1.5 transition-colors">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            100% Free Software
+                        </Link>
                     </div>
-                    <div className="flex items-center gap-4">
+
+                    <div className="flex items-center gap-3">
                         <Link href="/login">
-                            <button className="text-slate-400 hover:text-white text-sm font-medium transition-colors">Login</button>
+                            <button className="text-slate-400 hover:text-white text-sm font-medium px-3 py-2 transition-colors">
+                                Sign In
+                            </button>
                         </Link>
                         <Link href="/login">
-                            <button className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-6 py-2.5 rounded-full transition-all shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/40">
-                                Get Started
+                            <button className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-5 py-2.5 rounded-full transition-all shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40">
+                                Get Started Free
                             </button>
                         </Link>
                     </div>
                 </div>
             </nav>
 
-            <main className="max-w-7xl mx-auto px-6 py-48 relative">
+            <main className="max-w-7xl mx-auto px-6 pt-44 sm:pt-48 pb-28 relative">
                 {/* Page Heading */}
                 <div className="text-center mb-16">
-                    <h1 className="hero-gradient-text text-5xl md:text-7xl font-black tracking-tight mb-6">Scalable Pricing for <br /><span className="text-indigo-500">Modern Agencies</span></h1>
-                    <p className="text-slate-400 text-xl max-w-2xl mx-auto">
-                        The all-in-one operating system for your creative business. Choose a plan that grows with your team.
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-bold uppercase tracking-widest border border-emerald-500/20 mb-6">
+                        <span>★</span> Zero Costing • Free To Use For Now
+                    </div>
+                    <h1 className="hero-gradient-text text-5xl md:text-7xl font-black tracking-tight mb-6">
+                        ScopeSync is Free. <br />
+                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-cyan-400 to-emerald-400">
+                            Zero Costing • Free To Use For Now
+                        </span>
+                    </h1>
+                    <p className="text-slate-400 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
+                        We removed subscription tiers and costing barriers. Every agency feature is fully unlocked and free to use for now for your entire team and unlimited clients.
                     </p>
                 </div>
 
-                {/* Billing Toggle */}
-                <div className="flex flex-col items-center justify-center mb-20">
-                    <div className="relative flex items-center p-1 bg-white/5 rounded-xl w-fit border border-white/10 mb-3">
-                        <button
-                            onClick={() => setBillingInterval('monthly')}
-                            className={`px-6 py-2 text-sm font-bold rounded-lg transition-all ${billingInterval === 'monthly' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/25' : 'text-slate-400 hover:text-white'}`}
-                        >
-                            Monthly
-                        </button>
-                        <button
-                            onClick={() => setBillingInterval('yearly')}
-                            className={`px-6 py-2 text-sm font-bold rounded-lg transition-all ${billingInterval === 'yearly' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/25' : 'text-slate-400 hover:text-white'}`}
-                        >
-                            Yearly
-                        </button>
-                        <div className="absolute -right-24 top-1/2 -translate-y-1/2 px-3 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-black uppercase tracking-wider rounded-full border border-emerald-500/20">
-                            Save 20%
-                        </div>
-                    </div>
-                    <span className="text-xs text-slate-400 font-medium flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                        Prices in Indian Currency (₹ INR) &bull; Transparent Flat Pricing
-                    </span>
-                </div>
+                {/* Free Software Feature Spotlight Card */}
+                <div className="max-w-4xl mx-auto mb-24">
+                    <div className="glass-card free-glow rounded-[2.5rem] p-8 sm:p-14 relative overflow-hidden bg-[#090d1e]/90">
+                        <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 blur-[100px] rounded-full pointer-events-none"></div>
 
-                {/* Pricing Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-end mb-32">
-                    {/* Starter */}
-                    <div className="glass-card rounded-3xl p-8 flex flex-col h-fit transition-transform hover:-translate-y-2">
-                        <div className="mb-8">
-                            <h3 className="text-xl font-bold mb-2 text-white">Starter</h3>
-                            <div className="flex items-baseline gap-1">
-                                <span className="text-4xl md:text-5xl font-black text-white">
-                                    ₹{billingInterval === 'monthly' ? '3,999' : '2,999'}
-                                </span>
-                                <span className="text-slate-500 text-sm font-medium">/mo</span>
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 pb-10 border-b border-white/10">
+                            <div>
+                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-emerald-500/20 text-emerald-400 font-bold text-xs uppercase tracking-wider mb-3">
+                                    Full Agency Edition
+                                </div>
+                                <h3 className="text-3xl sm:text-4xl font-extrabold text-white">ScopeSync Core</h3>
+                                <p className="text-slate-400 text-sm mt-1">Complete agency operating system for creative studios & dev shops.</p>
                             </div>
-                            <p className="text-sm text-slate-400 mt-4 leading-relaxed">Perfect for solo practitioners and small teams just starting out.</p>
+                            <div className="text-left md:text-right">
+                                <div className="text-5xl sm:text-6xl font-black text-white flex items-baseline md:justify-end gap-2">
+                                    ₹0 <span className="text-lg font-semibold text-emerald-400 tracking-wide uppercase">Free To Use For Now</span>
+                                </div>
+                                <span className="text-xs text-slate-400">No credit card • Free to use for now • No per-seat fee</span>
+                            </div>
                         </div>
-                        <Link href="/login">
-                            <button className="w-full py-4 px-6 rounded-xl bg-white/5 text-sm font-bold hover:bg-white/10 transition-all mb-8 border border-white/5 text-white">
-                                Get Started
-                            </button>
-                        </Link>
-                        <div className="space-y-4">
+
+                        {/* Feature Checklist */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8 py-10">
                             {[
-                                'Up to 5 Projects',
-                                'Basic CRM Tools',
-                                '2 Team Seats',
-                                'Community Support'
+                                'Unlimited Projects & Scope Trackers',
+                                'Unlimited Client Magic Link Approvals',
+                                'Daily Attendance & Check-In System',
+                                'Live Daily Task Reports & Workload Feed',
+                                'Interactive Kanban Sprint Boards',
+                                'Automated Invoicing & GST Math',
+                                'Inter-Team Real-time Chat',
+                                'GitHub Organization Commit Sync',
+                                'Deliverable Audit Trail & History',
+                                'White-labeled Client Portals'
                             ].map((feature, i) => (
-                                <div key={i} className="flex items-center gap-3 text-sm text-slate-300">
-                                    <span className="material-symbols-outlined text-emerald-500 text-lg">check_circle</span>
-                                    {feature}
+                                <div key={i} className="flex items-center gap-3 text-sm text-slate-200">
+                                    <div className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                                        <span className="material-symbols-outlined text-sm font-bold">check</span>
+                                    </div>
+                                    <span>{feature}</span>
                                 </div>
                             ))}
                         </div>
-                    </div>
 
-                    {/* Pro (Featured) */}
-                    <div className="glass-card pro-glow rounded-3xl p-8 flex flex-col relative md:scale-110 z-10 bg-[#0b0f19]/80 transition-transform hover:-translate-y-2">
-                        <div className="absolute -top-5 left-1/2 -translate-x-1/2 px-4 py-1.5 bg-indigo-600 rounded-full text-[10px] font-black uppercase tracking-[0.1em] text-white shadow-lg shadow-indigo-600/20">
-                            Most Popular
-                        </div>
-                        <div className="mb-8">
-                            <h3 className="text-xl font-bold mb-2 text-white">Pro</h3>
-                            <div className="flex items-baseline gap-1">
-                                <span className="text-5xl md:text-6xl font-black text-white">
-                                    ₹{billingInterval === 'monthly' ? '7,999' : '5,999'}
-                                </span>
-                                <span className="text-slate-500 text-sm font-medium">/mo</span>
+                        <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-6">
+                            <div className="text-xs text-slate-400">
+                                Ready to deploy? Instant setup takes under 60 seconds.
                             </div>
-                            <p className="text-sm text-slate-400 mt-4 leading-relaxed">Everything you need to scale your agency operations effectively.</p>
+                            <Link href="/login" className="w-full sm:w-auto">
+                                <button className="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-extrabold text-base rounded-2xl shadow-xl shadow-indigo-600/30 transition-all hover:scale-[1.02]">
+                                    Launch ScopeSync Free →
+                                </button>
+                            </Link>
                         </div>
-                        <Link href="/login">
-                            <button className="w-full py-4 px-6 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-500 transition-all shadow-lg shadow-indigo-600/20 mb-8">
-                                Start 14-Day Free Trial
-                            </button>
-                        </Link>
-                        <div className="space-y-4">
-                            {[
-                                'Unlimited Projects',
-                                'Advanced Automation',
-                                '10 Team Seats',
-                                'Priority Email Support',
-                                'Custom Workflows'
-                            ].map((feature, i) => (
-                                <div key={i} className="flex items-center gap-3 text-sm font-semibold text-white">
-                                    <span className="material-symbols-outlined text-emerald-500 text-lg">check_circle</span>
-                                    {feature}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Enterprise */}
-                    <div className="glass-card rounded-3xl p-8 flex flex-col h-fit transition-transform hover:-translate-y-2">
-                        <div className="mb-8">
-                            <h3 className="text-xl font-bold mb-2 text-white">Enterprise</h3>
-                            <div className="flex items-baseline gap-1">
-                                <span className="text-4xl md:text-5xl font-black text-white">Custom</span>
-                            </div>
-                            <p className="text-sm text-slate-400 mt-4 leading-relaxed">Tailored solutions for large-scale creative agencies with custom needs.</p>
-                        </div>
-                        <a href="https://wa.me/916290529857" target="_blank" rel="noopener noreferrer">
-                            <button className="w-full py-4 px-6 rounded-xl bg-white/5 text-sm font-bold hover:bg-white/10 transition-all mb-8 border border-white/5 text-white">
-                                Contact Sales / WhatsApp
-                            </button>
-                        </a>
-                        <div className="space-y-4">
-                            {[
-                                'White-label Portal',
-                                'Unlimited Seats',
-                                'Dedicated Success Manager',
-                                'SSO & SAML Security'
-                            ].map((feature, i) => (
-                                <div key={i} className="flex items-center gap-3 text-sm text-slate-300">
-                                    <span className="material-symbols-outlined text-emerald-500 text-lg">check_circle</span>
-                                    {feature}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Comparison Table Section */}
-                <div className="mb-32">
-                    <h2 className="text-3xl font-bold mb-12 text-center text-white">Compare Plan Features</h2>
-                    <div className="overflow-x-auto rounded-3xl glass-card border border-white/5">
-                        <table className="w-full text-left border-collapse">
-                            <thead>
-                                <tr className="border-b border-white/10 bg-white/[0.02]">
-                                    <th className="p-6 text-xs font-bold text-slate-400 uppercase tracking-widest">Features</th>
-                                    <th className="p-6 text-sm font-bold text-center text-white">Starter</th>
-                                    <th className="p-6 text-sm font-bold text-center text-indigo-400">Pro</th>
-                                    <th className="p-6 text-sm font-bold text-center text-white">Enterprise</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-white/5">
-                                <tr className="hover:bg-white/[0.02] transition-colors">
-                                    <td className="p-6 text-sm text-slate-300">Active Projects</td>
-                                    <td className="p-6 text-sm text-center text-slate-300">5</td>
-                                    <td className="p-6 text-sm text-center font-bold text-white">Unlimited</td>
-                                    <td className="p-6 text-sm text-center text-slate-300">Unlimited</td>
-                                </tr>
-                                <tr className="hover:bg-white/[0.02] transition-colors">
-                                    <td className="p-6 text-sm text-slate-300">CRM & Pipeline</td>
-                                    <td className="p-6 text-sm text-center"><span className="material-symbols-outlined text-emerald-500 text-lg">check</span></td>
-                                    <td className="p-6 text-sm text-center"><span className="material-symbols-outlined text-emerald-500 text-lg">check</span></td>
-                                    <td className="p-6 text-sm text-center"><span className="material-symbols-outlined text-emerald-500 text-lg">check</span></td>
-                                </tr>
-                                <tr className="hover:bg-white/[0.02] transition-colors">
-                                    <td className="p-6 text-sm text-slate-300">Financial Reporting</td>
-                                    <td className="p-6 text-sm text-center text-slate-300">Basic</td>
-                                    <td className="p-6 text-sm text-center font-bold text-white">Advanced</td>
-                                    <td className="p-6 text-sm text-center text-slate-300">Custom</td>
-                                </tr>
-                                <tr className="hover:bg-white/[0.02] transition-colors">
-                                    <td className="p-6 text-sm text-slate-300">Automations</td>
-                                    <td className="p-6 text-sm text-center text-slate-500">—</td>
-                                    <td className="p-6 text-sm text-center font-bold text-white">Unlimited</td>
-                                    <td className="p-6 text-sm text-center text-slate-300">Unlimited</td>
-                                </tr>
-                                <tr className="hover:bg-white/[0.02] transition-colors">
-                                    <td className="p-6 text-sm text-slate-300">White-labeling</td>
-                                    <td className="p-6 text-sm text-center text-slate-500">—</td>
-                                    <td className="p-6 text-sm text-center text-slate-500">—</td>
-                                    <td className="p-6 text-sm text-center"><span className="material-symbols-outlined text-emerald-500 text-lg">check</span></td>
-                                </tr>
-                                <tr className="hover:bg-white/[0.02] transition-colors">
-                                    <td className="p-6 text-sm text-slate-300">Support</td>
-                                    <td className="p-6 text-sm text-center text-slate-300">Email</td>
-                                    <td className="p-6 text-sm text-center font-bold text-white">Priority</td>
-                                    <td className="p-6 text-sm text-center text-slate-300">24/7 Phone</td>
-                                </tr>
-                            </tbody>
-                        </table>
                     </div>
                 </div>
 
                 {/* FAQ Section */}
-                <div className="max-w-3xl mx-auto">
-                    <h2 className="text-3xl font-bold mb-12 text-center text-white">Frequently Asked Questions</h2>
+                <div className="max-w-4xl mx-auto">
+                    <h2 className="text-3xl font-black text-white text-center mb-12">Frequently Asked Questions</h2>
                     <div className="space-y-4">
-                        <div className="glass-card rounded-2xl p-6 cursor-pointer group hover:border-indigo-500/50 transition-all border border-white/5">
-                            <details className="group">
-                                <summary className="flex items-center justify-between list-none cursor-pointer">
-                                    <h4 className="font-bold text-white">Can I switch plans later?</h4>
-                                    <span className="material-symbols-outlined text-slate-500 group-hover:text-indigo-500 transition-colors group-open:rotate-180">expand_more</span>
-                                </summary>
-                                <div className="mt-4 text-sm text-slate-400 leading-relaxed">
-                                    Yes, you can upgrade or downgrade your plan at any time. Changes will be reflected in your next billing cycle.
-                                </div>
-                            </details>
-                        </div>
-                        <div className="glass-card rounded-2xl p-6 cursor-pointer group hover:border-indigo-500/50 transition-all border border-white/5">
-                            <details className="group" open>
-                                <summary className="flex items-center justify-between list-none cursor-pointer">
-                                    <h4 className="font-bold text-white">Is there a free trial available?</h4>
-                                    <span className="material-symbols-outlined text-slate-500 group-hover:text-indigo-500 transition-colors group-open:rotate-180">expand_more</span>
-                                </summary>
-                                <div className="mt-4 text-sm text-slate-400 leading-relaxed">
-                                    Absolutely. We offer a 14-day free trial on the Pro plan so you can experience the full power of agnecyos before committing.
-                                </div>
-                            </details>
-                        </div>
-                        <div className="glass-card rounded-2xl p-6 cursor-pointer group hover:border-indigo-500/50 transition-all border border-white/5">
-                            <details className="group">
-                                <summary className="flex items-center justify-between list-none cursor-pointer">
-                                    <h4 className="font-bold text-white">What kind of support do you offer?</h4>
-                                    <span className="material-symbols-outlined text-slate-500 group-hover:text-indigo-500 transition-colors group-open:rotate-180">expand_more</span>
-                                </summary>
-                                <div className="mt-4 text-sm text-slate-400 leading-relaxed">
-                                    Our data-driven support system includes community access for Starter plans, priority email for Pro, and dedicated phone support for Enterprise clients.
-                                </div>
-                            </details>
-                        </div>
-                        <div className="glass-card rounded-2xl p-6 cursor-pointer group hover:border-indigo-500/50 transition-all border border-white/5">
-                            <details className="group">
-                                <summary className="flex items-center justify-between list-none cursor-pointer">
-                                    <h4 className="font-bold text-white">Do you offer discounts for non-profits?</h4>
-                                    <span className="material-symbols-outlined text-slate-500 group-hover:text-indigo-500 transition-colors group-open:rotate-180">expand_more</span>
-                                </summary>
-                                <div className="mt-4 text-sm text-slate-400 leading-relaxed">
-                                    Yes! We love supporting organizations that do good. Contact our sales team with proof of your non-profit status for a special discount.
-                                </div>
-                            </details>
-                        </div>
+                        {[
+                            {
+                                q: "Why is ScopeSync free to use for now?",
+                                a: "We believe agencies and clients do their best work when tools facilitate collaboration rather than gatekeeping it behind paywalls and per-seat taxes. ScopeSync is built to provide an uncompromised project and scope OS."
+                            },
+                            {
+                                q: "Are there any hidden costs or feature restrictions?",
+                                a: "No. You get access to all features: project workspaces, client approvals, team attendance, daily trackers, invoicing, and pipelines without any charges."
+                            },
+                            {
+                                q: "Can I add multiple clients and team members?",
+                                a: "Yes. ScopeSync does not restrict how many projects you create, how many team members join, or how many clients access project approval portals."
+                            },
+                            {
+                                q: "How do I start?",
+                                a: "Click 'Get Started Free' or 'Sign In', create your workspace account, and invite your team or create your first project immediately."
+                            }
+                        ].map((faq, i) => (
+                            <div key={i} className="glass p-6 sm:p-8 rounded-2xl border border-white/5 bg-[#080d1d]/60">
+                                <h3 className="text-lg font-bold text-white mb-2">{faq.q}</h3>
+                                <p className="text-sm text-slate-400 leading-relaxed">{faq.a}</p>
+                            </div>
+                        ))}
                     </div>
+                </div>
+
+                {/* Bottom CTA */}
+                <div className="text-center mt-24">
+                    <Link href="/login">
+                        <button className="px-10 py-4 bg-white text-[#030712] font-black text-base rounded-2xl hover:bg-slate-200 transition-all shadow-xl">
+                            Start Using ScopeSync Today (Free)
+                        </button>
+                    </Link>
                 </div>
             </main>
 
             {/* Footer */}
             <footer className="max-w-7xl mx-auto px-6 py-16 border-t border-white/5 relative">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
-                    <div className="col-span-1 md:col-span-2 space-y-6">
-                        <Link href="/" className="flex items-center gap-3">
-                            <img src="/logo.png" alt="agnecyos" className="h-11 md:h-12 w-auto object-contain rounded-xl border border-white/10 shadow-sm" />
-                        </Link>
-                        <p className="text-slate-500 max-w-sm">The world's most advanced agency management platform for teams that demand excellence.</p>
+                <div className="flex flex-col md:flex-row justify-between items-center gap-6 text-slate-500 text-sm">
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-400 flex items-center justify-center p-[1px]">
+                            <div className="w-full h-full bg-[#070b14] rounded-[7px] flex items-center justify-center">
+                                <span className="material-symbols-outlined text-indigo-400 text-sm font-bold">sync_alt</span>
+                            </div>
+                        </div>
+                        <span className="text-base font-extrabold tracking-tight text-white">
+                            Scope<span className="text-indigo-400">Sync</span>
+                        </span>
                     </div>
-                    <div className="flex gap-8 text-sm text-slate-500 hover:text-white transition-colors">
-                        <a href="#">Privacy Policy</a>
-                        <a href="#">Terms of Service</a>
+                    <div className="flex gap-8 text-sm text-slate-400">
+                        <Link href="/workflow" className="hover:text-white transition-colors">Workflow</Link>
+                        <Link href="/features" className="hover:text-white transition-colors">Features</Link>
+                        <Link href="/login" className="hover:text-white transition-colors">Login</Link>
                     </div>
-                </div>
-                <div className="flex flex-col md:flex-row justify-between items-center gap-8 pt-8 border-t border-white/5">
-                    <p className="text-slate-500 text-sm">© 2024 agnecyos. Built for the modern web.</p>
+                    <p>© 2026 ScopeSync. Free Agency & Scope Management Software.</p>
                 </div>
             </footer>
         </div>

@@ -7,7 +7,7 @@ const getSmtpConfig = () => {
     // with reliable default fallback to the configured agnecyos Google SMTP credentials.
     const user = (process.env.SMTP_USER || process.env.EMAIL_USER || 'aalokentre22@gmail.com').trim();
     const pass = (process.env.SMTP_PASS || process.env.EMAIL_PASS || 'dmre boyu hnwl jaou').trim();
-    const from = process.env.EMAIL_FROM?.trim() || `agnecyos <${user}>`;
+    const from = process.env.EMAIL_FROM?.trim() || `ScopeSync <${user}>`;
     const isConfigured = Boolean(user && pass && pass !== 'your_16_character_app_password');
 
     return { host, port, user, pass, from, isConfigured };
@@ -31,7 +31,7 @@ function createTransporter(portNumber: number) {
     } as any);
 }
 
-// Base responsive HTML wrapper for agnecyos branded emails
+// Base responsive HTML wrapper for ScopeSync branded emails
 function emailTemplateWrapper(contentHtml: string, previewText: string = ''): string {
     return `
     <!DOCTYPE html>
@@ -39,7 +39,7 @@ function emailTemplateWrapper(contentHtml: string, previewText: string = ''): st
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>agnecyos Notification</title>
+        <title>ScopeSync Notification</title>
         <style>
             body { margin: 0; padding: 0; background-color: #030712; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #f3f4f6; }
             .container { max-width: 580px; margin: 30px auto; background-color: #0a0f1d; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.08); overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
@@ -65,15 +65,15 @@ function emailTemplateWrapper(contentHtml: string, previewText: string = ''): st
         <div class="container">
             <div class="header">
                 <div style="display:inline-block; font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: -0.5px;">
-                    agnecy<span style="color: #818cf8;">os</span>
+                    Scope<span style="color: #818cf8;">Sync</span>
                 </div>
-                <div style="font-size: 11px; color: #6b7280; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">The Modern Agency Operating System</div>
+                <div style="font-size: 11px; color: #6b7280; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">The Modern Free Agency Operating System</div>
             </div>
             <div class="content">
                 ${contentHtml}
             </div>
             <div class="footer">
-                <p style="margin: 0 0 6px;">Sent by agnecyos Automated Notification Engine.</p>
+                <p style="margin: 0 0 6px;">Sent by ScopeSync Automated Notification Engine.</p>
                 <p style="margin: 0;">Configure your notification preferences anytime inside your workspace settings.</p>
             </div>
         </div>
@@ -86,12 +86,12 @@ function emailTemplateWrapper(contentHtml: string, previewText: string = ''): st
 export async function sendOtpEmail(to: string, otp: string) {
     const config = getSmtpConfig();
 
-    const subject = `Your agnecyos Verification Code: ${otp}`;
+    const subject = `Your ScopeSync Verification Code: ${otp}`;
     const contentHtml = `
         <div style="text-align: center; margin-bottom: 24px;">
             <span class="badge badge-indigo">Verification Required</span>
             <h2 style="font-size: 22px; font-weight: 700; color: #ffffff; margin: 14px 0 6px;">Confirm your account</h2>
-            <p style="color: #9ca3af; font-size: 14px; margin: 0;">Use the single-use OTP below to complete authentication in your agnecyos workspace.</p>
+            <p style="color: #9ca3af; font-size: 14px; margin: 0;">Use the single-use OTP below to complete authentication in your ScopeSync workspace.</p>
         </div>
 
         <div class="otp-box">
@@ -106,7 +106,7 @@ export async function sendOtpEmail(to: string, otp: string) {
     `;
 
     const html = emailTemplateWrapper(contentHtml, `Your verification code is ${otp}. Valid for 10 minutes.`);
-    const text = `Your agnecyos verification code is: ${otp}\n\nThis 6-digit security code expires in 10 minutes.\nIf you did not request this code, please ignore this email.`;
+    const text = `Your ScopeSync verification code is: ${otp}\n\nThis 6-digit security code expires in 10 minutes.\nIf you did not request this code, please ignore this email.`;
 
     // 0. If RESEND_API_KEY is configured, send via HTTPS (Port 443 - 100% works on Render & all cloud hosts)
     if (process.env.RESEND_API_KEY) {
@@ -118,7 +118,7 @@ export async function sendOtpEmail(to: string, otp: string) {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    from: process.env.RESEND_FROM || 'agnecyos <onboarding@resend.dev>',
+                    from: process.env.RESEND_FROM || 'ScopeSync <onboarding@resend.dev>',
                     to: [to],
                     subject,
                     text,
@@ -221,7 +221,7 @@ export async function sendProcessUpdateEmail(payload: ProcessUpdatePayload) {
         ? `
         <div style="text-align: center; margin-top: 26px;">
             <a href="${payload.actionUrl}" class="button" target="_blank">
-                ${payload.actionText || 'View Details in agnecyos'} &rarr;
+                ${payload.actionText || 'View Details in ScopeSync'} &rarr;
             </a>
         </div>
         `
@@ -239,7 +239,7 @@ export async function sendProcessUpdateEmail(payload: ProcessUpdatePayload) {
         ${actionButtonHtml}
     `;
 
-    const subject = `[agnecyos] ${payload.title}`;
+    const subject = `[ScopeSync] ${payload.title}`;
     const html = emailTemplateWrapper(contentHtml, payload.description);
 
     if (config.isConfigured) {
@@ -270,7 +270,7 @@ export async function sendProcessUpdateEmail(payload: ProcessUpdatePayload) {
             }
         }
     } else {
-        console.log(`\n================== [AGNECYOS PROCESS UPDATE SIMULATION] ==================`);
+        console.log(`\n================== [SCOPESYNC PROCESS UPDATE SIMULATION] ==================`);
         console.log(`CATEGORY: ${payload.category}`);
         console.log(`TO: ${payload.to}`);
         console.log(`SUBJECT: ${subject}`);

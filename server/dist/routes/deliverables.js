@@ -15,15 +15,25 @@ const approvalSchema = zod_1.z.object({
     comments: zod_1.z.string().optional(),
 });
 async function deliverableRoutes(server) {
-    // Freelancer uploads deliverable
+    // Freelancer / agency uploads deliverable
     server.post('/deliverables', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
         const result = createDeliverableSchema.safeParse(request.body);
         if (!result.success)
             return reply.code(400).send({ error: result.error });
         const { projectId, fileUrl, notes } = result.data;
-        const userId = request.user.id;
-        // Verify ownership
-        const project = await index_1.prisma.project.findFirst({ where: { id: projectId, userId } });
+        const user = request.user;
+        const userId = user.id;
+        const companyName = user.companyName;
+        // Verify ownership (either userId or companyName)
+        const project = await index_1.prisma.project.findFirst({
+            where: {
+                id: projectId,
+                OR: [
+                    { companyName },
+                    { userId }
+                ]
+            }
+        });
         if (!project)
             return reply.code(404).send({ error: 'Project not found' });
         // Get next version number
@@ -39,8 +49,106 @@ async function deliverableRoutes(server) {
                 fileUrl,
                 notes,
             },
+            include: {
+                approvals: true,
+                project: true,
+            }
         });
         return deliverable;
+    });
+    // POST /projects/:projectId/deliverables alias
+    server.post('/projects/:projectId/deliverables', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
+        const { projectId } = request.params;
+        const body = request.body;
+        const fileUrl = body.fileUrl;
+        const notes = body.notes;
+        const user = request.user;
+        const userId = user.id;
+        const companyName = user.companyName;
+        if (!fileUrl)
+            return reply.code(400).send({ error: 'fileUrl is required' });
+        const project = await index_1.prisma.project.findFirst({
+            where: {
+                id: projectId,
+                OR: [
+                    { companyName },
+                    { userId }
+                ]
+            }
+        });
+        if (!project)
+            return reply.code(404).send({ error: 'Project not found' });
+        const lastDeliverable = await index_1.prisma.deliverable.findFirst({
+            where: { projectId },
+            orderBy: { version: 'desc' },
+        });
+        const version = (lastDeliverable?.version || 0) + 1;
+        const deliverable = await index_1.prisma.deliverable.create({
+            data: {
+                projectId,
+                version,
+                fileUrl,
+                notes,
+            },
+            include: {
+                approvals: true,
+                project: true,
+            }
+        });
+        return deliverable;
+    });
+    // GET all deliverables with approvals for the agency
+    server.get('/deliverables', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
+        const user = request.user;
+        const companyName = user.companyName;
+        const deliverables = await index_1.prisma.deliverable.findMany({
+            where: {
+                project: {
+                    OR: [
+                        { companyName },
+                        { userId: user.id }
+                    ]
+                }
+            },
+            orderBy: { createdAt: 'desc' },
+            include: {
+                approvals: {
+                    orderBy: { createdAt: 'desc' }
+                },
+                project: {
+                    select: {
+                        id: true,
+                        name: true,
+                        clientEmail: true,
+                        clientAccessParam: true,
+                        status: true
+                    }
+                }
+            }
+        });
+        return deliverables;
+    });
+    // DELETE deliverable
+    server.delete('/deliverables/:id', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
+        const { id } = request.params;
+        const user = request.user;
+        const deliverable = await index_1.prisma.deliverable.findUnique({
+            where: { id },
+            include: { project: true }
+        });
+        if (!deliverable)
+            return reply.code(404).send({ error: 'Deliverable not found' });
+        if (deliverable.project.companyName !== user.companyName && deliverable.project.userId !== user.id) {
+            return reply.code(403).send({ error: 'Unauthorized' });
+        }
+        // Delete audit logs first
+        await index_1.prisma.approvalAuditLog.deleteMany({
+            where: { deliverableId: id }
+        });
+        await index_1.prisma.deliverable.delete({
+            where: { id }
+        });
+        return { success: true };
     });
     // Client view (public access via token?) 
     // For simplicity, we assume client accesses via a special route using 'clientAccessParam' of the project?

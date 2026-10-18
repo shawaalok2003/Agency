@@ -105,7 +105,7 @@ export default function ClientPortal() {
                         <div className="flex items-center gap-2">
                             <img
                                 src="/logo.png"
-                                alt="agnecyos"
+                                alt="ScopeSync"
                                 className="h-7 w-auto object-contain rounded border border-white/10 shadow-sm"
                             />
                         </div>
@@ -349,8 +349,14 @@ export default function ClientPortal() {
             </main>
             {/* Footer */}
             <footer className="max-w-7xl mx-auto px-6 py-8 flex flex-col items-center justify-center gap-2 text-gray-500 text-xs">
-                <img src="/logo.png" alt="agnecyos" className="h-6 w-auto object-contain opacity-80" />
-                <span>Powered by agnecyos</span>
+                <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-md bg-gradient-to-tr from-indigo-600 to-cyan-400 flex items-center justify-center p-[1px]">
+                        <div className="w-full h-full bg-[#070b14] rounded-[4px] flex items-center justify-center">
+                            <span className="material-symbols-outlined text-indigo-400 text-[10px] font-bold">sync_alt</span>
+                        </div>
+                    </div>
+                    <span className="font-semibold text-gray-400">Powered by ScopeSync</span>
+                </div>
             </footer>
         </div>
     );

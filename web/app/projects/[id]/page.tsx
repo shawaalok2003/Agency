@@ -280,7 +280,7 @@ export default function ProjectDetails() {
 
     return (
         <div className="min-h-screen flex text-gray-100 font-sans bg-[#030712]">
-            {/* Consistent Global agnecyos Sidebar */}
+            {/* Consistent Global ScopeSync Sidebar */}
             <Sidebar
                 user={user}
                 onSignOut={() => {

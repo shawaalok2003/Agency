@@ -85,12 +85,18 @@ export default function Login() {
 
                 {/* Left Top Bar: Brand Logo & Go to Website Button */}
                 <div className="flex items-center justify-between relative z-10">
-                    <Link href="/" className="inline-block group">
-                        <img
-                            src="/logo.png"
-                            alt="agnecyos"
-                            className="h-11 md:h-12 w-auto object-contain rounded-xl border border-white/10 group-hover:border-indigo-500/40 transition-all shadow-md"
-                        />
+                    <Link href="/" className="flex items-center gap-2.5 group">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-[1px] shadow-lg shadow-indigo-500/25 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                            <div className="w-full h-full bg-[#070b14] rounded-[11px] flex items-center justify-center">
+                                <span className="material-symbols-outlined text-indigo-400 text-xl font-bold">sync_alt</span>
+                            </div>
+                        </div>
+                        <div className="flex flex-col">
+                            <span className="text-xl font-black tracking-tight text-white flex items-center">
+                                Scope<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Sync</span>
+                            </span>
+                            <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency OS</span>
+                        </div>
                     </Link>
 
                     <Link
@@ -105,24 +111,24 @@ export default function Login() {
 
                 {/* Left Middle: Hero Illustration & Features */}
                 <div className="space-y-6 my-auto py-8 relative z-10">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-xs font-bold text-indigo-300">
-                        <Sparkles size={13} className="text-indigo-400" />
-                        <span>Next-Gen Operating System</span>
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-300">
+                        <Sparkles size={13} className="text-emerald-400" />
+                        <span>100% Free Agency Operating System</span>
                     </div>
 
                     <h2 className="text-3xl xl:text-4xl font-extrabold tracking-tight text-white leading-tight">
-                        Powering modern agencies from <span className="bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-400 bg-clip-text text-transparent">pitch to profit.</span>
+                        Powering modern agencies from <span className="bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-400 bg-clip-text text-transparent">kickoff to sign-off.</span>
                     </h2>
 
                     <p className="text-sm text-gray-400 leading-relaxed max-w-lg">
-                        agnecyos unifies sales CRM pipelines, live client deliverable approvals, GST compliant billing, and real-time profitability tracking.
+                        ScopeSync unifies scope control, client approvals, team attendance, deliverables, and agency pipelines — completely free to use.
                     </p>
 
                     {/* Showcase Image Frame */}
                     <div className="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-indigo-950/80 group mt-4 bg-[#0a0f24]">
                         <img
                             src="/auth-hero.jpg"
-                            alt="agnecyos workspace preview"
+                            alt="ScopeSync workspace preview"
                             className="w-full h-auto max-h-[380px] object-cover object-top transform group-hover:scale-[1.02] transition-transform duration-700"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#070b19] via-transparent to-transparent opacity-80" />
@@ -131,7 +137,7 @@ export default function Login() {
                                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                                 <span className="font-semibold text-white">Live Client Portal & Workflow Engine</span>
                             </div>
-                            <span className="text-[11px] text-indigo-300 font-mono font-bold">v2.4 Pro</span>
+                            <span className="text-[11px] text-emerald-300 font-mono font-bold">Free Edition</span>
                         </div>
                     </div>
 
@@ -160,9 +166,9 @@ export default function Login() {
 
                 {/* Left Bottom Footer */}
                 <div className="flex items-center justify-between text-xs text-gray-500 pt-6 border-t border-white/[0.06] relative z-10">
-                    <span>© 2026 agnecyos. All rights reserved.</span>
+                    <span>© 2026 ScopeSync. All rights reserved.</span>
                     <span className="flex items-center gap-1.5 text-emerald-400">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> All systems operational
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> 100% Free Agency Software
                     </span>
                 </div>
             </div>
@@ -174,14 +180,19 @@ export default function Login() {
                 {/* Right Top Bar: Mobile Logo & "Go to Website" link */}
                 <div className="flex items-center justify-between w-full mb-6">
                     <div className="lg:hidden">
-                        <Link href="/">
-                            <img src="/logo.png" alt="agnecyos" className="h-10 w-auto rounded-xl border border-white/10" />
+                        <Link href="/" className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-400 flex items-center justify-center p-[1px]">
+                                <div className="w-full h-full bg-[#070b14] rounded-[7px] flex items-center justify-center">
+                                    <span className="material-symbols-outlined text-indigo-400 text-sm font-bold">sync_alt</span>
+                                </div>
+                            </div>
+                            <span className="text-base font-extrabold text-white">ScopeSync</span>
                         </Link>
                     </div>
 
                     <div className="hidden lg:block">
-                        <span className="text-xs text-gray-500 font-medium tracking-wide">
-                            agnecyos Secure Access
+                        <span className="text-xs text-gray-400 font-medium tracking-wide flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ScopeSync Secure Access
                         </span>
                     </div>
 
@@ -198,18 +209,18 @@ export default function Login() {
                 <div className="w-full max-w-md mx-auto my-auto py-4">
                     {/* Header Branding */}
                     <div className="text-center mb-7">
-                        <img
-                            src="/logo.png"
-                            alt="agnecyos"
-                            className="h-12 w-auto mx-auto mb-4 object-contain rounded-xl border border-white/10 shadow-xl shadow-indigo-500/20"
-                        />
+                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-[1.5px] shadow-xl shadow-indigo-500/20 mx-auto mb-4 flex items-center justify-center">
+                            <div className="w-full h-full bg-[#070b14] rounded-[14px] flex items-center justify-center">
+                                <span className="material-symbols-outlined text-indigo-400 text-2xl font-bold">sync_alt</span>
+                            </div>
+                        </div>
                         <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mb-2">
-                            {isLogin ? 'Welcome back' : 'Create your account'}
+                            {isLogin ? 'Welcome back' : 'Create your free account'}
                         </h1>
                         <p className="text-gray-400 text-sm">
                             {isLogin
-                                ? 'Enter your credentials to access your agency workspace'
-                                : 'Start your 14-day free trial with full Pro access'}
+                                ? 'Enter your credentials to access your ScopeSync workspace'
+                                : 'Free to use for now • No credit card required • Zero costing'}
                         </p>
                     </div>
 
@@ -239,7 +250,7 @@ export default function Login() {
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     className="w-full bg-white/[0.04] border border-white/10 rounded-xl p-3.5 pl-10 text-white placeholder-gray-500 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all text-sm"
-                                    placeholder="you@agnecyos.io"
+                                    placeholder="you@agency.com"
                                     required
                                 />
                                 <Mail size={18} className="absolute left-3.5 top-3.5 text-gray-400" />
@@ -279,7 +290,7 @@ export default function Login() {
                             {loading ? (
                                 'Processing...'
                             ) : (
-                                isLogin ? 'Sign In' : 'Create Account'
+                                isLogin ? 'Sign In' : 'Create Free Account'
                             )}
                             {!loading && <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />}
                         </button>
@@ -292,7 +303,7 @@ export default function Login() {
                             className="text-gray-400 hover:text-white transition-colors text-sm font-medium"
                         >
                             {isLogin ? (
-                                <>Don't have an account? <span className="text-indigo-400 font-semibold hover:underline">Sign up</span></>
+                                <>Don't have an account? <span className="text-indigo-400 font-semibold hover:underline">Sign up free</span></>
                             ) : (
                                 <>Already have an account? <span className="text-indigo-400 font-semibold hover:underline">Sign in</span></>
                             )}
@@ -302,7 +313,7 @@ export default function Login() {
 
                 {/* Right Bottom Footer Note */}
                 <div className="text-center text-[11px] text-gray-500 pt-6">
-                    By signing in, you agree to agnecyos Terms of Service & Privacy Policy.
+                    By signing in, you agree to ScopeSync Terms of Service & Privacy Policy.
                 </div>
             </div>
         </div>

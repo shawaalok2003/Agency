@@ -16,16 +16,26 @@ const approvalSchema = z.object({
 });
 
 export async function deliverableRoutes(server: FastifyInstance) {
-    // Freelancer uploads deliverable
+    // Freelancer / agency uploads deliverable
     server.post('/deliverables', { preHandler: [authenticate] }, async (request, reply) => {
         const result = createDeliverableSchema.safeParse(request.body);
         if (!result.success) return reply.code(400).send({ error: result.error });
 
         const { projectId, fileUrl, notes } = result.data;
-        const userId = (request as any).user.id;
+        const user = (request as any).user;
+        const userId = user.id;
+        const companyName = user.companyName;
 
-        // Verify ownership
-        const project = await prisma.project.findFirst({ where: { id: projectId, userId } });
+        // Verify ownership (either userId or companyName)
+        const project = await prisma.project.findFirst({
+            where: {
+                id: projectId,
+                OR: [
+                    { companyName },
+                    { userId }
+                ]
+            }
+        });
         if (!project) return reply.code(404).send({ error: 'Project not found' });
 
         // Get next version number
@@ -42,9 +52,119 @@ export async function deliverableRoutes(server: FastifyInstance) {
                 fileUrl,
                 notes,
             },
+            include: {
+                approvals: true,
+                project: true,
+            }
         });
 
         return deliverable;
+    });
+
+    // POST /projects/:projectId/deliverables alias
+    server.post('/projects/:projectId/deliverables', { preHandler: [authenticate] }, async (request, reply) => {
+        const { projectId } = request.params as { projectId: string };
+        const body = request.body as any;
+        const fileUrl = body.fileUrl;
+        const notes = body.notes;
+        const user = (request as any).user;
+        const userId = user.id;
+        const companyName = user.companyName;
+
+        if (!fileUrl) return reply.code(400).send({ error: 'fileUrl is required' });
+
+        const project = await prisma.project.findFirst({
+            where: {
+                id: projectId,
+                OR: [
+                    { companyName },
+                    { userId }
+                ]
+            }
+        });
+        if (!project) return reply.code(404).send({ error: 'Project not found' });
+
+        const lastDeliverable = await prisma.deliverable.findFirst({
+            where: { projectId },
+            orderBy: { version: 'desc' },
+        });
+        const version = (lastDeliverable?.version || 0) + 1;
+
+        const deliverable = await prisma.deliverable.create({
+            data: {
+                projectId,
+                version,
+                fileUrl,
+                notes,
+            },
+            include: {
+                approvals: true,
+                project: true,
+            }
+        });
+
+        return deliverable;
+    });
+
+    // GET all deliverables with approvals for the agency
+    server.get('/deliverables', { preHandler: [authenticate] }, async (request, reply) => {
+        const user = (request as any).user;
+        const companyName = user.companyName;
+
+        const deliverables = await prisma.deliverable.findMany({
+            where: {
+                project: {
+                    OR: [
+                        { companyName },
+                        { userId: user.id }
+                    ]
+                }
+            },
+            orderBy: { createdAt: 'desc' },
+            include: {
+                approvals: {
+                    orderBy: { createdAt: 'desc' }
+                },
+                project: {
+                    select: {
+                        id: true,
+                        name: true,
+                        clientEmail: true,
+                        clientAccessParam: true,
+                        status: true
+                    }
+                }
+            }
+        });
+
+        return deliverables;
+    });
+
+    // DELETE deliverable
+    server.delete('/deliverables/:id', { preHandler: [authenticate] }, async (request, reply) => {
+        const { id } = request.params as { id: string };
+        const user = (request as any).user;
+
+        const deliverable = await prisma.deliverable.findUnique({
+            where: { id },
+            include: { project: true }
+        });
+
+        if (!deliverable) return reply.code(404).send({ error: 'Deliverable not found' });
+        if (deliverable.project.companyName !== user.companyName && deliverable.project.userId !== user.id) {
+            return reply.code(403).send({ error: 'Unauthorized' });
+        }
+
+        // Delete audit logs first
+        await prisma.approvalAuditLog.deleteMany({
+            where: { deliverableId: id }
+        });
+
+        await prisma.deliverable.delete({
+            where: { id }
+        });
+
+        return { success: true };
     });
 
     // Client view (public access via token?) 

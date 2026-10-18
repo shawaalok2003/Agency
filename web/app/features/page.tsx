@@ -53,14 +53,26 @@ export default function FeaturesPage() {
                 {/* Top Navigation (Landing Page Style) */}
                 <nav className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-6 px-4">
                     <div className="glass max-w-7xl w-full flex items-center justify-between px-8 py-4 rounded-full">
-                        <Link href="/" className="flex items-center gap-3">
-                            <img src="/logo.png" alt="agnecyos" className="h-12 md:h-14 w-auto object-contain rounded-xl border border-white/15 shadow-md hover:scale-105 transition-all" />
+                        <Link href="/" className="flex items-center gap-2.5 group">
+                            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-[1px] shadow-lg shadow-indigo-500/25 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                <div className="w-full h-full bg-[#070b14] rounded-[11px] flex items-center justify-center">
+                                    <span className="material-symbols-outlined text-indigo-400 text-xl font-bold">sync_alt</span>
+                                </div>
+                            </div>
+                            <div className="flex flex-col">
+                                <span className="text-xl font-black tracking-tight text-white flex items-center">
+                                    Scope<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Sync</span>
+                                </span>
+                                <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency OS</span>
+                            </div>
                         </Link>
                         <div className="hidden md:flex items-center gap-8">
-                            <Link href="/portfolio" className="text-slate-400 hover:text-white text-sm font-medium transition-colors">Showcase</Link>
                             <Link href="/workflow" className="text-slate-400 hover:text-white text-sm font-medium transition-colors">Workflow</Link>
                             <Link href="/features" className="text-white text-sm font-medium transition-colors">Features</Link>
-                            <Link href="/pricing" className="text-slate-400 hover:text-white text-sm font-medium transition-colors">Pricing</Link>
+                            <Link href="/#free-software" className="text-indigo-400 hover:text-indigo-300 text-sm font-semibold flex items-center gap-1.5 transition-colors">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                100% Free Software
+                            </Link>
                         </div>
                         <div className="flex items-center gap-4">
                             <Link href="/login">
@@ -68,7 +80,7 @@ export default function FeaturesPage() {
                             </Link>
                             <Link href="/login">
                                 <button className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-6 py-2.5 rounded-full transition-all shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/40">
-                                    Get Started
+                                    Get Started Free
                                 </button>
                             </Link>
                         </div>
@@ -81,10 +93,10 @@ export default function FeaturesPage() {
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
                         <div className="max-w-2xl">
                             <h1 className="text-4xl md:text-6xl font-black tracking-tight mb-4 bg-clip-text text-transparent bg-gradient-to-b from-white to-gray-400">
-                                agnecyos Bento Features
+                                ScopeSync Bento Features
                             </h1>
                             <p className="text-gray-400 text-lg leading-relaxed">
-                                A high-performance operating system designed for modern creative agencies. Scale your operations with modular, data-driven intelligence.
+                                A high-performance operating system designed for modern creative agencies. Scale your operations with modular, data-driven intelligence — 100% free to use.
                             </p>
                         </div>
                         <div className="flex gap-3">
@@ -240,19 +252,21 @@ export default function FeaturesPage() {
                     <div className="mt-20 bento-glass rounded-2xl p-12 text-center relative overflow-hidden group">
                         <div className="absolute inset-0 bg-[#1e13ec]/5 group-hover:bg-[#1e13ec]/10 transition-colors"></div>
                         <div className="relative z-10">
-                            <h2 className="text-3xl md:text-4xl font-black mb-6">Ready to optimize your agency?</h2>
+                            <h2 className="text-3xl md:text-4xl font-black mb-6">Ready to empower your agency?</h2>
                             <p className="text-gray-400 text-lg mb-10 max-w-xl mx-auto">
-                                Join 500+ top-tier agencies already using agnecyos to drive their growth and manage their creative talent.
+                                Join 500+ top-tier agencies already using ScopeSync to streamline client scopes, approvals, and team deliverables — 100% free to use.
                             </p>
                             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                                 <Link href="/login">
                                     <button className="w-full sm:w-auto bg-[#1e13ec] hover:bg-[#1e13ec]/90 text-white px-8 py-4 rounded-xl font-bold transition-all transform hover:scale-105">
-                                        Start Your Free Trial
+                                        Get ScopeSync Free
                                     </button>
                                 </Link>
-                                <button className="w-full sm:w-auto bg-white/5 border border-[rgba(255,255,255,0.05)] hover:bg-white/10 text-white px-8 py-4 rounded-xl font-bold transition-all">
-                                    Talk to Sales
-                                </button>
+                                <Link href="/workflow">
+                                    <button className="w-full sm:w-auto bg-white/5 border border-[rgba(255,255,255,0.05)] hover:bg-white/10 text-white px-8 py-4 rounded-xl font-bold transition-all">
+                                        Explore Workflow
+                                    </button>
+                                </Link>
                             </div>
                         </div>
                     </div>
@@ -261,17 +275,23 @@ export default function FeaturesPage() {
                 {/* Footer */}
                 <footer className="mt-auto px-8 lg:px-20 py-12 border-t border-[rgba(255,255,255,0.05)]">
                     <div className="flex flex-col md:flex-row justify-between items-center gap-8">
-                        <div className="flex items-center gap-3">
-                            <Link href="/">
-                                <img src="/logo.png" alt="agnecyos" className="h-10 w-auto object-contain rounded-lg border border-white/10 shadow-sm opacity-90" />
+                        <div className="flex items-center gap-2.5">
+                            <Link href="/" className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-400 flex items-center justify-center p-[1px]">
+                                    <div className="w-full h-full bg-[#070b14] rounded-[7px] flex items-center justify-center">
+                                        <span className="material-symbols-outlined text-indigo-400 text-sm font-bold">sync_alt</span>
+                                    </div>
+                                </div>
+                                <span className="text-base font-extrabold tracking-tight text-white">
+                                    Scope<span className="text-indigo-400">Sync</span>
+                                </span>
                             </Link>
-                            <p className="text-gray-500 text-sm ml-4 border-l border-[rgba(255,255,255,0.05)] pl-4">© 2026 agnecyos Inc.</p>
+                            <p className="text-gray-500 text-sm ml-4 border-l border-[rgba(255,255,255,0.05)] pl-4">© 2026 ScopeSync Inc. All rights reserved.</p>
                         </div>
                         <div className="flex gap-8 text-sm text-gray-500">
-                            <a className="hover:text-white transition-colors" href="#">Privacy</a>
-                            <a className="hover:text-white transition-colors" href="#">Terms</a>
-                            <a className="hover:text-white transition-colors" href="#">Twitter</a>
-                            <a className="hover:text-white transition-colors" href="#">LinkedIn</a>
+                            <Link className="hover:text-white transition-colors" href="/workflow">Workflow</Link>
+                            <Link className="hover:text-white transition-colors" href="/features">Features</Link>
+                            <Link className="hover:text-white transition-colors" href="/login">Login</Link>
                         </div>
                     </div>
                 </footer>

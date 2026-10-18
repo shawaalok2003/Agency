@@ -48,15 +48,27 @@ export default function WorkflowPage() {
             <nav className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-6 px-4">
                 <div className="glass max-w-7xl w-full flex items-center justify-between px-8 py-4 rounded-full">
                     <div className="flex items-center gap-3">
-                        <Link href="/" className="flex items-center gap-3">
-                            <img src="/logo.png" alt="agnecyos" className="h-12 md:h-14 w-auto object-contain rounded-xl border border-white/15 shadow-md hover:scale-105 transition-all" />
+                        <Link href="/" className="flex items-center gap-2.5 group">
+                            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-[1px] shadow-lg shadow-indigo-500/25 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                <div className="w-full h-full bg-[#070b14] rounded-[11px] flex items-center justify-center">
+                                    <span className="material-symbols-outlined text-indigo-400 text-xl font-bold">sync_alt</span>
+                                </div>
+                            </div>
+                            <div className="flex flex-col">
+                                <span className="text-xl font-black tracking-tight text-white flex items-center">
+                                    Scope<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Sync</span>
+                                </span>
+                                <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency OS</span>
+                            </div>
                         </Link>
                     </div>
                     <div className="hidden md:flex items-center gap-8">
-                        <Link href="/portfolio" className="text-slate-400 hover:text-white text-sm font-medium transition-colors">Showcase</Link>
                         <Link href="/workflow" className="text-white text-sm font-medium transition-colors">Workflow</Link>
                         <Link href="/features" className="text-slate-400 hover:text-white text-sm font-medium transition-colors">Features</Link>
-                        <Link href="/pricing" className="text-slate-400 hover:text-white text-sm font-medium transition-colors">Pricing</Link>
+                        <Link href="/#free-software" className="text-indigo-400 hover:text-indigo-300 text-sm font-semibold flex items-center gap-1.5 transition-colors">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            100% Free Software
+                        </Link>
                     </div>
                     <div className="flex items-center gap-4">
                         <Link href="/login">
@@ -64,7 +76,7 @@ export default function WorkflowPage() {
                         </Link>
                         <Link href="/login">
                             <button className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-6 py-2.5 rounded-full transition-all shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/40">
-                                Get Started
+                                Get Started Free
                             </button>
                         </Link>
                     </div>
@@ -76,10 +88,10 @@ export default function WorkflowPage() {
                 <div className="max-w-4xl mx-auto px-6 text-center mb-16">
                     <span className="inline-block py-1 px-3 rounded-full bg-[#5048e5]/10 text-[#5048e5] text-xs font-bold uppercase tracking-wider mb-6">Workflow Details</span>
                     <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight">
-                        One System to Rule Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#5048e5] to-indigo-400">Whole Agency</span>
+                        One System to Rule Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#5048e5] to-indigo-400">Agency Workflow</span>
                     </h1>
                     <p className="text-lg text-slate-500 dark:text-slate-400 max-w-2xl mx-auto">
-                        Stop juggling tools. From the first handshake to the final invoice, agnecyos orchestrates your entire operation in a single unified workspace.
+                        Stop juggling tools. From the first client handshake to final deliverable approvals, ScopeSync orchestrates your entire operation in a single unified workspace — 100% free to use.
                     </p>
                 </div>
 
@@ -144,7 +156,7 @@ export default function WorkflowPage() {
                                 </div>
                                 <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-white">Unrivaled Deliverables</h2>
                                 <p className="text-slate-400 text-lg leading-relaxed">
-                                    Stop manual task creation. When a contract is signed, agnecyos automatically builds the project structure, assigns leads, and sets deadlines.
+                                    Stop manual task creation. When a contract is signed, ScopeSync automatically builds the project structure, assigns leads, and sets deadlines.
                                 </p>
                                 <ul className="space-y-4 pt-4">
                                     {[
@@ -253,35 +265,43 @@ export default function WorkflowPage() {
                         <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 blur-[120px] rounded-full -mr-48 -mt-48"></div>
                         <div className="absolute bottom-0 left-0 w-96 h-96 bg-black/10 blur-[120px] rounded-full -ml-48 -mb-48"></div>
                         <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-8 leading-tight relative z-10">
-                            Ready to install the operating<br />system for your growth?
+                            Ready to install the operating<br />system for your agency?
                         </h2>
                         <div className="flex flex-col sm:flex-row gap-4 justify-center relative z-10">
                             <Link href="/login">
                                 <button className="bg-white text-[#5048e5] px-10 py-4 rounded-xl font-extrabold text-lg shadow-xl hover:scale-105 transition-transform w-full sm:w-auto">
-                                    Get agnecyos Now
+                                    Get ScopeSync Free
                                 </button>
                             </Link>
-                            <button className="bg-[#5048e5]/50 backdrop-blur-sm border border-white/20 text-white px-10 py-4 rounded-xl font-bold text-lg hover:bg-white/10 transition-colors">
-                                Book a Demo
-                            </button>
+                            <Link href="/features">
+                                <button className="bg-[#5048e5]/50 backdrop-blur-sm border border-white/20 text-white px-10 py-4 rounded-xl font-bold text-lg hover:bg-white/10 transition-colors">
+                                    Browse Features
+                                </button>
+                            </Link>
                         </div>
-                        <p className="mt-8 text-white/70 text-sm font-medium relative z-10">Join 1,200+ top-tier agencies already scaling on agnecyos.</p>
+                        <p className="mt-8 text-white/80 text-sm font-medium relative z-10">100% Free Software • Join 1,200+ top-tier agencies already scaling on ScopeSync.</p>
                     </div>
                 </div>
             </main>
 
             <footer className="border-t border-slate-200 dark:border-slate-800 py-12">
                 <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-8">
-                    <div className="flex items-center gap-3">
-                        <img src="/logo.png" alt="agnecyos" className="h-10 w-auto object-contain rounded-lg border border-white/10 shadow-sm opacity-90" />
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-400 flex items-center justify-center p-[1px]">
+                            <div className="w-full h-full bg-[#070b14] rounded-[7px] flex items-center justify-center">
+                                <span className="material-symbols-outlined text-indigo-400 text-sm font-bold">sync_alt</span>
+                            </div>
+                        </div>
+                        <span className="text-base font-extrabold tracking-tight text-white">
+                            Scope<span className="text-indigo-400">Sync</span>
+                        </span>
                     </div>
                     <div className="flex gap-8 text-sm text-slate-500">
-                        <a className="hover:text-[#5048e5] transition-colors" href="#">Twitter</a>
-                        <a className="hover:text-[#5048e5] transition-colors" href="#">LinkedIn</a>
-                        <a className="hover:text-[#5048e5] transition-colors" href="#">Terms</a>
-                        <a className="hover:text-[#5048e5] transition-colors" href="#">Privacy</a>
+                        <Link className="hover:text-[#5048e5] transition-colors" href="/workflow">Workflow</Link>
+                        <Link className="hover:text-[#5048e5] transition-colors" href="/features">Features</Link>
+                        <Link className="hover:text-[#5048e5] transition-colors" href="/login">Login</Link>
                     </div>
-                    <p className="text-sm text-slate-500">© 2024 agnecyos Inc. All rights reserved.</p>
+                    <p className="text-sm text-slate-500">© 2026 ScopeSync Inc. All rights reserved.</p>
                 </div>
             </footer>
         </div>

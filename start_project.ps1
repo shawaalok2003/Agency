@@ -1,4 +1,4 @@
-Write-Host "Starting AgencyOS..." -ForegroundColor Cyan
+Write-Host "Starting ScopeSync..." -ForegroundColor Cyan
 Write-Host "--------------------------------"
 
 # Check if using Cloud Database
@@ -29,14 +29,14 @@ if ($isCloudDb) {
 }
 
 # Start Server
-Write-Host "Starting AgencyOS Server (Fastify API on :4000)..." -ForegroundColor Cyan
+Write-Host "Starting ScopeSync Server (Fastify API on :4000)..." -ForegroundColor Cyan
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot'; npm run dev -w server"
 
 # Start Web (Next.js)
-Write-Host "Starting AgencyOS Web App (Next.js on :3000)..." -ForegroundColor Cyan
+Write-Host "Starting ScopeSync Web App (Next.js on :3000)..." -ForegroundColor Cyan
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot'; npm run dev -w web"
 
 Write-Host "--------------------------------"
-Write-Host "All AgencyOS services launched successfully!" -ForegroundColor Green
+Write-Host "All ScopeSync services launched successfully!" -ForegroundColor Green
 Write-Host "Frontend: http://localhost:3000" -ForegroundColor White
 Write-Host "Backend API: http://localhost:4000" -ForegroundColor White

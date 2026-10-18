@@ -23,6 +23,7 @@ import CheckInWidget from '@/app/components/CheckInWidget';
 import AttendanceView from '@/app/components/AttendanceView';
 import TechDashboardView from '@/app/components/TechDashboardView';
 import LeadershipDashboardView from '@/app/components/LeadershipDashboardView';
+import ClientApprovalsView from '@/app/components/ClientApprovalsView';
 
 // --- Interfaces ---
 interface Scope {
@@ -75,6 +76,7 @@ interface Project {
     id: string;
     name: string;
     clientEmail?: string;
+    clientAccessParam?: string;
     updatedAt: string;
     status?: string;
     invoices?: Invoice[];
@@ -672,96 +674,26 @@ export default function Dashboard() {
 
     // --- Dynamic Account Banner ---
     const AccountPlanBanner = () => {
-        if (isPro) {
-            return (
-                <div className="bg-[#0b101d] border border-emerald-500/20 rounded-2xl p-4 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20">
-                            <ShieldCheck size={20} />
-                        </div>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <span className="font-bold text-white text-sm">Growth Plan Active</span>
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                                    PRO
-                                </span>
-                            </div>
-                            <p className="text-xs text-gray-400">Unlimited Projects, Client Portals, and Invoices Enabled</p>
-                        </div>
-                    </div>
-                    <button
-                        onClick={() => alert("Subscription Management: Managed via Billing Settings.")}
-                        className="px-4 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-xs font-bold text-gray-300 border border-white/10 transition-colors shrink-0"
-                    >
-                        Manage Subscription
-                    </button>
-                </div>
-            );
-        }
-
-        if (isTrialActive) {
-            return (
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-950 via-indigo-900 to-purple-950 p-6 mb-8 border border-indigo-500/30 shadow-xl shadow-indigo-950/30">
-                    <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                        <div>
-                            <div className="flex items-center gap-2 mb-1.5">
-                                <span className="px-2.5 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 font-bold text-xs uppercase tracking-wider border border-indigo-500/30 flex items-center gap-1.5">
-                                    <Sparkles size={12} /> Pro Trial
-                                </span>
-                                <span className="text-white font-bold text-base">
-                                    Your Pro trial ends in {trialDaysRemaining} days
-                                </span>
-                            </div>
-                            <p className="text-indigo-200/80 text-sm max-w-xl">
-                                You are currently using all premium agency features including CRM Pipelines, GST billing, and Client Portals.
-                            </p>
-                        </div>
-                        <button
-                            onClick={async () => {
-                                if (confirm("Upgrade to PRO plan to unlock unlimited projects?")) {
-                                    try {
-                                        await api.post('/auth/upgrade');
-                                        alert("Upgraded to PRO!");
-                                        window.location.reload();
-                                    } catch (e) {
-                                        alert("Upgrade failed.");
-                                    }
-                                }
-                            }}
-                            className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-all shadow-lg shrink-0"
-                        >
-                            Upgrade Plan
-                        </button>
-                    </div>
-                </div>
-            );
-        }
-
         return (
-            <div className="relative overflow-hidden rounded-2xl bg-[#0f111a] p-6 mb-8 border border-white/[0.08]">
-                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                    <div>
-                        <h3 className="text-base font-bold text-white mb-1">You are currently on the Free plan.</h3>
-                        <p className="text-gray-400 text-sm">
-                            Unlock unlimited projects, advanced client portals, and automated billing.
-                        </p>
+            <div className="bg-[#0b101d] border border-indigo-500/20 rounded-2xl p-4 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center border border-indigo-500/20">
+                        <Sparkles size={20} />
                     </div>
-                    <button
-                        onClick={async () => {
-                            if (confirm("Upgrade to Pro Plan?")) {
-                                try {
-                                    await api.post('/auth/upgrade');
-                                    alert("Upgraded to Pro Plan!");
-                                    window.location.reload();
-                                } catch (e) {
-                                    alert("Upgrade failed.");
-                                }
-                            }
-                        }}
-                        className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-all shadow-lg shrink-0"
-                    >
-                        Upgrade Now
-                    </button>
+                    <div>
+                        <div className="flex items-center gap-2">
+                            <span className="font-bold text-white text-sm">ScopeSync Core Edition</span>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                FREE TO USE FOR NOW
+                            </span>
+                        </div>
+                        <p className="text-xs text-gray-400">Unlimited Projects, Client Portals, Attendance Tracking & Scope Approvals Enabled</p>
+                    </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-xs text-emerald-400 font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                        Zero Costing • Free To Use For Now
+                    </span>
                 </div>
             </div>
         );
@@ -836,10 +768,6 @@ export default function Dashboard() {
                 {/* Primary Quick Create Button */}
                 <button
                     onClick={() => {
-                        if (!isPro && !isTrialActive && projects.length >= 3) {
-                            alert('Free Plan Limit Reached (3 Projects). Please Upgrade.');
-                            return;
-                        }
                         setModalType('project');
                     }}
                     className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-lg shadow-indigo-600/20 transition-all active:scale-95"
@@ -906,7 +834,7 @@ export default function Dashboard() {
 
                     <div className="px-4 py-2.5 bg-black/30 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-gray-500">
                         <span>Navigate with keyboard • ESC to close</span>
-                        <span className="font-mono bg-white/[0.05] px-1.5 py-0.5 rounded border border-white/10">agnecyos</span>
+                        <span className="font-mono bg-white/[0.05] px-1.5 py-0.5 rounded border border-white/10">ScopeSync</span>
                     </div>
                 </div>
             </div>
@@ -2396,12 +2324,15 @@ export default function Dashboard() {
 
                 {activeView === 'approvals' && (
                     <div className="space-y-6">
-                        <TopNavBar title="Client Approvals" subtitle="Live audit log of client milestone sign-offs." />
-                        <div className="p-6 rounded-2xl bg-[#0a0f1d] border border-white/[0.08]">
-                            <div className="text-xs text-gray-400 text-center py-6">
-                                Approvals are updated in real-time when clients sign off on deliverables in their Client Portal.
-                            </div>
-                        </div>
+                        <TopNavBar
+                            title="Client Approvals"
+                            subtitle="Live audit log of client milestone sign-offs, revision requests, and IP stamps."
+                        />
+                        <ClientApprovalsView
+                            projects={projects}
+                            onRefresh={refreshAllData}
+                            onOpenProjectModal={() => setModalType('project')}
+                        />
                     </div>
                 )}
 

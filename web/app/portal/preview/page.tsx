@@ -69,7 +69,7 @@ export default function ClientPortalPreviewRouter() {
                     </div>
                     <img
                         src="/logo.png"
-                        alt="agnecyos"
+                        alt="ScopeSync"
                         className="h-8 w-auto object-contain rounded border border-white/10"
                     />
                 </div>
