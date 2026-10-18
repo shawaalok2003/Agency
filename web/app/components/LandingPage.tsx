@@ -48,7 +48,7 @@ export default function LandingPage() {
                             <span className="text-xl font-black tracking-tight text-white flex items-center">
                                 Scope<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Sync</span>
                             </span>
-                            <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency OS</span>
+                            <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency CRM</span>
                         </div>
                     </Link>
 
@@ -89,7 +89,7 @@ export default function LandingPage() {
                         </div>
 
                         <h1 className="text-5xl md:text-7xl font-black leading-[1.08] tracking-tight text-white">
-                            <span className="hero-gradient-text">The Scope & Project OS</span> <br />
+                            <span className="hero-gradient-text">The Scope & Project CRM</span> <br />
                             <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-indigo-300 to-cyan-400">
                                 for Modern Agencies
                             </span>
@@ -326,7 +326,7 @@ export default function LandingPage() {
                             </span>
                         </Link>
                         <p className="text-slate-500 max-w-sm text-sm">
-                            The modern free agency operating system to manage client deliverables, approvals, attendance, and project scopes without software fees.
+                            The modern free agency CRM to manage client deliverables, approvals, attendance, and project scopes without software fees.
                         </p>
                     </div>
                     <div>

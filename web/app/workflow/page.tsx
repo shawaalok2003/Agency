@@ -58,7 +58,7 @@ export default function WorkflowPage() {
                                 <span className="text-xl font-black tracking-tight text-white flex items-center">
                                     Scope<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Sync</span>
                                 </span>
-                                <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency OS</span>
+                                <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency CRM</span>
                             </div>
                         </Link>
                     </div>

@@ -1,6 +1,6 @@
 # ScopeSync
 
-Agency and project scope operating software for modern agencies, design studios, and engineering teams to sync scopes, manage client approvals, track daily attendance, and organize deliverables — free to use for now.
+Agency and project scope CRM for modern agencies, design studios, and engineering teams to manage client relationships, sync scopes, handle client approvals, record attendance, and organize deliverables — free to use for now.
 
 ## Project Structure
 

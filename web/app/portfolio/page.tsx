@@ -33,7 +33,7 @@ export default function PortfolioShowcasePage() {
                 </h1>
 
                 <p className="text-slate-400 text-sm leading-relaxed mb-8">
-                    The project showcase has been retired. ScopeSync is now an open, 100% free agency operating system for client scopes, deliverables, and team attendance.
+                    The project showcase has been retired. ScopeSync is now an open, 100% free agency CRM for client scopes, deliverables, and team attendance.
                 </p>
 
                 <div className="flex flex-col sm:flex-row gap-3 justify-center">

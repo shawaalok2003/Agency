@@ -53,7 +53,7 @@ export default function PricingPage() {
                             <span className="text-xl font-black tracking-tight text-white flex items-center">
                                 Scope<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Sync</span>
                             </span>
-                            <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency OS</span>
+                            <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency CRM</span>
                         </div>
                     </Link>
 
@@ -113,7 +113,7 @@ export default function PricingPage() {
                                     Full Agency Edition
                                 </div>
                                 <h3 className="text-3xl sm:text-4xl font-extrabold text-white">ScopeSync Core</h3>
-                                <p className="text-slate-400 text-sm mt-1">Complete agency operating system for creative studios & dev shops.</p>
+                                <p className="text-slate-400 text-sm mt-1">Complete agency CRM for creative studios & dev shops.</p>
                             </div>
                             <div className="text-left md:text-right">
                                 <div className="text-5xl sm:text-6xl font-black text-white flex items-baseline md:justify-end gap-2">
@@ -166,7 +166,7 @@ export default function PricingPage() {
                         {[
                             {
                                 q: "Why is ScopeSync free to use for now?",
-                                a: "We believe agencies and clients do their best work when tools facilitate collaboration rather than gatekeeping it behind paywalls and per-seat taxes. ScopeSync is built to provide an uncompromised project and scope OS."
+                                a: "We believe agencies and clients do their best work when tools facilitate collaboration rather than gatekeeping it behind paywalls and per-seat taxes. ScopeSync is built to provide an uncompromised project and scope CRM."
                             },
                             {
                                 q: "Are there any hidden costs or feature restrictions?",

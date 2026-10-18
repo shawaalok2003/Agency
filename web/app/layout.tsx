@@ -8,8 +8,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "ScopeSync - Free Agency & Project Scope Operating System",
-  description: "Internal OS for modern agencies to manage project scopes, client approvals, team attendance, deliverables, and invoices — free to use for now.",
+  title: "ScopeSync - Free Agency & Project Scope CRM",
+  description: "Internal CRM for modern agencies to manage client relationships, project scopes, client approvals, team attendance, deliverables, and invoices — free to use for now.",
   icons: {
     icon: "/logo.png",
     shortcut: "/logo.png",

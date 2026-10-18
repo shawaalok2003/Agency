@@ -12,7 +12,7 @@ interface Step {
 const steps: Step[] = [
     {
         title: "Welcome to ScopeSync",
-        description: "The free operating system for your creative business. This quick tour will show you how to manage your entire agency lifecycle from lead to deliverable approvals.",
+        description: "The free agency CRM for your creative business. This quick tour will show you how to manage your entire agency lifecycle from lead to deliverable approvals.",
         icon: <Rocket size={48} className="text-indigo-400" />
     },
     {

@@ -305,7 +305,7 @@ export default function Sidebar({
                             <span className="text-base font-extrabold tracking-tight text-white flex items-center">
                                 Scope<span className="text-indigo-400">Sync</span>
                             </span>
-                            <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency OS</span>
+                            <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency CRM</span>
                         </div>
                         <span className="text-[9px] font-bold px-1.5 py-0.5 ml-auto rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 uppercase tracking-widest shrink-0">
                             Free

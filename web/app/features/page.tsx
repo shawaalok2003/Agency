@@ -63,7 +63,7 @@ export default function FeaturesPage() {
                                 <span className="text-xl font-black tracking-tight text-white flex items-center">
                                     Scope<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Sync</span>
                                 </span>
-                                <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency OS</span>
+                                <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency CRM</span>
                             </div>
                         </Link>
                         <div className="hidden md:flex items-center gap-8">
@@ -96,7 +96,7 @@ export default function FeaturesPage() {
                                 ScopeSync Bento Features
                             </h1>
                             <p className="text-gray-400 text-lg leading-relaxed">
-                                A high-performance operating system designed for modern creative agencies. Scale your operations with modular, data-driven intelligence — 100% free to use.
+                                A high-performance agency CRM designed for modern creative agencies. Scale your operations with modular, data-driven intelligence — 100% free to use.
                             </p>
                         </div>
                         <div className="flex gap-3">

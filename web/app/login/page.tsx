@@ -95,7 +95,7 @@ export default function Login() {
                             <span className="text-xl font-black tracking-tight text-white flex items-center">
                                 Scope<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Sync</span>
                             </span>
-                            <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency OS</span>
+                            <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency CRM</span>
                         </div>
                     </Link>
 
@@ -113,7 +113,7 @@ export default function Login() {
                 <div className="space-y-6 my-auto py-8 relative z-10">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-300">
                         <Sparkles size={13} className="text-emerald-400" />
-                        <span>100% Free Agency Operating System</span>
+                        <span>100% Free Agency CRM</span>
                     </div>
 
                     <h2 className="text-3xl xl:text-4xl font-extrabold tracking-tight text-white leading-tight">

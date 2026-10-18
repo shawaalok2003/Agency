@@ -67,7 +67,7 @@ function emailTemplateWrapper(contentHtml: string, previewText: string = ''): st
                 <div style="display:inline-block; font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: -0.5px;">
                     Scope<span style="color: #818cf8;">Sync</span>
                 </div>
-                <div style="font-size: 11px; color: #6b7280; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">The Modern Free Agency Operating System</div>
+                <div style="font-size: 11px; color: #6b7280; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">The Modern Free Agency CRM</div>
             </div>
             <div class="content">
                 ${contentHtml}
