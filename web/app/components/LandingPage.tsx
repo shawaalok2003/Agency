@@ -1,366 +1,538 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  FileCheck2,
+  FolderKanban,
+  GitBranch,
+  History,
+  Layers,
+  Lock,
+  Receipt,
+  ShieldCheck,
+  Target,
+  Users,
+} from 'lucide-react';
+import PublicNavbar from './PublicNavbar';
+import PublicFooter from './PublicFooter';
+
+const DEMO_PROJECTS = [
+  { name: 'Northwind Redesign', client: 'Northwind Retail', scope: 'v2 Locked', status: 'In Review', value: '$14,500' },
+  { name: 'Kestrel Mobile App', client: 'Kestrel Labs', scope: 'v1 Locked', status: 'Active', value: '$28,000' },
+  { name: 'Harbor Brand System', client: 'Harbor Health', scope: 'v1 Draft', status: 'Draft', value: '$8,200' },
+];
+
+const CHALLENGES = [
+  {
+    icon: GitBranch,
+    title: 'Silent scope creep',
+    description: 'Extra requests arrive in Slack or email with no agreed baseline, eroding project margins and timelines.',
+  },
+  {
+    icon: History,
+    title: 'Scattered approvals',
+    description: 'Sign-offs buried in email threads make it hard to prove which deliverable version a client actually approved.',
+  },
+  {
+    icon: FolderKanban,
+    title: 'Disconnected agency tools',
+    description: 'Leads live in one sheet, tasks in another, and invoices in a third — leaving teams and clients out of sync.',
+  },
+];
+
+const CORE_FEATURES = [
+  {
+    icon: Lock,
+    title: 'Versioned, lockable scopes',
+    description: 'Create scope baselines with pricing, lock approved versions to prevent silent edits, and track every new version.',
+  },
+  {
+    icon: FileCheck2,
+    title: 'Deliverable review & audit trail',
+    description: 'Share versioned deliverable links, capture approvals or revision requests, and log timestamped client decisions.',
+  },
+  {
+    icon: Users,
+    title: 'Tokenized client portal',
+    description: 'Give clients a clean link to review deliverables, scope versions, and sent invoices — without creating another password.',
+  },
+  {
+    icon: Target,
+    title: 'CRM pipeline & conversion',
+    description: 'Track leads from New through Discussion and Proposal, then convert won deals directly into active projects.',
+  },
+  {
+    icon: FolderKanban,
+    title: 'Tasks, subtasks & team tracking',
+    description: 'Assign tasks with due dates, track subtasks, submit daily work reports, and record team check-ins by workspace.',
+  },
+  {
+    icon: Receipt,
+    title: 'Invoices & partial payments',
+    description: 'Create invoices linked to projects, track remaining balances across partial payments, and export PDF records.',
+  },
+];
+
+const WORKFLOW_STEPS = [
+  { step: '01', title: 'Capture & qualify', desc: 'Log incoming leads, assign owners, and move deals through your pipeline.' },
+  { step: '02', title: 'Lock the scope', desc: 'Document scope terms and pricing, then lock the approved baseline version.' },
+  { step: '03', title: 'Ship deliverables', desc: 'Assign project tasks and publish versioned deliverable links for review.' },
+  { step: '04', title: 'Collect sign-off', desc: 'Clients approve or request revisions through the portal with an audit log.' },
+  { step: '05', title: 'Track invoices', desc: 'Issue invoices, share optional payment links, and record partial or full payments.' },
+];
+
+const FAQS = [
+  {
+    q: 'Who is ScopeSync built for?',
+    a: 'Software development agencies, digital marketing teams, creative studios, and independent freelancers managing client projects, deliverables, and approvals.',
+  },
+  {
+    q: 'Is ScopeSync free right now?',
+    a: 'Yes. During early access, all implemented workspace features are available free of charge with no credit card required.',
+  },
+  {
+    q: 'Do clients need to create an account to approve deliverables?',
+    a: 'No. Each project has a scoped client portal link that lets clients review shared deliverables, scope versions, and sent invoices without logging in. Workspace admins can rotate the link anytime to revoke previous access.',
+  },
+  {
+    q: 'Does ScopeSync process Stripe or PayPal payments automatically?',
+    a: 'Not yet. You can attach an external payment link to an invoice and manually record partial or full payments inside ScopeSync with transaction references.',
+  },
+  {
+    q: 'How is workspace data isolated?',
+    a: 'Every protected API endpoint verifies authentication and enforces server-side workspace scoping so agencies can only read or modify their own records.',
+  },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'ScopeSync',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web',
+  url: 'https://scopesync.buildsteadstudio.com',
+  creator: {
+    '@type': 'Organization',
+    name: 'Buildstead Studio',
+    url: 'https://buildsteadstudio.com',
+  },
+  description:
+    'Agency CRM and scope management workspace for managing projects, tracking deliverables, preventing scope creep, and collecting client sign-offs.',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+};
 
 export default function LandingPage() {
-    return (
-        <div className="bg-[#030712] text-slate-300 font-sans min-h-screen relative overflow-x-hidden selection:bg-indigo-500 selection:text-white">
-            <style jsx global>{`
-                .glass {
-                    background: rgba(255, 255, 255, 0.02);
-                    backdrop-filter: blur(12px);
-                    border: 1px solid rgba(255, 255, 255, 0.08);
-                }
-                .hero-gradient-text {
-                    background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
-                    -webkit-background-clip: text;
-                    -webkit-text-fill-color: transparent;
-                }
-                .glow-indigo {
-                    background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, transparent 70%);
-                }
-                .glow-emerald {
-                    background: radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, transparent 70%);
-                }
-                .tilted-dashboard {
-                    transform: perspective(1000px) rotateX(10deg) rotateY(-10deg) rotateZ(2deg);
-                    box-shadow: -20px 20px 50px rgba(0, 0, 0, 0.5);
-                }
-            `}</style>
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-            {/* Background Glows */}
-            <div className="fixed top-0 left-0 w-full h-full pointer-events-none">
-                <div className="absolute -top-[10%] -left-[10%] w-[60%] h-[60%] glow-indigo"></div>
-                <div className="absolute bottom-0 right-0 w-[50%] h-[50%] glow-emerald"></div>
+  return (
+    <div className="min-h-screen bg-[#030712] text-slate-100">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <PublicNavbar />
+
+      <main>
+        {/* Hero */}
+        <section className="border-b border-white/[0.06]">
+          <div className="mx-auto max-w-6xl px-4 pb-16 pt-16 sm:px-6 sm:pt-24 lg:px-8 lg:pb-24">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#111827] px-3.5 py-1 text-xs font-medium text-slate-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
+                A product of Buildstead Studio &middot; Free during early access
+              </p>
+
+              <h1 className="mt-6 text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
+                From project scope to client sign-off.
+              </h1>
+
+              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-400 sm:text-lg">
+                Manage projects, track deliverables, prevent scope creep and keep your clients informed — all in one workspace.
+              </p>
+
+              <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                <Link
+                  href="/login?mode=signup"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#6366F1] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#5558E6] sm:w-auto"
+                >
+                  Create Free Workspace
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <a
+                  href="#product-preview"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#111827] px-6 py-3 text-sm font-medium text-slate-200 transition-colors hover:border-white/25 hover:text-white sm:w-auto"
+                >
+                  View Product Demo
+                </a>
+              </div>
             </div>
 
-            {/* Navigation */}
-            <nav className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-6 px-4">
-                <div className="glass max-w-7xl w-full flex items-center justify-between px-6 sm:px-8 py-3.5 rounded-full shadow-2xl">
-                    <Link href="/" className="flex items-center gap-2.5 group">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-[1px] shadow-lg shadow-indigo-500/25 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <div className="w-full h-full bg-[#070b14] rounded-[11px] flex items-center justify-center">
-                                <span className="material-symbols-outlined text-indigo-400 text-xl font-bold">sync_alt</span>
-                            </div>
-                        </div>
-                        <div className="flex flex-col">
-                            <span className="text-xl font-black tracking-tight text-white flex items-center">
-                                Scope<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Sync</span>
-                            </span>
-                            <span className="text-[10px] text-gray-400 font-medium -mt-1">Free Agency CRM</span>
-                        </div>
-                    </Link>
-
-                    <div className="hidden md:flex items-center gap-8">
-                        <Link href="/workflow" className="text-slate-400 hover:text-white text-sm font-medium transition-colors">
-                            Workflow
-                        </Link>
-                        <Link href="/features" className="text-slate-400 hover:text-white text-sm font-medium transition-colors">
-                            Features
-                        </Link>
-                        <a href="#free-software" className="text-indigo-400 hover:text-indigo-300 text-sm font-semibold flex items-center gap-1.5 transition-colors">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                            100% Free Software
-                        </a>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                        <Link href="/login">
-                            <button className="text-slate-400 hover:text-white text-sm font-medium px-3 py-2 transition-colors">
-                                Sign In
-                            </button>
-                        </Link>
-                        <Link href="/login">
-                            <button className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-5 py-2.5 rounded-full transition-all shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40">
-                                Get Started Free
-                            </button>
-                        </Link>
-                    </div>
+            {/* Real UI Preview (clearly labeled demo workspace) */}
+            <div id="product-preview" className="mt-14 scroll-mt-24">
+              <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111827]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#0B1120] px-4 py-3 sm:px-6">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-slate-600" aria-hidden="true" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-slate-600" aria-hidden="true" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-slate-600" aria-hidden="true" />
+                    <span className="ml-3 text-xs font-medium text-slate-400">
+                      scopesync.buildsteadstudio.com &mdash; Overview
+                    </span>
+                  </div>
+                  <span className="rounded-md border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2 py-0.5 text-[11px] font-medium text-[#38BDF8]">
+                    Illustrative demo data
+                  </span>
                 </div>
-            </nav>
 
-            <main className="relative pt-44 sm:pt-48 pb-28 px-4">
-                <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
-                    <div className="space-y-8 text-center lg:text-left">
-                        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass text-emerald-400 text-xs font-bold uppercase tracking-widest border border-emerald-500/20">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                            A Product of Buildstead Studio • Free To Use
-                        </div>
+                <div className="p-4 sm:p-6">
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                    {[
+                      { label: 'Active Projects', value: '3', tone: 'text-white' },
+                      { label: 'Locked Scope Versions', value: '2', tone: 'text-[#818CF8]' },
+                      { label: 'Pending Approvals', value: '1', tone: 'text-[#38BDF8]' },
+                      { label: 'Outstanding Invoices', value: '$14,500', tone: 'text-[#10B981]' },
+                    ].map((stat) => (
+                      <div key={stat.label} className="rounded-xl border border-white/[0.06] bg-[#0B1120] p-4">
+                        <p className="text-xs font-medium text-slate-400">{stat.label}</p>
+                        <p className={`mt-2 text-2xl font-semibold tracking-tight ${stat.tone}`}>{stat.value}</p>
+                      </div>
+                    ))}
+                  </div>
 
-                        <h1 className="text-5xl md:text-7xl font-black leading-[1.08] tracking-tight text-white">
-                            <span className="hero-gradient-text">The Scope & Project CRM</span> <br />
-                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-indigo-300 to-cyan-400">
-                                for Modern Agencies
-                            </span>
-                        </h1>
-
-                        <p className="text-slate-400 text-lg md:text-xl max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                            Sync scope, client approvals, milestone deliverables, and team attendance in one unified command center. Free to use for now — zero costing, no subscriptions, no credit card required.
-                        </p>
-
-                        <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-                            <Link href="/login">
-                                <button className="px-8 py-4 bg-gradient-to-r from-indigo-600 to-indigo-500 text-white font-bold rounded-2xl shadow-2xl shadow-indigo-600/30 hover:scale-[1.02] transition-all w-full sm:w-auto">
-                                    Launch Free Software
-                                </button>
-                            </Link>
-                            <Link href="/workflow">
-                                <button className="px-8 py-4 glass text-white font-bold rounded-2xl hover:bg-white/5 transition-all flex items-center justify-center gap-2 w-full sm:w-auto border border-white/10 hover:border-white/20">
-                                    <span>Explore Workflow</span>
-                                    <span className="text-xs text-indigo-400 font-mono">→</span>
-                                </button>
-                            </Link>
-                        </div>
-
-                        <div className="pt-2 flex items-center justify-center lg:justify-start gap-6 text-xs text-slate-400">
-                            <span className="flex items-center gap-1.5">
-                                <span className="text-emerald-400 font-bold">✓</span> No Costing / Zero Fees
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                <span className="text-emerald-400 font-bold">✓</span> Unlimited Projects
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                <span className="text-emerald-400 font-bold">✓</span> Client Portals Included
-                            </span>
-                        </div>
-                    </div>
-
-                    <div className="relative group mt-12 lg:mt-0">
-                        <div className="absolute -inset-4 bg-indigo-500/10 blur-3xl rounded-full"></div>
-                        <div className="tilted-dashboard glass p-2 rounded-[2rem] overflow-hidden border border-white/10">
-                            <div className="w-full aspect-[4/3] bg-slate-900 rounded-[1.5rem] bg-cover bg-center overflow-hidden relative">
-                                <div className="absolute inset-0 bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center">
-                                    <img src="/agnecyos-hero.jpg" alt="ScopeSync Dashboard Preview" className="w-full h-full object-cover" />
-                                </div>
-                            </div>
-                        </div>
-                        <div className="absolute -bottom-8 -left-8 glass p-6 rounded-2xl hidden md:block border border-white/10 shadow-xl">
-                            <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-500">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
-                                        <path fillRule="evenodd" d="M15.22 6.268a.75.75 0 01.968-.432l5.942 2.28a.75.75 0 01.431.97l-2.28 5.941a.75.75 0 11-1.4-.537l1.63-4.251-1.086.483a6 6 0 00-2.738 7.056L19.5 20.25l-.75.75-2.55-2.763a6 6 0 00-7.056-2.738l-.75 3.518a.75.75 0 11-1.47-.297l.75-3.518a7.5 7.5 0 013.417-8.82l.607-2.853z" clipRule="evenodd" />
-                                    </svg>
-                                </div>
-                                <div>
-                                    <div className="text-white font-bold">+124% Team Efficiency</div>
-                                    <div className="text-emerald-400 text-xs uppercase font-bold tracking-wider">ScopeSync Free Edition</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </main>
-
-            {/* Workflow Stages */}
-            <section className="py-24 px-4 relative">
-                <div className="max-w-7xl mx-auto">
-                    <div className="text-center mb-16">
-                        <div className="inline-block py-1 px-3 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-4 border border-indigo-500/20">
-                            Modular Capabilities
-                        </div>
-                        <h2 className="text-white text-4xl md:text-5xl font-black tracking-tight mb-4">Engineered for Creative Delivery</h2>
-                        <p className="text-slate-400 max-w-2xl mx-auto text-lg">Four stages of mastery to take your client projects from kickoff to completion without scope creep.</p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {[
-                            { title: 'Scope & Pipeline', icon: '⊞', desc: 'Define line-item deliverables, lock scope baselines, and visualize pipeline stages from lead to signed contract.', step: '01' },
-                            { title: 'Tasks & Sprints', icon: '⚡', desc: 'Break down deliverables into sprint tasks. Connect GitHub to track commits and deployment pull requests.', step: '02' },
-                            { title: 'Client Approvals', icon: '✍️', desc: 'Generate secure magic links for clients to review deliverables, leave feedback, and sign off in real time.', step: '03' },
-                            { title: 'Attendance & Reports', icon: '⏱️', desc: 'Daily check-ins, automated task tracker feeds, and team workload analytics without third-party tools.', step: '04' },
-                        ].map((item, i) => (
-                            <div key={i} className="glass p-8 rounded-[2rem] relative group hover:border-indigo-500/50 transition-all border border-white/5 bg-[#0a0d16]">
-                                <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 mb-8 font-bold text-2xl border border-indigo-500/20">
-                                    {item.icon}
-                                </div>
-                                <h3 className="text-white text-xl font-bold mb-3">{item.title}</h3>
-                                <p className="text-slate-400 text-sm leading-relaxed">{item.desc}</p>
-                                <div className="absolute top-8 right-8 text-white/5 text-6xl font-black">{item.step}</div>
-                            </div>
+                  <div className="mt-5 overflow-x-auto rounded-xl border border-white/[0.06] bg-[#0B1120]">
+                    <table className="w-full min-w-[560px] text-left text-sm">
+                      <caption className="sr-only">Sample projects shown in the ScopeSync demo preview</caption>
+                      <thead>
+                        <tr className="border-b border-white/[0.06] text-xs uppercase tracking-wider text-slate-400">
+                          <th scope="col" className="px-4 py-3 font-medium">Project</th>
+                          <th scope="col" className="px-4 py-3 font-medium">Client</th>
+                          <th scope="col" className="px-4 py-3 font-medium">Scope Baseline</th>
+                          <th scope="col" className="px-4 py-3 font-medium">Status</th>
+                          <th scope="col" className="px-4 py-3 text-right font-medium">Scope Value</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.05]">
+                        {DEMO_PROJECTS.map((proj) => (
+                          <tr key={proj.name} className="text-slate-300">
+                            <td className="px-4 py-3 font-medium text-white">{proj.name}</td>
+                            <td className="px-4 py-3 text-slate-400">{proj.client}</td>
+                            <td className="px-4 py-3">
+                              <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-xs text-slate-200">
+                                {proj.scope.includes('Locked') && <Lock className="h-3 w-3 text-[#10B981]" aria-hidden="true" />}
+                                {proj.scope}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className="inline-flex rounded-md bg-[#6366F1]/15 px-2 py-0.5 text-xs font-medium text-[#A5B4FC]">
+                                {proj.status}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono text-slate-200">{proj.value}</td>
+                          </tr>
                         ))}
-                    </div>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-            </section>
+              </div>
+              <p className="mt-3 text-center text-xs text-slate-500">
+                Sample records shown for demonstration purposes only.
+              </p>
+            </div>
+          </div>
+        </section>
 
-            {/* Dedicated Free Software Promotion Section */}
-            <section id="free-software" className="py-24 px-4 bg-gradient-to-b from-transparent via-[#070b1a] to-transparent relative">
-                <div className="max-w-7xl mx-auto">
-                    <div className="text-center mb-16">
-                        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-bold uppercase tracking-widest border border-emerald-500/20 mb-4">
-                            <span>★</span> Free To Use For Now
-                        </div>
-                        <h2 className="text-white text-4xl md:text-5xl font-black tracking-tight mb-4">
-                            ScopeSync Software. <br />
-                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-indigo-400 to-cyan-400">Zero Costing • Free To Use For Now</span>
-                        </h2>
-                        <p className="text-slate-400 max-w-2xl mx-auto text-lg">
-                            We eliminated subscription tiers and paywalls. ScopeSync gives your agency enterprise-grade operational power free to use for now.
-                        </p>
-                    </div>
+        {/* Agency Challenges */}
+        <section className="border-b border-white/[0.06] py-16 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">Why agencies switch</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                Stop losing context between sales, delivery, and sign-off.
+              </h2>
+            </div>
+            <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+              {CHALLENGES.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div key={item.title} className="rounded-xl border border-white/[0.08] bg-[#111827] p-6">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#6366F1]/15 text-[#818CF8]">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-4 text-base font-semibold text-white">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-400">{item.description}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
-                        <div className="glass p-8 rounded-3xl border border-white/10 bg-[#090d1e]/80 flex flex-col justify-between">
-                            <div>
-                                <div className="w-12 h-12 rounded-2xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center font-bold text-2xl mb-6 border border-indigo-500/30">
-                                    ∞
-                                </div>
-                                <h3 className="text-2xl font-bold text-white mb-3">Unlimited Projects</h3>
-                                <p className="text-slate-400 text-sm leading-relaxed">
-                                    Manage 5, 50, or 500 active projects simultaneously. No artificial project caps, no archived limits, and no upsell prompts.
-                                </p>
-                            </div>
-                            <div className="mt-8 pt-4 border-t border-white/10 flex items-center gap-2 text-xs text-emerald-400 font-bold uppercase tracking-wider">
-                                <span>✓</span> Fully Unlocked
-                            </div>
-                        </div>
+        {/* Core Features */}
+        <section className="border-b border-white/[0.06] py-16 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div className="max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#818CF8]">Core capabilities</p>
+                <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                  Everything implemented today — no bloated roadmap promises.
+                </h2>
+              </div>
+              <Link
+                href="/features"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#38BDF8] hover:text-sky-300"
+              >
+                Explore all features
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
 
-                        <div className="glass p-8 rounded-3xl border border-emerald-500/30 bg-[#091424]/90 flex flex-col justify-between shadow-xl shadow-emerald-950/20">
-                            <div>
-                                <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold text-2xl mb-6 border border-emerald-500/30">
-                                    🌐
-                                </div>
-                                <h3 className="text-2xl font-bold text-white mb-3">Client Portals & Approvals</h3>
-                                <p className="text-slate-400 text-sm leading-relaxed">
-                                    Share real-time deliverable preview portals with clients. Obtain digital sign-offs and feedback without charging per client seat.
-                                </p>
-                            </div>
-                            <div className="mt-8 pt-4 border-t border-white/10 flex items-center gap-2 text-xs text-emerald-400 font-bold uppercase tracking-wider">
-                                <span>✓</span> Unlimited Client Seats
-                            </div>
-                        </div>
+            <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {CORE_FEATURES.map((feat) => {
+                const Icon = feat.icon;
+                return (
+                  <div key={feat.title} className="rounded-xl border border-white/[0.08] bg-[#111827] p-6">
+                    <Icon className="h-5 w-5 text-[#818CF8]" aria-hidden="true" />
+                    <h3 className="mt-4 text-base font-semibold text-white">{feat.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-400">{feat.description}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
 
-                        <div className="glass p-8 rounded-3xl border border-white/10 bg-[#090d1e]/80 flex flex-col justify-between">
-                            <div>
-                                <div className="w-12 h-12 rounded-2xl bg-purple-500/15 text-purple-400 flex items-center justify-center font-bold text-2xl mb-6 border border-purple-500/30">
-                                    👥
-                                </div>
-                                <h3 className="text-2xl font-bold text-white mb-3">Team & Attendance Suite</h3>
-                                <p className="text-slate-400 text-sm leading-relaxed">
-                                    Live check-ins, end-of-day task tracker feeds, departmental workload visibility, and inter-team chat included out of the box.
-                                </p>
-                            </div>
-                            <div className="mt-8 pt-4 border-t border-white/10 flex items-center gap-2 text-xs text-emerald-400 font-bold uppercase tracking-wider">
-                                <span>✓</span> Complete Toolset
-                            </div>
-                        </div>
-                    </div>
+        {/* Scope-to-Delivery Workflow */}
+        <section className="border-b border-white/[0.06] py-16 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#10B981]">Workflow</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                A clear scope-to-delivery rhythm.
+              </h2>
+            </div>
 
-                    {/* Comparison Pill Banner */}
-                    <div className="glass rounded-3xl p-8 md:p-10 border border-white/10 bg-[#0a0f24] max-w-4xl mx-auto">
-                        <div className="grid md:grid-cols-2 gap-8 items-center">
-                            <div className="space-y-4">
-                                <span className="text-xs font-bold uppercase tracking-widest text-rose-400">Traditional Agency Software</span>
-                                <div className="text-2xl font-black text-slate-300 line-through opacity-70">$49 - $299 / month</div>
-                                <p className="text-slate-400 text-sm">
-                                    Per-seat penalties, limits on client accounts, locked invoicing features, and unexpected annual price increases.
-                                </p>
-                            </div>
-                            <div className="space-y-4 md:border-l md:border-white/10 md:pl-8">
-                                <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">ScopeSync Software</span>
-                                <div className="text-3xl font-black text-white flex items-baseline gap-2">
-                                    $0 <span className="text-sm font-semibold text-emerald-400 uppercase tracking-widest">Free To Use For Now</span>
-                                </div>
-                                <p className="text-slate-300 text-sm">
-                                    Everything included: unlimited projects, client portals, daily attendance, kanban pipelines, and scope approvals.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+            <ol className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {WORKFLOW_STEPS.map((item) => (
+                <li key={item.step} className="rounded-xl border border-white/[0.08] bg-[#111827] p-5">
+                  <span className="font-mono text-xs font-semibold text-[#818CF8]">Step {item.step}</span>
+                  <h3 className="mt-2 text-sm font-semibold text-white">{item.title}</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-400">{item.desc}</p>
+                </li>
+              ))}
+            </ol>
+
+            <div className="mt-8">
+              <Link
+                href="/workflow"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white"
+              >
+                Read the full workflow guide
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Client Approvals & Change Protection */}
+        <section className="border-b border-white/[0.06] py-16 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">Client approvals</p>
+                <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                  Protect approved baselines and log every decision.
+                </h2>
+                <p className="mt-4 text-sm leading-relaxed text-slate-400 sm:text-base">
+                  Once a scope version is locked, ScopeSync rejects direct edits so historical agreements stay intact. When requirements expand, publish a new version and collect recorded client approval on deliverables with timestamps and feedback.
+                </p>
+                <ul className="mt-6 space-y-3 text-sm text-slate-300">
+                  {[
+                    'Locked scope versions cannot be silently overwritten',
+                    'Timestamped client approval and revision request history',
+                    'One-click portal link rotation to revoke old client access',
+                    'Internal draft invoices stay hidden from the client portal',
+                  ].map((line) => (
+                    <li key={line} className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="rounded-xl border border-white/[0.08] bg-[#111827] p-6">
+                <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <Layers className="h-4 w-4 text-[#818CF8]" aria-hidden="true" />
+                    Scope History &mdash; Northwind Redesign
+                  </div>
+                  <span className="rounded bg-[#38BDF8]/10 px-2 py-0.5 text-[11px] font-medium text-[#38BDF8]">Demo</span>
                 </div>
-            </section>
+                <div className="mt-4 space-y-3 text-sm">
+                  <div className="rounded-lg border border-[#10B981]/30 bg-[#10B981]/5 p-4">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-white">Version 2 &mdash; Added Checkout Redesign</span>
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#10B981]">
+                        <Lock className="h-3 w-3" aria-hidden="true" /> Locked
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-400">Baseline updated from $11,000 to $14,500</p>
+                  </div>
+                  <div className="rounded-lg border border-white/[0.06] bg-[#0B1120] p-4">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-slate-200">Version 1 &mdash; Initial Storefront Scope</span>
+                      <span className="text-xs text-slate-400">Archived baseline</span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">Preserved for audit reference &bull; $11,000</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-            {/* Bottom CTA */}
-            <section className="max-w-7xl mx-auto px-6 py-28 text-center relative overflow-hidden">
-                <div className="absolute inset-0 glow-indigo opacity-30"></div>
-                <div className="glass p-12 md:p-20 rounded-[3.5rem] relative overflow-hidden border border-white/10">
-                    <div className="relative z-10 space-y-8">
-                        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-bold uppercase tracking-widest border border-indigo-500/20">
-                            Ready to Transform Your Agency?
-                        </div>
-                        <h2 className="text-white text-4xl md:text-6xl font-black tracking-tight leading-tight">
-                            Start using ScopeSync today.<br />Free to use for now. No credit card required.
-                        </h2>
-                        <p className="text-slate-400 text-lg md:text-xl max-w-2xl mx-auto">
-                            Experience modern agency operations without software costing. Empower your team and delight clients with transparent deliverables.
-                        </p>
-                        <div className="flex flex-col sm:flex-row gap-5 justify-center items-center pt-2">
-                            <Link href="/login">
-                                <button className="w-full sm:w-auto px-10 py-4 bg-white text-[#030712] font-black text-lg rounded-2xl hover:bg-slate-200 transition-all shadow-xl">
-                                    Launch ScopeSync Free
-                                </button>
-                            </Link>
-                            <Link href="/features">
-                                <button className="w-full sm:w-auto px-10 py-4 glass text-white font-bold text-lg rounded-2xl hover:bg-white/10 transition-all border border-white/10">
-                                    Browse All Features
-                                </button>
-                            </Link>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-center gap-6 pt-4 text-xs text-slate-400">
-                            <span className="flex items-center gap-1.5">
-                                <span className="text-emerald-400 text-base">✓</span> Instant Workspace Setup
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                <span className="text-emerald-400 text-base">✓</span> Full Feature Access
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                <span className="text-emerald-400 text-base">✓</span> Zero Recurring Costing
-                            </span>
-                        </div>
-                    </div>
+        {/* Pricing */}
+        <section className="border-b border-white/[0.06] py-16 sm:py-20">
+          <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#10B981]">Pricing</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+              Free during early access.
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm text-slate-400 sm:text-base">
+              Start running your agency CRM, scope baselines, deliverable approvals, and client portals at $0 while we build with early adopters.
+            </p>
+            <div className="mt-8 rounded-2xl border border-white/10 bg-[#111827] p-8 text-left">
+              <div className="flex flex-col justify-between gap-4 border-b border-white/[0.06] pb-6 sm:flex-row sm:items-center">
+                <div>
+                  <h3 className="text-lg font-semibold text-white">Early Access Workspace</h3>
+                  <p className="text-sm text-slate-400">All implemented features included.</p>
                 </div>
-            </section>
+                <div className="text-left sm:text-right">
+                  <span className="text-3xl font-semibold text-white">$0</span>
+                  <span className="ml-1 text-sm text-slate-400">/ month</span>
+                </div>
+              </div>
+              <div className="mt-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                <Link href="/pricing" className="text-sm font-medium text-[#38BDF8] hover:text-sky-300">
+                  See full feature checklist
+                </Link>
+                <Link
+                  href="/login?mode=signup"
+                  className="inline-flex items-center justify-center rounded-lg bg-[#6366F1] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#5558E6]"
+                >
+                  Create Free Workspace
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
 
-            {/* Footer */}
-            <footer className="max-w-7xl mx-auto px-6 py-16 border-t border-white/5 relative">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
-                    <div className="col-span-1 md:col-span-2 space-y-4">
-                        <Link href="/" className="flex items-center gap-2.5">
-                            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 p-[1px] shadow-lg shadow-indigo-500/25 flex items-center justify-center shrink-0">
-                                <div className="w-full h-full bg-[#070b14] rounded-[11px] flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-indigo-400 text-lg font-bold">sync_alt</span>
-                                </div>
-                            </div>
-                            <span className="text-xl font-black tracking-tight text-white">
-                                Scope<span className="text-indigo-400">Sync</span>
-                            </span>
-                        </Link>
-                        <p className="text-slate-500 max-w-sm text-sm">
-                            The modern free agency CRM to manage client deliverables, approvals, attendance, and project scopes without software fees.
-                        </p>
-                    </div>
-                    <div>
-                        <h4 className="text-white font-bold text-sm mb-4">Platform</h4>
-                        <ul className="space-y-2 text-sm text-slate-400">
-                            <li><Link href="/workflow" className="hover:text-white transition-colors">Workflow</Link></li>
-                            <li><Link href="/features" className="hover:text-white transition-colors">Features</Link></li>
-                            <li><a href="#free-software" className="hover:text-white transition-colors">Free Software</a></li>
-                        </ul>
-                    </div>
-                    <div>
-                        <h4 className="text-white font-bold text-sm mb-4">Access</h4>
-                        <ul className="space-y-2 text-sm text-slate-400">
-                            <li><Link href="/login" className="hover:text-white transition-colors">Sign In</Link></li>
-                            <li><Link href="/login" className="hover:text-white transition-colors">Get Started Free</Link></li>
-                        </ul>
-                    </div>
+        {/* Security & Data Privacy */}
+        <section className="border-b border-white/[0.06] py-16 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#111827] p-8 sm:p-10">
+              <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+                <div className="max-w-xl">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#10B981]/15 text-[#10B981]">
+                    <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <h2 className="mt-4 text-2xl font-semibold tracking-tight text-white">
+                    Security and workspace isolation
+                  </h2>
+                  <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                    ScopeSync derives workspace access strictly on the server, hashes passwords with bcrypt, supports Google OAuth and HttpOnly session cookies, and restricts client portals to non-sensitive project records.
+                  </p>
                 </div>
-                <div className="flex flex-col md:flex-row justify-between items-center gap-6 pt-8 border-t border-white/5 text-slate-500 text-sm">
-                    <p>
-                        © 2026 ScopeSync — A product of{' '}
-                        <a
-                            href="https://buildsteadstudio.com"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-indigo-400 hover:text-indigo-300 hover:underline font-medium"
-                        >
-                            Buildstead Studio
-                        </a>
-                        . Free Agency &amp; Scope Management Software.
-                    </p>
-                    <p className="text-xs text-slate-600">Built for speed, clarity, and trust.</p>
+                <div className="grid grid-cols-1 gap-3 text-sm text-slate-300 sm:grid-cols-2 lg:min-w-[360px]">
+                  {[
+                    'Server-side tenant checks on every route',
+                    'No plaintext password storage or responses',
+                    'Revocable client portal magic links',
+                    'Rate-limited authentication & OTP endpoints',
+                  ].map((item) => (
+                    <div key={item} className="rounded-lg border border-white/[0.06] bg-[#0B1120] p-3.5">
+                      {item}
+                    </div>
+                  ))}
                 </div>
-            </footer>
-        </div>
-    );
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section className="border-b border-white/[0.06] py-16 sm:py-20">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+            <h2 className="text-center text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+              Frequently asked questions
+            </h2>
+            <div className="mt-8 divide-y divide-white/[0.08] rounded-xl border border-white/[0.08] bg-[#111827]">
+              {FAQS.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={faq.q}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-medium text-white hover:bg-white/[0.02]"
+                    >
+                      <span>{faq.q}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 pb-4 text-sm leading-relaxed text-slate-400">
+                        {faq.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Final CTA */}
+        <section className="py-16 sm:py-24">
+          <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
+            <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              Bring structure to every client project.
+            </h2>
+            <p className="mt-4 text-base text-slate-400">
+              Create your workspace in under a minute. Built for agencies, studios, and freelancers worldwide.
+            </p>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link
+                href="/login?mode=signup"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#6366F1] px-6 py-3 text-sm font-medium text-white hover:bg-[#5558E6] sm:w-auto"
+              >
+                Create Free Workspace
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/docs"
+                className="inline-flex w-full items-center justify-center rounded-lg border border-white/15 bg-[#111827] px-6 py-3 text-sm font-medium text-slate-200 hover:border-white/25 hover:text-white sm:w-auto"
+              >
+                Read Documentation
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <PublicFooter />
+    </div>
+  );
 }

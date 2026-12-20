@@ -1,7 +1,7 @@
 
 import axios from 'axios';
 
-const API_URL = 'http://localhost:3000';
+const API_URL = process.env.QA_API_URL || 'http://localhost:4000';
 let authToken = '';
 let projectId = '';
 let deliverableId = '';

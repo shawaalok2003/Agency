@@ -1,57 +1,64 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.projectRoutes = projectRoutes;
+const crypto_1 = __importDefault(require("crypto"));
 const zod_1 = require("zod");
 const index_1 = require("../index");
 const auth_1 = require("../utils/auth");
 const createProjectSchema = zod_1.z.object({
-    name: zod_1.z.string().min(1),
-    clientEmail: zod_1.z.string().email().optional(),
+    name: zod_1.z.string().trim().min(1, 'Project name is required').max(160),
+    clientEmail: zod_1.z.string().email('Valid client email is required').optional().or(zod_1.z.literal('')),
+});
+const updateProjectSchema = zod_1.z.object({
+    name: zod_1.z.string().trim().min(1).max(160).optional(),
+    clientEmail: zod_1.z.string().email().optional().or(zod_1.z.literal('')),
+    status: zod_1.z.enum(['ACTIVE', 'COMPLETED', 'ARCHIVED']).optional(),
 });
 async function projectRoutes(server) {
     server.post('/projects', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
         const result = createProjectSchema.safeParse(request.body);
         if (!result.success) {
-            return reply.code(400).send({ error: result.error });
+            return reply.code(400).send({ error: result.error.errors[0]?.message || 'Invalid project data' });
         }
-        const { name, clientEmail } = result.data;
-        const user = request.user;
-        const userId = user.id;
-        const companyName = user.companyName || user.email.split('@')[1]?.split('.')[0] || user.email.split('@')[0];
+        const ctx = (0, auth_1.getTenantContext)(request.user);
         const project = await index_1.prisma.project.create({
             data: {
-                name,
-                clientEmail,
-                userId,
-                companyName,
+                name: result.data.name,
+                clientEmail: result.data.clientEmail || null,
+                userId: ctx.userId,
+                companyName: ctx.tenantKey,
             },
         });
         return project;
     });
-    server.get('/projects', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
-        const user = request.user;
-        const companyName = user.companyName || user.email.split('@')[1]?.split('.')[0] || user.email.split('@')[0];
+    server.get('/projects', { preHandler: [auth_1.authenticate] }, async (request) => {
+        const ctx = (0, auth_1.getTenantContext)(request.user);
         const projects = await index_1.prisma.project.findMany({
             where: {
                 OR: [
-                    { companyName },
-                    { userId: user.id }
-                ]
+                    { companyName: ctx.tenantKey },
+                    { userId: ctx.userId },
+                ],
             },
             orderBy: { updatedAt: 'desc' },
             include: {
-                invoices: true,
+                invoices: {
+                    include: { payments: true },
+                },
                 tasks: {
                     include: { subtasks: true },
-                    orderBy: { createdAt: 'desc' }
+                    orderBy: { createdAt: 'desc' },
                 },
                 deliverables: {
-                    include: { approvals: true },
-                    orderBy: { createdAt: 'desc' }
+                    include: { approvals: { orderBy: { createdAt: 'desc' } } },
+                    orderBy: { version: 'desc' },
                 },
                 scopes: {
                     orderBy: { version: 'desc' },
-                    take: 1
+                    take: 1,
                 },
                 _count: {
                     select: { deliverables: true, invoices: true, tasks: true },
@@ -62,26 +69,29 @@ async function projectRoutes(server) {
     });
     server.get('/projects/:id', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
         const { id } = request.params;
-        const user = request.user;
-        const companyName = user.companyName || user.email.split('@')[1]?.split('.')[0] || user.email.split('@')[0];
+        const ctx = (0, auth_1.getTenantContext)(request.user);
         const project = await index_1.prisma.project.findFirst({
             where: {
                 id,
                 OR: [
-                    { companyName },
-                    { userId: user.id }
-                ]
+                    { companyName: ctx.tenantKey },
+                    { userId: ctx.userId },
+                ],
             },
             include: {
-                scopes: true,
+                scopes: { orderBy: { version: 'desc' } },
                 deliverables: {
-                    include: { approvals: true },
+                    include: { approvals: { orderBy: { createdAt: 'desc' } } },
                     orderBy: { version: 'desc' },
                 },
-                invoices: true,
+                invoices: {
+                    include: { payments: true },
+                    orderBy: { createdAt: 'desc' },
+                },
                 tasks: {
-                    include: { subtasks: true }
-                }
+                    include: { subtasks: true },
+                    orderBy: { createdAt: 'desc' },
+                },
             },
         });
         if (!project) {
@@ -91,60 +101,93 @@ async function projectRoutes(server) {
     });
     server.patch('/projects/:id', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
         const { id } = request.params;
-        const body = request.body;
+        const ctx = (0, auth_1.getTenantContext)(request.user);
+        const parsed = updateProjectSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid update payload' });
+        }
+        const existing = await index_1.prisma.project.findFirst({
+            where: {
+                id,
+                OR: [
+                    { companyName: ctx.tenantKey },
+                    { userId: ctx.userId },
+                ],
+            },
+        });
+        if (!existing) {
+            return reply.code(404).send({ error: 'Project not found' });
+        }
         const project = await index_1.prisma.project.update({
             where: { id },
-            data: { status: body.status }
+            data: {
+                ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+                ...(parsed.data.clientEmail !== undefined ? { clientEmail: parsed.data.clientEmail || null } : {}),
+                ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
+            },
         });
         return project;
     });
+    // Rotate (revoke old & regenerate) client portal magic-link token
+    server.post('/projects/:id/client-token/rotate', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
+        const { id } = request.params;
+        const ctx = (0, auth_1.getTenantContext)(request.user);
+        if (!ctx.isAdmin) {
+            return reply.code(403).send({ error: 'Only workspace admins can rotate client portal links.' });
+        }
+        const existing = await index_1.prisma.project.findFirst({
+            where: {
+                id,
+                OR: [
+                    { companyName: ctx.tenantKey },
+                    { userId: ctx.userId },
+                ],
+            },
+        });
+        if (!existing) {
+            return reply.code(404).send({ error: 'Project not found' });
+        }
+        const updated = await index_1.prisma.project.update({
+            where: { id },
+            data: { clientAccessParam: crypto_1.default.randomUUID() },
+            select: { id: true, name: true, clientAccessParam: true },
+        });
+        return { success: true, project: updated, message: 'Previous client portal link has been revoked.' };
+    });
     server.delete('/projects/:id', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
-        try {
-            const { id } = request.params;
-            const userId = request.user?.id;
-            const userRole = request.user?.role;
-            // Find project: OWNER can delete any project, otherwise user must own it
-            const project = await index_1.prisma.project.findFirst({
-                where: userRole === 'OWNER' ? { id } : { id, userId }
-            });
-            if (!project) {
-                return reply.code(404).send({ error: 'Project not found or you do not have permission to delete it.' });
+        const { id } = request.params;
+        const ctx = (0, auth_1.getTenantContext)(request.user);
+        // Strict tenant-scoped ownership check (never let an OWNER delete another tenant's project)
+        const project = await index_1.prisma.project.findFirst({
+            where: ctx.isAdmin
+                ? { id, OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }] }
+                : { id, userId: ctx.userId },
+        });
+        if (!project) {
+            return reply.code(404).send({ error: 'Project not found or you do not have permission to delete it.' });
+        }
+        await index_1.prisma.$transaction(async (tx) => {
+            const tasks = await tx.task.findMany({ where: { projectId: id }, select: { id: true } });
+            const taskIds = tasks.map((t) => t.id);
+            if (taskIds.length > 0) {
+                await tx.subtask.deleteMany({ where: { taskId: { in: taskIds } } });
+                await tx.task.deleteMany({ where: { id: { in: taskIds } } });
             }
-            // Clean up project relations safely inside a transaction
-            await index_1.prisma.$transaction(async (tx) => {
-                // 1. Tasks and subtasks
-                const tasks = await tx.task.findMany({ where: { projectId: id }, select: { id: true } });
-                const taskIds = tasks.map(t => t.id);
-                if (taskIds.length > 0) {
-                    await tx.subtask.deleteMany({ where: { taskId: { in: taskIds } } });
-                    await tx.task.deleteMany({ where: { id: { in: taskIds } } });
-                }
-                // 2. Deliverables and approval audit logs
-                const deliverables = await tx.deliverable.findMany({ where: { projectId: id }, select: { id: true } });
-                const deliverableIds = deliverables.map(d => d.id);
-                if (deliverableIds.length > 0) {
-                    await tx.approvalAuditLog.deleteMany({ where: { deliverableId: { in: deliverableIds } } });
-                    await tx.deliverable.deleteMany({ where: { id: { in: deliverableIds } } });
-                }
-                // 3. Invoices and payments
-                const invoices = await tx.invoice.findMany({ where: { projectId: id }, select: { id: true } });
-                const invoiceIds = invoices.map(i => i.id);
-                if (invoiceIds.length > 0) {
-                    await tx.payment.deleteMany({ where: { invoiceId: { in: invoiceIds } } });
-                    await tx.invoice.deleteMany({ where: { id: { in: invoiceIds } } });
-                }
-                // 4. Scopes
-                await tx.scope.deleteMany({ where: { projectId: id } });
-                // 5. Finally delete the project
-                await tx.project.delete({ where: { id } });
-            });
-            return { success: true, message: 'Project and all related data deleted successfully' };
-        }
-        catch (error) {
-            console.error('[Delete Project Error]', error);
-            return reply.code(500).send({
-                error: error.message || 'Failed to delete project. Please try again.'
-            });
-        }
+            const deliverables = await tx.deliverable.findMany({ where: { projectId: id }, select: { id: true } });
+            const deliverableIds = deliverables.map((d) => d.id);
+            if (deliverableIds.length > 0) {
+                await tx.approvalAuditLog.deleteMany({ where: { deliverableId: { in: deliverableIds } } });
+                await tx.deliverable.deleteMany({ where: { id: { in: deliverableIds } } });
+            }
+            const invoices = await tx.invoice.findMany({ where: { projectId: id }, select: { id: true } });
+            const invoiceIds = invoices.map((i) => i.id);
+            if (invoiceIds.length > 0) {
+                await tx.payment.deleteMany({ where: { invoiceId: { in: invoiceIds } } });
+                await tx.invoice.deleteMany({ where: { id: { in: invoiceIds } } });
+            }
+            await tx.scope.deleteMany({ where: { projectId: id } });
+            await tx.project.delete({ where: { id } });
+        });
+        return { success: true, message: 'Project and all related data deleted successfully' };
     });
 }

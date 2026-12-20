@@ -1,82 +1,67 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../index';
-import { authenticate } from '../utils/auth';
+import { authenticate, getTenantContext } from '../utils/auth';
 
 const checkInSchema = z.object({
-    notes: z.string().optional(),
+    notes: z.string().max(1000).optional(),
 });
 
 export async function checkInRoutes(server: FastifyInstance) {
-    // 1. Check in (Start Duty)
-    server.post('/checkin', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
-        const companyName = user.companyName || user.email.split('@')[1]?.split('.')[0] || user.email.split('@')[0];
-
+    server.post('/checkin', { preHandler: [authenticate] }, async (request) => {
+        const ctx = getTenantContext((request as any).user);
         const todayStart = new Date();
         todayStart.setHours(0, 0, 0, 0);
 
-        // Check if there is already an active check-in today
         const existingActive = await prisma.checkIn.findFirst({
             where: {
-                userId: user.id,
+                userId: ctx.userId,
                 checkInAt: { gte: todayStart },
                 status: 'CHECKED_IN',
-                checkOutAt: null
+                checkOutAt: null,
             },
-            orderBy: { checkInAt: 'desc' }
+            orderBy: { checkInAt: 'desc' },
         });
 
         if (existingActive) {
-            return reply.send({
-                success: true,
-                message: 'Already checked in',
-                checkIn: existingActive
-            });
+            return { success: true, message: 'Already checked in', checkIn: existingActive };
         }
 
-        const body = (request.body as any) || {};
+        const parsed = checkInSchema.safeParse(request.body || {});
         const checkIn = await prisma.checkIn.create({
             data: {
-                userId: user.id,
-                userName: user.name || user.email.split('@')[0],
-                userEmail: user.email,
-                department: user.department || 'SALES',
-                companyName,
+                userId: ctx.userId,
+                userName: ctx.name,
+                userEmail: ctx.email,
+                department: ctx.department,
+                companyName: ctx.tenantKey,
                 status: 'CHECKED_IN',
                 checkInAt: new Date(),
-                notes: body.notes || null,
-            }
+                notes: parsed.success ? parsed.data.notes || null : null,
+            },
         });
 
-        // Also update TeamMember status to ACTIVE
         await prisma.teamMember.updateMany({
-            where: { email: user.email },
-            data: { status: 'ACTIVE' }
+            where: { email: ctx.email, companyName: ctx.tenantKey },
+            data: { status: 'ACTIVE' },
         }).catch(() => {});
 
-        return {
-            success: true,
-            message: `Checked in successfully at ${new Date().toLocaleTimeString()}`,
-            checkIn
-        };
+        return { success: true, message: 'Checked in successfully', checkIn };
     });
 
-    // 2. Check out (End Duty / Shift)
     server.post('/checkout', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
+        const ctx = getTenantContext((request as any).user);
         const todayStart = new Date();
         todayStart.setHours(0, 0, 0, 0);
 
-        // Find open check-in
         const activeCheckIn = await prisma.checkIn.findFirst({
             where: {
-                userId: user.id,
+                userId: ctx.userId,
                 checkInAt: { gte: todayStart },
                 status: 'CHECKED_IN',
-                checkOutAt: null
+                checkOutAt: null,
             },
-            orderBy: { checkInAt: 'desc' }
+            orderBy: { checkInAt: 'desc' },
         });
 
         if (!activeCheckIn) {
@@ -85,83 +70,51 @@ export async function checkInRoutes(server: FastifyInstance) {
 
         const updated = await prisma.checkIn.update({
             where: { id: activeCheckIn.id },
-            data: {
-                status: 'CHECKED_OUT',
-                checkOutAt: new Date()
-            }
+            data: { status: 'CHECKED_OUT', checkOutAt: new Date() },
         });
 
-        return {
-            success: true,
-            message: `Checked out successfully at ${new Date().toLocaleTimeString()}`,
-            checkIn: updated
-        };
+        return { success: true, message: 'Checked out successfully', checkIn: updated };
     });
 
-    // 3. Get Current User's Status Today
-    server.get('/checkin/my-status', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
+    server.get('/checkin/my-status', { preHandler: [authenticate] }, async (request) => {
+        const ctx = getTenantContext((request as any).user);
         const todayStart = new Date();
         todayStart.setHours(0, 0, 0, 0);
 
         const sessions = await prisma.checkIn.findMany({
-            where: {
-                userId: user.id,
-                checkInAt: { gte: todayStart }
-            },
-            orderBy: { checkInAt: 'desc' }
+            where: { userId: ctx.userId, checkInAt: { gte: todayStart } },
+            orderBy: { checkInAt: 'desc' },
         });
 
-        const activeSession = sessions.find(s => s.status === 'CHECKED_IN' && !s.checkOutAt) || null;
-
-        return {
-            isCheckedIn: Boolean(activeSession),
-            activeSession,
-            historyToday: sessions
-        };
+        const activeSession = sessions.find((s) => s.status === 'CHECKED_IN' && !s.checkOutAt) || null;
+        return { isCheckedIn: Boolean(activeSession), activeSession, historyToday: sessions };
     });
 
-    // 4. Get Company-Wide Today Check-Ins (For Company Admin Only)
     server.get('/checkin/company-today', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
-        const isAdmin = user.role === 'ADMIN' || user.role === 'OWNER';
-        if (!isAdmin) {
-            return reply.code(403).send({ error: 'Access restricted: Only Company Admin can view company-wide attendance and employee details.' });
+        const ctx = getTenantContext((request as any).user);
+        if (!ctx.isAdmin) {
+            return reply.code(403).send({ error: 'Access restricted: Only workspace admins can view team attendance.' });
         }
-
-        const companyName = user.companyName || user.email.split('@')[1]?.split('.')[0] || user.email.split('@')[0];
 
         const todayStart = new Date();
         todayStart.setHours(0, 0, 0, 0);
 
-        const checkIns = await prisma.checkIn.findMany({
-            where: {
-                companyName,
-                checkInAt: { gte: todayStart }
-            },
-            orderBy: { checkInAt: 'desc' }
-        });
+        const [checkIns, allMembers] = await Promise.all([
+            prisma.checkIn.findMany({
+                where: { companyName: ctx.tenantKey, checkInAt: { gte: todayStart } },
+                orderBy: { checkInAt: 'desc' },
+            }),
+            prisma.teamMember.findMany({
+                where: { companyName: ctx.tenantKey },
+                select: { id: true, name: true, email: true, role: true, department: true, status: true },
+            }),
+        ]);
 
-        // Also fetch all company team members to show who hasn't checked in yet
-        const allMembers = await prisma.teamMember.findMany({
-            where: { companyName },
-            select: {
-                id: true,
-                name: true,
-                email: true,
-                role: true,
-                department: true,
-                status: true
-            }
-        });
-
-        const checkedInEmails = new Set(checkIns.map(c => c.userEmail.toLowerCase()));
-        const activeCheckIns = checkIns.filter(c => c.status === 'CHECKED_IN' && !c.checkOutAt);
-
-        const attendanceRoster = allMembers.map(member => {
+        const activeCheckIns = checkIns.filter((c) => c.status === 'CHECKED_IN' && !c.checkOutAt);
+        const attendanceRoster = allMembers.map((member) => {
             const memberEmail = member.email.toLowerCase();
-            const memberCheckIns = checkIns.filter(c => c.userEmail.toLowerCase() === memberEmail);
-            const active = memberCheckIns.find(c => c.status === 'CHECKED_IN' && !c.checkOutAt);
+            const memberCheckIns = checkIns.filter((c) => c.userEmail.toLowerCase() === memberEmail);
+            const active = memberCheckIns.find((c) => c.status === 'CHECKED_IN' && !c.checkOutAt);
             const latest = memberCheckIns[0];
 
             return {
@@ -173,7 +126,7 @@ export async function checkInRoutes(server: FastifyInstance) {
                 isOnDuty: Boolean(active),
                 checkInAt: latest?.checkInAt || null,
                 checkOutAt: latest?.checkOutAt || null,
-                status: active ? 'ONLINE' : (latest?.status === 'CHECKED_OUT' ? 'CHECKED_OUT' : 'NOT_CHECKED_IN')
+                status: active ? 'ONLINE' : latest?.status === 'CHECKED_OUT' ? 'CHECKED_OUT' : 'NOT_CHECKED_IN',
             };
         });
 
@@ -181,7 +134,7 @@ export async function checkInRoutes(server: FastifyInstance) {
             totalMembers: allMembers.length,
             onDutyCount: activeCheckIns.length,
             records: checkIns,
-            roster: attendanceRoster
+            roster: attendanceRoster,
         };
     });
 }

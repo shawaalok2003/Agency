@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api } from '@/src/api/client';
+import { api, signOutUser } from '@/src/api/client';
 import {
     LayoutGrid, Plus, DollarSign, Users, Briefcase, Activity, Target,
     Search, Calendar, CreditCard, ChevronRight, CheckCircle, FileText,
@@ -47,6 +47,8 @@ interface Invoice {
     status: 'DRAFT' | 'SENT' | 'PAID' | 'OVERDUE';
     dueDate?: string;
     paidAt?: string;
+    paid?: number;
+    balance?: number;
     createdAt?: string;
     project?: {
         id: string;
@@ -289,8 +291,8 @@ export default function Dashboard() {
         }
     };
 
-    const handleSignOut = () => {
-        localStorage.removeItem('token');
+    const handleSignOut = async () => {
+        await signOutUser();
         router.push('/login');
     };
 
@@ -787,7 +789,7 @@ export default function Dashboard() {
             { id: 'act-lead', label: 'Add Sales Lead', action: () => { setModalType('lead'); setIsCommandPaletteOpen(false); }, icon: Target },
             { id: 'act-client', label: 'Add Client Contact', action: () => { setModalType('contact'); setIsCommandPaletteOpen(false); }, icon: Users },
             { id: 'act-task', label: 'Create Project Task', action: () => { setModalType('task'); setIsCommandPaletteOpen(false); }, icon: CheckSquare },
-            { id: 'act-inv', label: 'Generate GST Invoice', action: () => { setModalType('invoice'); setIsCommandPaletteOpen(false); }, icon: FileText },
+            { id: 'act-inv', label: 'Create Invoice', action: () => { setModalType('invoice'); setIsCommandPaletteOpen(false); }, icon: FileText },
             { id: 'act-portal', label: 'Open Client Portal Preview', action: () => { router.push('/portal/preview'); setIsCommandPaletteOpen(false); }, icon: ExternalLink },
             { id: 'act-sett', label: 'Open Settings', action: () => { setActiveView('settings'); setIsCommandPaletteOpen(false); }, icon: Command }
         ].filter(a => a.label.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -1331,8 +1333,8 @@ export default function Dashboard() {
         return (
             <div className="space-y-6">
                 <TopNavBar
-                    title="Invoices & GST Billing"
-                    subtitle="Create GST invoices, track client receivables, and record incoming payments."
+                    title="Invoices & Billing"
+                    subtitle="Create project invoices, track balances across partial payments, and record incoming payments."
                 />
 
                 <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 flex-wrap gap-4">
@@ -1362,7 +1364,7 @@ export default function Dashboard() {
                         }}
                         className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
                     >
-                        <Plus size={14} /> Create GST Invoice
+                        <Plus size={14} /> Create Invoice
                     </button>
                 </div>
 
@@ -1371,7 +1373,7 @@ export default function Dashboard() {
                         <FileText size={36} className="text-indigo-400 mx-auto mb-3" />
                         <h3 className="text-base font-bold text-white mb-1">No invoices found</h3>
                         <p className="text-xs text-gray-400 max-w-sm mx-auto mb-5">
-                            Generate your first GST invoice for any active project.
+                            Generate your first invoice for any active project.
                         </p>
                         <button
                             onClick={() => {
@@ -1395,8 +1397,9 @@ export default function Dashboard() {
                                         <th className="p-4 pl-6">Invoice ID</th>
                                         <th className="p-4">Project</th>
                                         <th className="p-4">Client</th>
-                                        <th className="p-4">Base Amount</th>
-                                        <th className="p-4">Total (GST 18%)</th>
+                                        <th className="p-4">Amount</th>
+                                        <th className="p-4">Paid</th>
+                                        <th className="p-4">Balance</th>
                                         <th className="p-4">Due Date</th>
                                         <th className="p-4">Status</th>
                                         <th className="p-4 text-right pr-6">Actions</th>
@@ -1405,7 +1408,12 @@ export default function Dashboard() {
                                 <tbody className="divide-y divide-white/[0.04]">
                                     {filteredInvoices.map((inv) => {
                                         const baseAmt = parseFloat(inv.amount.toString()) || 0;
-                                        const totalWithGST = Math.round(baseAmt * 1.18);
+                                        const paidAmt = typeof inv.paid === 'number'
+                                            ? inv.paid
+                                            : (inv.payments || [])
+                                                .filter((p: any) => p.status === 'COMPLETED')
+                                                .reduce((s: number, p: any) => s + (parseFloat(p.amount?.toString() || '0') || 0), 0);
+                                        const balanceAmt = Math.max(0, Number((baseAmt - paidAmt).toFixed(2)));
 
                                         const statusBadge = {
                                             PAID: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
@@ -1420,7 +1428,8 @@ export default function Dashboard() {
                                                 <td className="p-4 text-gray-200 font-medium">{inv.project?.name || 'Project'}</td>
                                                 <td className="p-4 text-gray-400">{inv.project?.clientEmail || 'N/A'}</td>
                                                 <td className="p-4 font-mono text-gray-300">{formatINR(baseAmt)}</td>
-                                                <td className="p-4 font-mono font-bold text-white">{formatINR(totalWithGST)}</td>
+                                                <td className="p-4 font-mono text-emerald-400">{formatINR(paidAmt)}</td>
+                                                <td className="p-4 font-mono font-bold text-white">{formatINR(balanceAmt)}</td>
                                                 <td className="p-4 text-gray-400">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : 'N/A'}</td>
                                                 <td className="p-4">
                                                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold border uppercase ${statusBadge}`}>
@@ -1433,7 +1442,7 @@ export default function Dashboard() {
                                                             <button
                                                                 onClick={() => {
                                                                     setSelectedInvoice(inv);
-                                                                    setFormData({ amount: totalWithGST });
+                                                                    setFormData({ amount: balanceAmt });
                                                                     setModalType('payment');
                                                                 }}
                                                                 className="px-2.5 py-1 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-600 hover:text-white font-bold text-[10px] transition-colors"
@@ -2581,7 +2590,7 @@ export default function Dashboard() {
                                             className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                                         />
                                         <span className="text-[10px] text-gray-500 mt-1 block">
-                                            18% GST (CGST 9% + SGST 9%) will be calculated on tax invoice.
+                                            Enter the total invoice amount agreed with your client (include any applicable tax).
                                         </span>
                                     </div>
                                     <div>

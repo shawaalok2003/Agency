@@ -9,68 +9,162 @@ const bcryptjs_1 = __importDefault(require("bcryptjs"));
 const zod_1 = require("zod");
 const index_1 = require("../index");
 const auth_1 = require("../utils/auth");
+const rateLimit_1 = require("../utils/rateLimit");
 const emailService_1 = require("../services/emailService");
-const PERSONAL_EMAIL_DOMAINS = new Set([
-    'gmail.com',
-    'googlemail.com',
-    'outlook.com',
-    'hotmail.com',
-    'live.com',
-    'yahoo.com',
-    'icloud.com',
-    'proton.me',
-    'protonmail.com',
-]);
-const deriveCompanyName = (email, name) => {
-    const [localPart, domain] = email.toLowerCase().split('@');
-    if (domain && !PERSONAL_EMAIL_DOMAINS.has(domain)) {
-        return domain.split('.')[0];
-    }
-    return name?.trim() || localPart || 'workspace';
-};
-const googleLoginSchema = zod_1.z.object({
-    credential: zod_1.z.string().min(1, 'Google credential token is required'),
-});
+const config_1 = require("../utils/config");
 const registerSchema = zod_1.z.object({
-    email: zod_1.z.string().email(),
-    password: zod_1.z.string().min(8),
-    name: zod_1.z.string().optional(),
-    companyName: zod_1.z.string().optional(),
-    role: zod_1.z.enum(['OWNER', 'ADMIN', 'SALES', 'DEVELOPER', 'DESIGNER', 'OPERATIONS', 'TEAM_MEMBER']).default('OWNER'),
-    department: zod_1.z.string().default('MANAGEMENT'),
+    email: zod_1.z.string().email('Please provide a valid email address'),
+    password: zod_1.z.string().min(8, 'Password must be at least 8 characters').max(128),
+    name: zod_1.z.string().trim().min(1).max(120).optional(),
+    companyName: zod_1.z.string().trim().min(1).max(120).optional(),
 });
 const loginSchema = zod_1.z.object({
     email: zod_1.z.string().email(),
-    password: zod_1.z.string(),
+    password: zod_1.z.string().min(1).max(128),
+});
+const googleLoginSchema = zod_1.z.object({
+    credential: zod_1.z.string().min(1, 'Google credential token is required'),
+});
+const otpEmailSchema = zod_1.z.object({
+    email: zod_1.z.string().email('A valid email address is required'),
+});
+const verifyOtpSchema = zod_1.z.object({
+    email: zod_1.z.string().email(),
+    otp: zod_1.z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit verification code'),
+});
+const resetPasswordSchema = zod_1.z.object({
+    email: zod_1.z.string().email(),
+    otp: zod_1.z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit recovery code'),
+    newPassword: zod_1.z.string().min(8, 'New password must be at least 8 characters').max(128),
+});
+const authRateLimit = (0, rateLimit_1.createRateLimiter)({ name: 'auth', max: 20, windowMs: 15 * 60 * 1000 });
+const otpRateLimit = (0, rateLimit_1.createRateLimiter)({ name: 'otp', max: 6, windowMs: 15 * 60 * 1000 });
+const buildPublicUser = (user, resolvedCompany) => ({
+    id: user.id,
+    email: user.email,
+    name: user.name || user.email.split('@')[0],
+    role: user.role,
+    companyName: resolvedCompany,
+    department: user.department || 'MANAGEMENT',
+    phone: user.phone || null,
+    plan: user.plan,
+    trialEndsAt: user.trialEndsAt,
 });
 async function authRoutes(server) {
-    // 1. Send OTP via Resend (or SMTP fallback)
-    server.post('/auth/send-otp', async (request, reply) => {
-        const { email } = request.body;
-        if (!email || !email.includes('@')) {
+    // 1. Send OTP for email verification
+    server.post('/auth/send-otp', { preHandler: [otpRateLimit] }, async (request, reply) => {
+        const parsed = otpEmailSchema.safeParse(request.body);
+        if (!parsed.success) {
             return reply.code(400).send({ error: 'A valid email address is required' });
         }
-        const normalizedEmail = email.toLowerCase().trim();
+        const normalizedEmail = parsed.data.email.toLowerCase().trim();
+        const key = `verify:${normalizedEmail}`;
         const otp = crypto_1.default.randomInt(100000, 1000000).toString();
+        const hashed = (0, auth_1.hashOtp)('verify', normalizedEmail, otp);
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-        await index_1.prisma.otpVerification.deleteMany({ where: { email: normalizedEmail } });
+        await index_1.prisma.otpVerification.deleteMany({ where: { email: key } });
         await index_1.prisma.otpVerification.create({
-            data: { email: normalizedEmail, otp, expiresAt },
+            data: { email: key, otp: hashed, expiresAt },
         });
-        const delivery = await (0, emailService_1.sendOtpEmail)(normalizedEmail, otp);
+        const delivery = await (0, emailService_1.sendOtpEmail)(normalizedEmail, otp, 'Confirm your ScopeSync email');
         if (!delivery.success) {
-            return reply.code(502).send({ error: delivery.error || 'Failed to send OTP email' });
+            return reply.code(502).send({ error: 'Unable to send verification email right now.' });
         }
         const isProd = process.env.NODE_ENV === 'production';
         return {
             success: true,
-            message: 'OTP sent successfully',
-            provider: delivery.provider || (delivery.simulated ? 'simulated' : 'smtp'),
+            message: 'Verification code sent.',
+            provider: delivery.provider || 'simulated',
             ...(!isProd && delivery.simulated ? { devOtp: otp } : {}),
         };
     });
-    // 1b. Google Sign-In (verifies Google Identity Services ID token)
-    server.post('/auth/google', async (request, reply) => {
+    // 1b. Verify email OTP
+    server.post('/auth/verify-email', { preHandler: [otpRateLimit] }, async (request, reply) => {
+        const parsed = verifyOtpSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid verification input' });
+        }
+        const normalizedEmail = parsed.data.email.toLowerCase().trim();
+        const key = `verify:${normalizedEmail}`;
+        const record = await index_1.prisma.otpVerification.findFirst({
+            where: { email: key },
+            orderBy: { createdAt: 'desc' },
+        });
+        if (!record || record.expiresAt < new Date()) {
+            return reply.code(400).send({ error: 'Verification code expired. Please request a new one.' });
+        }
+        const expectedHash = (0, auth_1.hashOtp)('verify', normalizedEmail, parsed.data.otp);
+        if (!(0, auth_1.timingSafeEqualHex)(record.otp, expectedHash)) {
+            return reply.code(400).send({ error: 'Invalid verification code.' });
+        }
+        await index_1.prisma.otpVerification.deleteMany({ where: { email: key } });
+        return { success: true, verified: true, message: 'Email verified successfully.' };
+    });
+    // 1c. Forgot Password — always returns generic message to prevent account enumeration
+    server.post('/auth/forgot-password', { preHandler: [otpRateLimit] }, async (request, reply) => {
+        const parsed = otpEmailSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: 'Please provide a valid email address' });
+        }
+        const normalizedEmail = parsed.data.email.toLowerCase().trim();
+        const user = await index_1.prisma.user.findUnique({ where: { email: normalizedEmail }, select: { id: true, email: true } });
+        let devOtp;
+        if (user) {
+            const key = `reset:${normalizedEmail}`;
+            const otp = crypto_1.default.randomInt(100000, 1000000).toString();
+            const hashed = (0, auth_1.hashOtp)('reset', normalizedEmail, otp);
+            const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+            await index_1.prisma.otpVerification.deleteMany({ where: { email: key } });
+            await index_1.prisma.otpVerification.create({
+                data: { email: key, otp: hashed, expiresAt },
+            });
+            const resetUrl = `${(0, config_1.getWebUrl)()}/forgot-password?email=${encodeURIComponent(normalizedEmail)}`;
+            const delivery = await (0, emailService_1.sendPasswordResetEmail)(normalizedEmail, otp, resetUrl);
+            if (process.env.NODE_ENV !== 'production' && delivery.simulated) {
+                devOtp = otp;
+            }
+        }
+        return {
+            success: true,
+            message: 'If an account exists for that email, a password reset code has been sent.',
+            ...(devOtp ? { devOtp } : {}),
+        };
+    });
+    // 1d. Reset Password with 6-digit recovery code
+    server.post('/auth/reset-password', { preHandler: [otpRateLimit] }, async (request, reply) => {
+        const parsed = resetPasswordSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid reset request' });
+        }
+        const normalizedEmail = parsed.data.email.toLowerCase().trim();
+        const key = `reset:${normalizedEmail}`;
+        const record = await index_1.prisma.otpVerification.findFirst({
+            where: { email: key },
+            orderBy: { createdAt: 'desc' },
+        });
+        if (!record || record.expiresAt < new Date()) {
+            return reply.code(400).send({ error: 'Recovery code has expired. Please request a new one.' });
+        }
+        const expectedHash = (0, auth_1.hashOtp)('reset', normalizedEmail, parsed.data.otp);
+        if (!(0, auth_1.timingSafeEqualHex)(record.otp, expectedHash)) {
+            return reply.code(400).send({ error: 'Invalid recovery code.' });
+        }
+        const user = await index_1.prisma.user.findUnique({ where: { email: normalizedEmail } });
+        if (!user) {
+            return reply.code(400).send({ error: 'Unable to reset password for this account.' });
+        }
+        const passwordHash = await bcryptjs_1.default.hash(parsed.data.newPassword, 12);
+        await index_1.prisma.$transaction([
+            index_1.prisma.user.update({
+                where: { id: user.id },
+                data: { passwordHash, loginPassword: null },
+            }),
+            index_1.prisma.otpVerification.deleteMany({ where: { email: key } }),
+        ]);
+        return { success: true, message: 'Password updated successfully. You can now sign in.' };
+    });
+    // 1e. Google Sign-In (verifies Google Identity Services ID token)
+    server.post('/auth/google', { preHandler: [authRateLimit] }, async (request, reply) => {
         const parsed = googleLoginSchema.safeParse(request.body);
         if (!parsed.success) {
             return reply.code(400).send({ error: 'Google credential token is required' });
@@ -85,7 +179,7 @@ async function authRoutes(server) {
         try {
             const verifyUrl = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(parsed.data.credential)}`;
             const res = await fetch(verifyUrl);
-            tokenInfo = await res.json();
+            tokenInfo = (await res.json());
             if (!res.ok) {
                 return reply.code(401).send({ error: 'Invalid or expired Google sign-in token' });
             }
@@ -106,77 +200,62 @@ async function authRoutes(server) {
             : normalizedEmail.split('@')[0];
         let user = await index_1.prisma.user.findUnique({ where: { email: normalizedEmail } });
         if (!user) {
-            const randomPasswordHash = await bcryptjs_1.default.hash(crypto_1.default.randomBytes(32).toString('hex'), 10);
-            const trialDate = new Date();
-            trialDate.setDate(trialDate.getDate() + 14);
+            const randomPasswordHash = await bcryptjs_1.default.hash(crypto_1.default.randomBytes(32).toString('hex'), 12);
+            const workspaceSlug = (0, auth_1.deriveWorkspaceSlug)(normalizedEmail, crypto_1.default.randomUUID(), null);
             user = await index_1.prisma.user.create({
                 data: {
                     name: googleName,
                     email: normalizedEmail,
                     passwordHash: randomPasswordHash,
                     role: 'OWNER',
-                    companyName: deriveCompanyName(normalizedEmail, googleName),
+                    companyName: workspaceSlug,
                     department: 'MANAGEMENT',
-                    plan: 'PRO',
-                    trialEndsAt: trialDate,
+                    plan: 'FREE',
                 },
             });
         }
-        else if (!user.companyName && user.role === 'OWNER') {
-            const derivedCompany = deriveCompanyName(user.email, user.name || googleName);
+        else if (!user.companyName) {
+            const workspaceSlug = (0, auth_1.deriveWorkspaceSlug)(user.email, user.id, null);
             user = await index_1.prisma.user.update({
                 where: { id: user.id },
-                data: { companyName: derivedCompany, role: 'ADMIN', plan: 'PRO' },
+                data: { companyName: workspaceSlug },
             });
         }
-        const resolvedCompany = user.companyName || deriveCompanyName(user.email, user.name || googleName);
+        const ctx = (0, auth_1.getTenantContext)(user);
         const token = (0, auth_1.signToken)({
             id: user.id,
             email: user.email,
             name: user.name || googleName,
             role: user.role,
-            companyName: resolvedCompany,
+            companyName: ctx.tenantKey,
             department: user.department || 'MANAGEMENT',
         });
-        return {
-            token,
-            user: {
-                id: user.id,
-                email: user.email,
-                name: user.name || googleName,
-                role: user.role,
-                companyName: resolvedCompany,
-                department: user.department || 'MANAGEMENT',
-                plan: user.plan,
-                trialEndsAt: user.trialEndsAt,
-            },
-        };
+        (0, auth_1.setAuthCookie)(reply, token);
+        return { token, user: buildPublicUser(user, ctx.tenantKey) };
     });
-    // 2. Register user
-    server.post('/auth/register', async (request, reply) => {
+    // 2. Register user (always creates workspace OWNER — prevents client-side privilege escalation)
+    server.post('/auth/register', { preHandler: [authRateLimit] }, async (request, reply) => {
         const result = registerSchema.safeParse(request.body);
         if (!result.success) {
             return reply.code(400).send({ error: result.error.errors[0]?.message || 'Invalid input data' });
         }
-        const { email, password, role, name, companyName, department } = result.data;
+        const { email, password, name, companyName } = result.data;
         const normalizedEmail = email.toLowerCase().trim();
         const existingUser = await index_1.prisma.user.findUnique({ where: { email: normalizedEmail } });
         if (existingUser) {
-            return reply.code(400).send({ error: 'An account with this email already exists' });
+            return reply.code(409).send({ error: 'An account with this email already exists' });
         }
-        const hashedPassword = await bcryptjs_1.default.hash(password, 10);
-        const trialDate = new Date();
-        trialDate.setDate(trialDate.getDate() + 14); // 14-day trial
+        const hashedPassword = await bcryptjs_1.default.hash(password, 12);
+        const workspaceSlug = (0, auth_1.deriveWorkspaceSlug)(normalizedEmail, crypto_1.default.randomUUID(), companyName);
         const user = await index_1.prisma.user.create({
             data: {
                 name: name || normalizedEmail.split('@')[0],
                 email: normalizedEmail,
                 passwordHash: hashedPassword,
-                role: role,
-                companyName: companyName || normalizedEmail.split('@')[1]?.split('.')[0] || normalizedEmail.split('@')[0],
-                department: department || (role === 'SALES' ? 'SALES' : 'MANAGEMENT'),
-                plan: 'PRO',
-                trialEndsAt: trialDate,
+                role: 'OWNER',
+                companyName: workspaceSlug,
+                department: 'MANAGEMENT',
+                plan: 'FREE',
             },
         });
         const token = (0, auth_1.signToken)({
@@ -184,24 +263,14 @@ async function authRoutes(server) {
             email: user.email,
             name: user.name,
             role: user.role,
-            companyName: user.companyName,
+            companyName: workspaceSlug,
             department: user.department,
         });
-        return {
-            token,
-            user: {
-                id: user.id,
-                email: user.email,
-                name: user.name,
-                role: user.role,
-                companyName: user.companyName,
-                department: user.department,
-                plan: user.plan,
-            }
-        };
+        (0, auth_1.setAuthCookie)(reply, token);
+        return { token, user: buildPublicUser(user, workspaceSlug) };
     });
-    // 3. User Login (Direct Email & Password - RBAC & Company Aware)
-    server.post('/auth/login', async (request, reply) => {
+    // 3. User Login (Email & Password)
+    server.post('/auth/login', { preHandler: [authRateLimit] }, async (request, reply) => {
         const result = loginSchema.safeParse(request.body);
         if (!result.success) {
             return reply.code(400).send({ error: 'Invalid email or password' });
@@ -216,52 +285,46 @@ async function authRoutes(server) {
         if (!valid) {
             return reply.code(401).send({ error: 'Invalid email or password' });
         }
-        // Auto-assign companyName from email domain if missing
-        if (!user.companyName && user.role === 'OWNER') {
-            const derivedCompany = user.email.split('@')[1]?.split('.')[0] || user.email.split('@')[0];
+        // Safely backfill workspace identifier if missing (never collide on consumer domains)
+        let resolvedCompany = user.companyName?.trim() || '';
+        if (!resolvedCompany || resolvedCompany.toLowerCase() === 'gmail') {
+            resolvedCompany = (0, auth_1.deriveWorkspaceSlug)(user.email, user.id, null);
             await index_1.prisma.user.update({
                 where: { id: user.id },
-                data: { companyName: derivedCompany, role: 'ADMIN', plan: 'PRO' }
+                data: { companyName: resolvedCompany },
             });
-            user.companyName = derivedCompany;
-            user.role = 'ADMIN';
+            user.companyName = resolvedCompany;
         }
-        const resolvedCompany = user.companyName || user.email.split('@')[1]?.split('.')[0] || user.email.split('@')[0];
+        const ctx = (0, auth_1.getTenantContext)(user);
         const token = (0, auth_1.signToken)({
             id: user.id,
             email: user.email,
             name: user.name || user.email.split('@')[0],
             role: user.role,
-            companyName: resolvedCompany,
+            companyName: ctx.tenantKey,
             department: user.department || 'MANAGEMENT',
         });
-        return {
-            token,
-            user: {
-                id: user.id,
-                email: user.email,
-                name: user.name || user.email.split('@')[0],
-                role: user.role,
-                companyName: resolvedCompany,
-                department: user.department || 'MANAGEMENT',
-                plan: user.plan,
-                trialEndsAt: user.trialEndsAt,
-            }
-        };
+        (0, auth_1.setAuthCookie)(reply, token);
+        return { token, user: buildPublicUser(user, ctx.tenantKey) };
     });
-    // 4. Admin Creates Team Member Login Credentials
+    // 3b. Secure logout (clears HttpOnly cookie)
+    server.post('/auth/logout', async (_request, reply) => {
+        (0, auth_1.clearAuthCookie)(reply);
+        return { success: true };
+    });
+    // 4. Admin creates team member account (never stores plaintext password)
     server.post('/auth/create-team-user', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
-        const caller = request.user;
-        if (caller.role !== 'OWNER' && caller.role !== 'ADMIN') {
-            return reply.code(403).send({ error: 'Access denied: Only Company Admins can create team accounts' });
+        const ctx = (0, auth_1.getTenantContext)(request.user);
+        if (!ctx.isAdmin) {
+            return reply.code(403).send({ error: 'Access denied: Only workspace admins can create team accounts' });
         }
         const schema = zod_1.z.object({
-            name: zod_1.z.string().min(1, 'Name is required'),
+            name: zod_1.z.string().trim().min(1, 'Name is required').max(120),
             email: zod_1.z.string().email('Valid email is required'),
-            password: zod_1.z.string().min(6, 'Password must be at least 6 characters'),
+            password: zod_1.z.string().min(8, 'Password must be at least 8 characters').max(128),
             role: zod_1.z.enum(['ADMIN', 'SALES', 'DEVELOPER', 'DESIGNER', 'OPERATIONS', 'TEAM_MEMBER']).default('SALES'),
-            department: zod_1.z.string().default('SALES'),
-            phone: zod_1.z.string().optional(),
+            department: zod_1.z.string().trim().min(1).max(60).default('SALES'),
+            phone: zod_1.z.string().trim().max(30).optional(),
         });
         const result = schema.safeParse(request.body);
         if (!result.success) {
@@ -269,112 +332,103 @@ async function authRoutes(server) {
         }
         const { name, email, password, role, department, phone } = result.data;
         const normalizedEmail = email.toLowerCase().trim();
-        const passwordHash = await bcryptjs_1.default.hash(password, 10);
-        const companyName = caller.companyName || caller.email.split('@')[1]?.split('.')[0] || caller.email.split('@')[0];
-        // Check if user already exists
+        const passwordHash = await bcryptjs_1.default.hash(password, 12);
         const existing = await index_1.prisma.user.findUnique({ where: { email: normalizedEmail } });
         if (existing) {
-            if (existing.role === 'OWNER') {
-                return reply.code(400).send({ error: `Cannot overwrite primary Company Admin account` });
+            // Prevent modifying accounts belonging to other workspaces
+            if (existing.companyName && existing.companyName !== ctx.tenantKey) {
+                return reply.code(409).send({ error: 'An account with this email already belongs to another workspace.' });
             }
-            // Update existing user credentials and reactivate
-            const updatedUser = await index_1.prisma.user.update({
-                where: { id: existing.id },
+            if (existing.role === 'OWNER' && existing.id !== ctx.userId) {
+                return reply.code(403).send({ error: 'Cannot overwrite the primary workspace owner account.' });
+            }
+            const updatedUser = await index_1.prisma.$transaction(async (tx) => {
+                const u = await tx.user.update({
+                    where: { id: existing.id },
+                    data: {
+                        name,
+                        passwordHash,
+                        loginPassword: null,
+                        role: existing.role === 'OWNER' ? 'OWNER' : role,
+                        department,
+                        companyName: ctx.tenantKey,
+                        phone: phone ?? null,
+                    },
+                });
+                await tx.teamMember.upsert({
+                    where: { email: normalizedEmail },
+                    create: {
+                        name,
+                        email: normalizedEmail,
+                        role: role === 'SALES' ? 'Sales Representative' : role,
+                        department,
+                        phone: phone ?? null,
+                        loginPassword: null,
+                        companyName: ctx.tenantKey,
+                        status: 'ACTIVE',
+                        rating: 5.0,
+                    },
+                    update: {
+                        name,
+                        role: role === 'SALES' ? 'Sales Representative' : role,
+                        department,
+                        phone: phone ?? null,
+                        loginPassword: null,
+                        companyName: ctx.tenantKey,
+                        status: 'ACTIVE',
+                    },
+                });
+                return u;
+            });
+            return {
+                success: true,
+                message: `Credentials updated for ${name} (${normalizedEmail}). Share the temporary password securely.`,
+                user: (0, auth_1.sanitizeUser)(updatedUser),
+            };
+        }
+        const newUser = await index_1.prisma.$transaction(async (tx) => {
+            const u = await tx.user.create({
                 data: {
                     name,
+                    email: normalizedEmail,
                     passwordHash,
-                    loginPassword: password,
+                    loginPassword: null,
                     role: role,
                     department,
-                    companyName,
-                    phone
-                }
+                    companyName: ctx.tenantKey,
+                    phone: phone ?? null,
+                    plan: 'FREE',
+                },
             });
-            // Upsert in TeamMember
-            await index_1.prisma.teamMember.upsert({
+            await tx.teamMember.upsert({
                 where: { email: normalizedEmail },
                 create: {
                     name,
                     email: normalizedEmail,
                     role: role === 'SALES' ? 'Sales Representative' : role,
                     department,
-                    phone,
-                    loginPassword: password,
-                    companyName,
+                    phone: phone ?? null,
+                    loginPassword: null,
+                    companyName: ctx.tenantKey,
                     status: 'ACTIVE',
-                    rating: 5.0
+                    rating: 5.0,
                 },
                 update: {
                     name,
                     role: role === 'SALES' ? 'Sales Representative' : role,
                     department,
-                    phone,
-                    loginPassword: password,
-                    status: 'ACTIVE'
-                }
+                    phone: phone ?? null,
+                    loginPassword: null,
+                    companyName: ctx.tenantKey,
+                    status: 'ACTIVE',
+                },
             });
-            return {
-                success: true,
-                message: `Login credentials reset and account reactivated for ${name} (${normalizedEmail})`,
-                user: {
-                    id: updatedUser.id,
-                    name: updatedUser.name,
-                    email: updatedUser.email,
-                    role: updatedUser.role,
-                    department: updatedUser.department,
-                    companyName: updatedUser.companyName,
-                    loginPassword: password
-                }
-            };
-        }
-        const newUser = await index_1.prisma.user.create({
-            data: {
-                name,
-                email: normalizedEmail,
-                passwordHash,
-                loginPassword: password,
-                role: role,
-                department,
-                companyName,
-                phone,
-                plan: 'PRO',
-            }
-        });
-        // Also add or sync in TeamMember table
-        await index_1.prisma.teamMember.upsert({
-            where: { email: normalizedEmail },
-            create: {
-                name,
-                email: normalizedEmail,
-                role: role === 'SALES' ? 'Sales Representative' : role,
-                department,
-                phone,
-                loginPassword: password,
-                companyName,
-                status: 'ACTIVE',
-                rating: 5.0
-            },
-            update: {
-                name,
-                role: role === 'SALES' ? 'Sales Representative' : role,
-                department,
-                phone,
-                loginPassword: password,
-                status: 'ACTIVE'
-            }
+            return u;
         });
         return {
             success: true,
-            message: `Login credentials generated for ${name} (${normalizedEmail}) in department ${department}`,
-            user: {
-                id: newUser.id,
-                name: newUser.name,
-                email: newUser.email,
-                role: newUser.role,
-                department: newUser.department,
-                companyName: newUser.companyName,
-                loginPassword: password
-            }
+            message: `Team account created for ${name} (${normalizedEmail}). Share their temporary password securely.`,
+            user: (0, auth_1.sanitizeUser)(newUser),
         };
     });
     // 5. Get current authenticated user profile
@@ -391,77 +445,116 @@ async function authRoutes(server) {
                 department: true,
                 phone: true,
                 plan: true,
-                trialEndsAt: true
-            }
+                trialEndsAt: true,
+            },
         });
         if (!user)
             return reply.code(404).send({ error: 'User not found' });
         return user;
     });
-    // 6. Upgrade plan
-    server.post('/auth/upgrade', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
-        const userId = request.user.id;
-        const user = await index_1.prisma.user.update({
-            where: { id: userId },
-            data: {
-                plan: 'PRO',
-                subscriptionStatus: 'ACTIVE',
-            }
+    // 5b. Update workspace / profile settings (safe fields only)
+    server.patch('/auth/me', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
+        const ctx = (0, auth_1.getTenantContext)(request.user);
+        const schema = zod_1.z.object({
+            name: zod_1.z.string().trim().min(1).max(120).optional(),
+            phone: zod_1.z.string().trim().max(30).nullable().optional(),
+            department: zod_1.z.string().trim().min(1).max(60).optional(),
         });
-        return user;
+        const parsed = schema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid profile input' });
+        }
+        const updated = await index_1.prisma.user.update({
+            where: { id: ctx.userId },
+            data: {
+                ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+                ...(parsed.data.phone !== undefined ? { phone: parsed.data.phone } : {}),
+                ...(parsed.data.department !== undefined ? { department: parsed.data.department } : {}),
+            },
+            select: {
+                id: true,
+                email: true,
+                name: true,
+                role: true,
+                companyName: true,
+                department: true,
+                phone: true,
+                plan: true,
+                trialEndsAt: true,
+            },
+        });
+        return updated;
     });
-    // 7. Admin: Delete any User or TeamMember account and clean up records
+    // 6. Upgrade plan — disabled until a verified payment gateway is integrated
+    server.post('/auth/upgrade', { preHandler: [auth_1.authenticate] }, async (_request, reply) => {
+        return reply.code(501).send({
+            error: 'Paid billing is not enabled yet. All early-access features are available on the free workspace plan.',
+        });
+    });
+    // 7. Admin: Delete a user or team member strictly within the caller's workspace
     server.delete('/auth/users/:id', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
-        const caller = request.user;
-        if (caller.role !== 'ADMIN' && caller.role !== 'OWNER') {
-            return reply.code(403).send({ error: 'Access denied: Only Company Admin can delete accounts.' });
+        const ctx = (0, auth_1.getTenantContext)(request.user);
+        if (!ctx.isAdmin) {
+            return reply.code(403).send({ error: 'Access denied: Only workspace admins can delete accounts.' });
         }
         const { id } = request.params;
-        // 1. Try finding in User model
-        const targetUser = await index_1.prisma.user.findUnique({ where: { id } });
+        const targetUser = await index_1.prisma.user.findFirst({
+            where: { id, companyName: ctx.tenantKey },
+        });
         if (targetUser) {
-            if (targetUser.id === caller.id) {
+            if (targetUser.id === ctx.userId) {
                 return reply.code(400).send({ error: 'You cannot delete your own account.' });
             }
-            // Reassign any projects / leads to the caller to prevent foreign-key failure or lost data
-            await index_1.prisma.project.updateMany({ where: { userId: targetUser.id }, data: { userId: caller.id } }).catch(() => { });
-            await index_1.prisma.lead.updateMany({ where: { ownerId: targetUser.id }, data: { ownerId: caller.id } }).catch(() => { });
-            await index_1.prisma.contact.deleteMany({ where: { userId: targetUser.id } }).catch(() => { });
-            await index_1.prisma.dailyReport.deleteMany({ where: { userId: targetUser.id } }).catch(() => { });
-            await index_1.prisma.checkIn.deleteMany({ where: { userId: targetUser.id } }).catch(() => { });
-            await index_1.prisma.teamMessage.deleteMany({
-                where: { OR: [{ senderEmail: targetUser.email }, { recipientEmail: targetUser.email }] }
-            }).catch(() => { });
-            await index_1.prisma.teamMember.deleteMany({ where: { email: targetUser.email } }).catch(() => { });
-            await index_1.prisma.user.delete({ where: { id: targetUser.id } });
+            if (targetUser.role === 'OWNER') {
+                return reply.code(403).send({ error: 'Cannot delete the workspace owner account.' });
+            }
+            await index_1.prisma.$transaction(async (tx) => {
+                await tx.project.updateMany({ where: { userId: targetUser.id }, data: { userId: ctx.userId } });
+                await tx.lead.updateMany({ where: { ownerId: targetUser.id }, data: { ownerId: ctx.userId } });
+                await tx.contact.deleteMany({ where: { userId: targetUser.id } });
+                await tx.dailyReport.deleteMany({ where: { userId: targetUser.id } });
+                await tx.checkIn.deleteMany({ where: { userId: targetUser.id } });
+                await tx.teamMessage.deleteMany({
+                    where: {
+                        companyName: ctx.tenantKey,
+                        OR: [{ senderEmail: targetUser.email }, { recipientEmail: targetUser.email }],
+                    },
+                });
+                await tx.teamMember.deleteMany({ where: { email: targetUser.email, companyName: ctx.tenantKey } });
+                await tx.user.delete({ where: { id: targetUser.id } });
+            });
             return { success: true, message: `Account ${targetUser.name || targetUser.email} removed permanently.` };
         }
-        // 2. Fallback: Try finding in TeamMember model
-        const targetMember = await index_1.prisma.teamMember.findUnique({ where: { id } });
+        const targetMember = await index_1.prisma.teamMember.findFirst({
+            where: { id, companyName: ctx.tenantKey },
+        });
         if (targetMember) {
             const memberEmail = targetMember.email.toLowerCase().trim();
-            await index_1.prisma.teamMember.delete({ where: { id } }).catch(() => { });
-            const linkedUser = await index_1.prisma.user.findUnique({ where: { email: memberEmail } });
-            if (linkedUser && linkedUser.id !== caller.id) {
-                await index_1.prisma.project.updateMany({ where: { userId: linkedUser.id }, data: { userId: caller.id } }).catch(() => { });
-                await index_1.prisma.lead.updateMany({ where: { ownerId: linkedUser.id }, data: { ownerId: caller.id } }).catch(() => { });
-                await index_1.prisma.dailyReport.deleteMany({ where: { userId: linkedUser.id } }).catch(() => { });
-                await index_1.prisma.checkIn.deleteMany({ where: { userId: linkedUser.id } }).catch(() => { });
-                await index_1.prisma.user.delete({ where: { id: linkedUser.id } }).catch(() => { });
-            }
+            await index_1.prisma.$transaction(async (tx) => {
+                await tx.teamMember.delete({ where: { id: targetMember.id } });
+                const linkedUser = await tx.user.findFirst({
+                    where: { email: memberEmail, companyName: ctx.tenantKey },
+                });
+                if (linkedUser && linkedUser.id !== ctx.userId && linkedUser.role !== 'OWNER') {
+                    await tx.project.updateMany({ where: { userId: linkedUser.id }, data: { userId: ctx.userId } });
+                    await tx.lead.updateMany({ where: { ownerId: linkedUser.id }, data: { ownerId: ctx.userId } });
+                    await tx.dailyReport.deleteMany({ where: { userId: linkedUser.id } });
+                    await tx.checkIn.deleteMany({ where: { userId: linkedUser.id } });
+                    await tx.user.delete({ where: { id: linkedUser.id } });
+                }
+            });
             return { success: true, message: `Team member ${targetMember.name || targetMember.email} removed permanently.` };
         }
-        return reply.code(404).send({ error: 'User or team member not found' });
+        return reply.code(404).send({ error: 'User or team member not found in your workspace' });
     });
-    // 8. Admin: List all users in the same company
+    // 8. Admin: List all users strictly within caller's workspace
     server.get('/auth/users', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
-        const caller = request.user;
-        if (caller.role !== 'ADMIN' && caller.role !== 'OWNER') {
+        const ctx = (0, auth_1.getTenantContext)(request.user);
+        if (!ctx.isAdmin) {
             return reply.code(403).send({ error: 'Access denied.' });
         }
-        const companyName = caller.companyName;
         const users = await index_1.prisma.user.findMany({
-            where: companyName ? { companyName } : {},
+            where: { companyName: ctx.tenantKey },
             select: {
                 id: true,
                 name: true,
@@ -471,7 +564,7 @@ async function authRoutes(server) {
                 companyName: true,
                 createdAt: true,
             },
-            orderBy: { createdAt: 'desc' }
+            orderBy: { createdAt: 'desc' },
         });
         return users;
     });

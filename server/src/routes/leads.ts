@@ -1,322 +1,246 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../index';
-import { authenticate } from '../utils/auth';
+import { authenticate, getTenantContext } from '../utils/auth';
 import { sendProcessUpdateEmail } from '../services/emailService';
 import { getWebUrl } from '../utils/config';
 
 const createLeadSchema = z.object({
-    name: z.string().min(1),
-    company: z.string().optional(),
-    email: z.string().email().optional(),
-    value: z.number().optional(),
+    name: z.string().trim().min(1, 'Lead name is required').max(160),
+    company: z.string().trim().max(160).optional().nullable(),
+    email: z.string().email().optional().or(z.literal('')).nullable(),
+    phone: z.string().trim().max(40).optional().nullable(),
+    value: z.coerce.number().min(0).max(100000000).optional(),
     status: z.enum(['NEW', 'DISCUSSION', 'PROPOSAL', 'WON', 'LOST']).optional(),
-    assignedToEmail: z.string().optional(),
-    assignedToName: z.string().optional(),
-    priority: z.string().optional(),
-    notes: z.string().optional(),
+    assignedToEmail: z.string().email().optional().or(z.literal('')).nullable(),
+    assignedToName: z.string().trim().max(120).optional().nullable(),
+    priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
+    notes: z.string().max(5000).optional().nullable(),
+});
+
+const updateLeadSchema = createLeadSchema.partial();
+
+const statusSchema = z.object({
+    status: z.enum(['NEW', 'DISCUSSION', 'PROPOSAL', 'WON', 'LOST']),
+});
+
+const winLeadSchema = z.object({
+    clientEmail: z.string().email().optional().or(z.literal('')),
+    projectName: z.string().trim().min(1).max(160).optional(),
+});
+
+const tenantLeadWhere = (ctx: ReturnType<typeof getTenantContext>) => ({
+    OR: [
+        { companyName: ctx.tenantKey },
+        { ownerId: ctx.userId },
+    ],
 });
 
 export async function leadRoutes(server: FastifyInstance) {
-    // GET ALL LEADS (Shared organization-wide between Admin, Sales & Leadership)
-    server.get('/leads', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
-        const companyName = user.companyName || user.email.split('@')[1]?.split('.')[0] || user.email.split('@')[0];
-
-        // Organization-wide visibility: all authorized team members in company see shared leads
-        const leads = await prisma.lead.findMany({
-            where: {
-                OR: [
-                    { companyName },
-                    { ownerId: user.id }
-                ]
-            },
-            orderBy: { createdAt: 'desc' }
+    // GET ALL LEADS (strictly scoped to caller's workspace)
+    server.get('/leads', { preHandler: [authenticate] }, async (request) => {
+        const ctx = getTenantContext((request as any).user);
+        return prisma.lead.findMany({
+            where: tenantLeadWhere(ctx),
+            orderBy: { createdAt: 'desc' },
         });
-        return leads;
     });
 
     // CREATE LEAD
     server.post('/leads', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
-        const userId = user.id;
-        const companyName = user.companyName || user.email.split('@')[1]?.split('.')[0] || user.email.split('@')[0];
+        const ctx = getTenantContext((request as any).user);
         const result = createLeadSchema.safeParse(request.body);
         if (!result.success) {
-            console.error('LEAD VALIDATION FAILED:', result.error);
-            return reply.code(400).send({ error: result.error });
+            return reply.code(400).send({ error: result.error.errors[0]?.message || 'Invalid lead data' });
         }
 
-        const assignedToEmail = result.data.assignedToEmail || (user.role === 'SALES' ? user.email : undefined);
-        const assignedToName = result.data.assignedToName || (user.role === 'SALES' ? (user.name || user.email) : undefined);
+        const assignedToEmail = result.data.assignedToEmail || (ctx.role === 'SALES' ? ctx.email : null);
+        const assignedToName = result.data.assignedToName || (ctx.role === 'SALES' ? ctx.name : null);
 
         const lead = await prisma.lead.create({
             data: {
                 name: result.data.name,
-                company: result.data.company,
-                email: result.data.email,
-                value: result.data.value || 0,
+                company: result.data.company || null,
+                email: result.data.email || null,
+                phone: result.data.phone || null,
+                value: result.data.value ?? 0,
                 status: result.data.status || 'NEW',
                 assignedToEmail,
                 assignedToName,
                 priority: result.data.priority || 'MEDIUM',
                 notes: result.data.notes || null,
-                ownerId: userId,
-                companyName,
-            }
+                ownerId: ctx.userId,
+                companyName: ctx.tenantKey,
+            },
         });
 
-        // Increment team member assigned leads count
         if (assignedToEmail) {
             prisma.teamMember.updateMany({
-                where: { email: assignedToEmail },
-                data: { leadsAssigned: { increment: 1 } }
-            }).catch(e => console.error(e));
+                where: { email: assignedToEmail, companyName: ctx.tenantKey },
+                data: { leadsAssigned: { increment: 1 } },
+            }).catch((e) => console.error(e));
         }
 
-        if (user?.email) {
-            sendProcessUpdateEmail({
-                to: user.email,
-                category: 'LEAD',
-                title: `New Lead Captured: ${lead.name}`,
-                description: `A new sales lead "${lead.name}" (${lead.company || 'Direct'}) was added with value ₹${Number(lead.value).toLocaleString('en-IN')}.`,
-                metaDetails: [
-                    { label: 'Lead Name', value: lead.name },
-                    { label: 'Company', value: lead.company || 'N/A' },
-                    { label: 'Deal Value', value: `₹${Number(lead.value).toLocaleString('en-IN')}` },
-                    { label: 'Assigned To', value: lead.assignedToName || 'Unassigned' },
-                    { label: 'Pipeline Stage', value: lead.status }
-                ],
-                actionText: 'View in Sales Pipeline',
-                actionUrl: `${getWebUrl()}/?view=pipeline`
-            }).catch(err => console.error('[Email Notification Error]', err));
-        }
+        sendProcessUpdateEmail({
+            to: ctx.email,
+            category: 'LEAD',
+            title: `New Lead Captured: ${lead.name}`,
+            description: `A new sales lead "${lead.name}" (${lead.company || 'Direct'}) was added.`,
+            metaDetails: [
+                { label: 'Lead Name', value: lead.name },
+                { label: 'Company', value: lead.company || 'N/A' },
+                { label: 'Deal Value', value: Number(lead.value).toLocaleString('en-US', { minimumFractionDigits: 2 }) },
+                { label: 'Assigned To', value: lead.assignedToName || 'Unassigned' },
+                { label: 'Pipeline Stage', value: lead.status },
+            ],
+            actionText: 'View in Sales Pipeline',
+            actionUrl: `${getWebUrl()}/?view=leads`,
+        }).catch((err) => console.error('[Email Notification Error]', err));
 
         return lead;
     });
 
-    // UPDATE STATUS
+    // UPDATE STATUS (tenant verified)
     server.patch('/leads/:id/status', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
+        const ctx = getTenantContext((request as any).user);
         const { id } = request.params as { id: string };
-        const { status } = request.body as { status: string };
+        const parsed = statusSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: 'Invalid pipeline stage' });
+        }
+
+        const existing = await prisma.lead.findFirst({ where: { id, ...tenantLeadWhere(ctx) } });
+        if (!existing) return reply.code(404).send({ error: 'Lead not found' });
 
         const lead = await prisma.lead.update({
             where: { id },
-            data: { status: status as any }
+            data: { status: parsed.data.status },
         });
 
-        // If won, update sales stats
-        if (status === 'WON' && lead.assignedToEmail) {
+        // Only increment won stats when transitioning into WON for the first time
+        if (parsed.data.status === 'WON' && existing.status !== 'WON' && lead.assignedToEmail) {
             prisma.teamMember.updateMany({
-                where: { email: lead.assignedToEmail },
+                where: { email: lead.assignedToEmail, companyName: ctx.tenantKey },
                 data: {
                     dealsClosed: { increment: 1 },
-                    revenueGenerated: { increment: lead.value || 0 }
-                }
-            }).catch(e => console.error(e));
-        }
-
-        if (user?.email) {
-            sendProcessUpdateEmail({
-                to: user.email,
-                category: 'LEAD',
-                title: `Lead Pipeline Stage: ${lead.name} -> [${lead.status}]`,
-                description: `Lead "${lead.name}" moved to the "${lead.status}" stage in your CRM pipeline.`,
-                metaDetails: [
-                    { label: 'Lead', value: lead.name },
-                    { label: 'New Stage', value: lead.status },
-                    { label: 'Deal Value', value: `₹${Number(lead.value).toLocaleString('en-IN')}` }
-                ],
-                actionText: 'View Pipeline',
-                actionUrl: `${getWebUrl()}/?view=pipeline`
-            }).catch(err => console.error('[Email Notification Error]', err));
+                    revenueGenerated: { increment: lead.value || 0 },
+                },
+            }).catch((e) => console.error(e));
         }
 
         return lead;
     });
 
-    // CONVERT TO PROJECT (WIN)
+    // CONVERT TO PROJECT (transactional, prevents duplicate project creation on retry)
     server.post('/leads/:id/win', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
+        const ctx = getTenantContext((request as any).user);
         const { id } = request.params as { id: string };
-        const { clientEmail, projectName } = request.body as { clientEmail: string, projectName?: string };
-        const userId = user.id;
+        const parsed = winLeadSchema.safeParse(request.body || {});
+        if (!parsed.success) {
+            return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid conversion data' });
+        }
 
-        const lead = await prisma.lead.findUnique({ where: { id } });
-        if (!lead) return reply.code(404).send({ error: 'Lead not found' });
+        const result = await prisma.$transaction(async (tx) => {
+            const lead = await tx.lead.findFirst({ where: { id, ...tenantLeadWhere(ctx) } });
+            if (!lead) return { error: 'NOT_FOUND' as const };
+            if (lead.status === 'WON') return { error: 'ALREADY_WON' as const };
 
-        // Update Lead
-        await prisma.lead.update({
-            where: { id },
-            data: { status: 'WON' }
-        });
+            await tx.lead.update({
+                where: { id },
+                data: { status: 'WON' },
+            });
 
-        // Update sales rep metrics
-        if (lead.assignedToEmail) {
-            prisma.teamMember.updateMany({
-                where: { email: lead.assignedToEmail },
+            if (lead.assignedToEmail) {
+                await tx.teamMember.updateMany({
+                    where: { email: lead.assignedToEmail, companyName: ctx.tenantKey },
+                    data: {
+                        dealsClosed: { increment: 1 },
+                        revenueGenerated: { increment: lead.value || 0 },
+                    },
+                });
+            }
+
+            const project = await tx.project.create({
                 data: {
-                    dealsClosed: { increment: 1 },
-                    revenueGenerated: { increment: lead.value || 0 }
-                }
-            }).catch(e => console.error(e));
-        }
+                    name: parsed.data.projectName || lead.name,
+                    clientEmail: parsed.data.clientEmail || lead.email || null,
+                    status: 'ACTIVE',
+                    userId: ctx.userId,
+                    companyName: ctx.tenantKey,
+                },
+            });
 
-        // Create Project
-        const project = await prisma.project.create({
-            data: {
-                name: projectName || lead.name,
-                clientEmail: clientEmail || lead.email || 'pending@client.com',
-                status: 'ACTIVE',
-                userId: userId,
-            }
+            return { lead, project };
         });
 
-        if (user?.email) {
-            sendProcessUpdateEmail({
-                to: user.email,
-                category: 'LEAD',
-                title: `🎉 Deal Won! ${lead.name} converted to Active Project`,
-                description: `Congratulations! Lead "${lead.name}" has been won and active project "${project.name}" has been created.`,
-                projectName: project.name,
-                metaDetails: [
-                    { label: 'Client Email', value: project.clientEmail || 'N/A' },
-                    { label: 'Deal Value', value: `₹${Number(lead.value).toLocaleString('en-IN')}` },
-                    { label: 'Project Status', value: project.status }
-                ],
-                actionText: 'Open New Project',
-                actionUrl: `${getWebUrl()}/projects/${project.id}`
-            }).catch(err => console.error('[Email Notification Error]', err));
+        if ('error' in result) {
+            if (result.error === 'NOT_FOUND') return reply.code(404).send({ error: 'Lead not found' });
+            return reply.code(409).send({ error: 'This lead has already been converted to a project.' });
         }
 
-        return project;
+        sendProcessUpdateEmail({
+            to: ctx.email,
+            category: 'LEAD',
+            title: `Deal Won: ${result.lead.name} converted to Project`,
+            description: `Lead "${result.lead.name}" has been converted to active project "${result.project.name}".`,
+            projectName: result.project.name,
+            metaDetails: [
+                { label: 'Client Email', value: result.project.clientEmail || 'Not set' },
+                { label: 'Deal Value', value: Number(result.lead.value).toLocaleString('en-US', { minimumFractionDigits: 2 }) },
+                { label: 'Project Status', value: result.project.status },
+            ],
+            actionText: 'Open Project',
+            actionUrl: `${getWebUrl()}/projects/${result.project.id}`,
+        }).catch((err) => console.error('[Email Notification Error]', err));
+
+        return result.project;
     });
 
-    // UPDATE LEAD
+    // UPDATE LEAD (tenant verified)
     server.patch('/leads/:id', { preHandler: [authenticate] }, async (request, reply) => {
+        const ctx = getTenantContext((request as any).user);
         const { id } = request.params as { id: string };
-        const body = request.body as any;
+        const parsed = updateLeadSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid lead update' });
+        }
 
-        const updated = await prisma.lead.update({
+        const existing = await prisma.lead.findFirst({ where: { id, ...tenantLeadWhere(ctx) } });
+        if (!existing) return reply.code(404).send({ error: 'Lead not found' });
+
+        return prisma.lead.update({
             where: { id },
             data: {
-                name: body.name !== undefined ? body.name : undefined,
-                company: body.company !== undefined ? body.company : undefined,
-                email: body.email !== undefined ? body.email : undefined,
-                value: body.value !== undefined ? body.value : undefined,
-                status: body.status !== undefined ? body.status : undefined,
-                assignedToEmail: body.assignedToEmail !== undefined ? body.assignedToEmail : undefined,
-                assignedToName: body.assignedToName !== undefined ? body.assignedToName : undefined,
-                priority: body.priority !== undefined ? body.priority : undefined,
-                notes: body.notes !== undefined ? body.notes : undefined,
-            }
+                ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+                ...(parsed.data.company !== undefined ? { company: parsed.data.company } : {}),
+                ...(parsed.data.email !== undefined ? { email: parsed.data.email || null } : {}),
+                ...(parsed.data.phone !== undefined ? { phone: parsed.data.phone } : {}),
+                ...(parsed.data.value !== undefined ? { value: parsed.data.value } : {}),
+                ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
+                ...(parsed.data.assignedToEmail !== undefined ? { assignedToEmail: parsed.data.assignedToEmail || null } : {}),
+                ...(parsed.data.assignedToName !== undefined ? { assignedToName: parsed.data.assignedToName } : {}),
+                ...(parsed.data.priority !== undefined ? { priority: parsed.data.priority } : {}),
+                ...(parsed.data.notes !== undefined ? { notes: parsed.data.notes } : {}),
+            },
         });
-        return updated;
     });
 
-    // DELETE LEAD
+    // DELETE LEAD (tenant verified)
     server.delete('/leads/:id', { preHandler: [authenticate] }, async (request, reply) => {
+        const ctx = getTenantContext((request as any).user);
         const { id } = request.params as { id: string };
+
+        const existing = await prisma.lead.findFirst({ where: { id, ...tenantLeadWhere(ctx) } });
+        if (!existing) return reply.code(404).send({ error: 'Lead not found' });
 
         await prisma.lead.delete({ where: { id } });
         return { success: true };
     });
 
-    // PUBLIC: Submit Quote Request / Contact Lead from Showcase page
-    server.post('/public/quote-request', async (request, reply) => {
-        const quoteSchema = z.object({
-            name: z.string().min(1, 'Name is required'),
-            email: z.string().email('Valid email is required'),
-            phone: z.string().optional(),
-            company: z.string().optional(),
-            projectType: z.string().default('Custom Web Application'),
-            budget: z.union([z.number(), z.string()]).optional(),
-            timeline: z.string().optional(),
-            notes: z.string().optional(),
-            services: z.array(z.string()).optional()
+    // Legacy hardcoded quote endpoint removed for multi-tenant safety
+    server.post('/public/quote-request', async (_request, reply) => {
+        return reply.code(410).send({
+            error: 'This legacy public quote endpoint has been retired.',
         });
-
-        const result = quoteSchema.safeParse(request.body);
-        if (!result.success) {
-            return reply.code(400).send({ error: result.error.errors[0]?.message || 'Invalid quote request data' });
-        }
-
-        const data = result.data;
-
-        // Find primary company owner
-        let owner = await prisma.user.findFirst({
-            where: {
-                role: 'OWNER',
-                companyName: 'dhandaeasy'
-            }
-        });
-
-        if (!owner) {
-            owner = await prisma.user.findFirst({
-                where: {
-                    OR: [
-                        { email: 'aalokshaw2003@gmail.com' },
-                        { role: 'OWNER' },
-                        { role: 'ADMIN' }
-                    ]
-                }
-            });
-        }
-
-        if (!owner) {
-            return reply.code(500).send({ error: 'System administrator not available.' });
-        }
-
-        const budgetValue = typeof data.budget === 'number' ? data.budget : (Number(data.budget) || 0);
-        const budgetDisplay = data.budget ? String(data.budget) : 'To be discussed / Custom Scope';
-
-        const leadNotes = `[Website Quote Inquiry]
-Project Type: ${data.projectType}
-Budget / Scope: ${budgetDisplay}
-Timeline: ${data.timeline || 'Flexible'}
-Services / Modules Requested: ${data.services && data.services.length > 0 ? data.services.join(', ') : 'Custom Scope'}
-Client Phone: ${data.phone || 'N/A'}
-Notes: ${data.notes || 'No specific notes provided'}`;
-
-        const lead = await prisma.lead.create({
-            data: {
-                name: data.name,
-                email: data.email,
-                phone: data.phone || null,
-                company: data.company || 'Website Inquiry',
-                value: budgetValue,
-                status: 'NEW',
-                priority: 'HIGH',
-                notes: leadNotes,
-                companyName: owner.companyName || 'dhandaeasy',
-                ownerId: owner.id
-            }
-        });
-
-        // Trigger email notification to Dhandaeasy founder
-        sendProcessUpdateEmail({
-            to: owner.email,
-            category: 'LEAD',
-            title: `🎯 New Project Quote Request: ${data.name} (${data.projectType})`,
-            description: `A prospective client has requested a tailored quote / project proposal on Dhandaeasy Showcase for "${data.projectType}".`,
-            projectName: data.projectType,
-            metaDetails: [
-                { label: 'Client Name', value: data.name },
-                { label: 'Client Email', value: data.email },
-                { label: 'Phone / WhatsApp', value: data.phone || 'Not provided' },
-                { label: 'Company', value: data.company || 'Direct Client' },
-                { label: 'Target Scope / Budget', value: budgetDisplay },
-                { label: 'Timeline', value: data.timeline || 'Flexible' }
-            ],
-            actionText: 'View in Leads Pipeline',
-            actionUrl: `${getWebUrl()}/?view=leads`
-        }).catch(err => console.error('[Quote Notification Error]', err));
-
-        return {
-            success: true,
-            leadId: lead.id,
-            message: 'Your project quote request has been submitted! Our engineering team will review and contact you within 2-4 hours.'
-        };
     });
 }

@@ -1,242 +1,265 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../index';
-import { authenticate } from '../utils/auth';
+import { authenticate, getTenantContext } from '../utils/auth';
 import { sendProcessUpdateEmail } from '../services/emailService';
 import { getWebUrl } from '../utils/config';
 
 const createInvoiceSchema = z.object({
-    projectId: z.string().min(1),
-    amount: z.number().positive(),
+    projectId: z.string().min(1, 'projectId is required'),
+    amount: z.coerce.number().positive('Amount must be greater than 0').max(100000000),
     status: z.enum(['DRAFT', 'SENT', 'PAID', 'OVERDUE']).optional(),
-    dueDate: z.string().optional(),
-    stripePaymentLink: z.string().optional(),
+    dueDate: z.string().optional().nullable(),
+    stripePaymentLink: z.string().url('Payment link must be a valid URL').optional().or(z.literal('')).nullable(),
 });
 
+const updateInvoiceSchema = z.object({
+    status: z.enum(['DRAFT', 'SENT', 'PAID', 'OVERDUE']).optional(),
+    amount: z.coerce.number().positive().max(100000000).optional(),
+    dueDate: z.string().optional().nullable(),
+    stripePaymentLink: z.string().url().optional().or(z.literal('')).nullable(),
+});
+
+const recordPaymentSchema = z.object({
+    amount: z.coerce.number().positive('Payment amount must be greater than 0').max(100000000),
+    transactionId: z.string().trim().max(120).optional(),
+});
+
+const tenantProjectWhere = (ctx: ReturnType<typeof getTenantContext>) => ({
+    OR: [
+        { companyName: ctx.tenantKey },
+        { userId: ctx.userId },
+    ],
+});
+
+const computeInvoiceBalance = (invoice: { amount: any; payments?: Array<{ amount: any; status: string }> }) => {
+    const total = Number(invoice.amount || 0);
+    const paid = (invoice.payments || [])
+        .filter((p) => p.status === 'COMPLETED')
+        .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    const balance = Math.max(0, Number((total - paid).toFixed(2)));
+    return { total, paid: Number(paid.toFixed(2)), balance };
+};
+
 export async function invoiceRoutes(server: FastifyInstance) {
-    // GET ALL INVOICES (Admin Only: "invoices are company")
+    // GET ALL INVOICES (Admin Only, scoped to workspace)
     server.get('/invoices', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
-        const isCompanyAdmin = user.role === 'ADMIN' || user.role === 'OWNER';
-        if (!isCompanyAdmin) {
-            return reply.code(403).send({ error: 'Access denied: Company invoices and billing are confidential and accessible only to Company Admin.' });
+        const ctx = getTenantContext((request as any).user);
+        if (!ctx.isAdmin) {
+            return reply.code(403).send({ error: 'Access denied: Invoices and billing are accessible only to workspace admins.' });
         }
 
-        const userId = user.id;
-        const companyName = user.companyName || user.email.split('@')[1]?.split('.')[0] || user.email.split('@')[0];
-        try {
-            const invoices = await prisma.invoice.findMany({
-                where: {
-                    project: {
-                        OR: [
-                            { companyName },
-                            { userId }
-                        ]
-                    }
-                },
-                include: {
-                    project: {
-                        select: { id: true, name: true, clientEmail: true }
-                    },
-                    payments: true
-                },
-                orderBy: { createdAt: 'desc' }
-            });
-            return invoices;
-        } catch (error) {
-            console.error('Error fetching invoices:', error);
-            return reply.code(500).send({ error: 'Failed to fetch invoices' });
-        }
+        const invoices = await prisma.invoice.findMany({
+            where: { project: tenantProjectWhere(ctx) },
+            include: {
+                project: { select: { id: true, name: true, clientEmail: true } },
+                payments: { orderBy: { createdAt: 'desc' } },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+
+        return invoices.map((inv) => ({
+            ...inv,
+            ...computeInvoiceBalance(inv),
+        }));
     });
 
-    // CREATE INVOICE (Admin Only)
+    // CREATE INVOICE (Admin Only, tenant verified)
     server.post('/invoices', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
-        const isCompanyAdmin = user.role === 'ADMIN' || user.role === 'OWNER';
-        if (!isCompanyAdmin) {
-            return reply.code(403).send({ error: 'Access denied: Only Company Admin can generate company invoices.' });
+        const ctx = getTenantContext((request as any).user);
+        if (!ctx.isAdmin) {
+            return reply.code(403).send({ error: 'Access denied: Only workspace admins can create invoices.' });
         }
-        const userId = user.id;
+
         const result = createInvoiceSchema.safeParse(request.body);
         if (!result.success) {
-            return reply.code(400).send({ error: result.error });
+            return reply.code(400).send({ error: result.error.errors[0]?.message || 'Invalid invoice data' });
         }
 
         const { projectId, amount, status, dueDate, stripePaymentLink } = result.data;
-
-        // Verify project belongs to user
         const project = await prisma.project.findFirst({
-            where: { id: projectId, userId }
+            where: { id: projectId, ...tenantProjectWhere(ctx) },
         });
-
         if (!project) {
             return reply.code(404).send({ error: 'Project not found' });
         }
 
+        const parsedDueDate = dueDate ? new Date(dueDate) : undefined;
         const invoice = await prisma.invoice.create({
             data: {
                 projectId,
                 amount,
                 status: status || 'DRAFT',
-                dueDate: dueDate ? new Date(dueDate) : undefined,
-                stripePaymentLink
+                dueDate: parsedDueDate && !Number.isNaN(parsedDueDate.getTime()) ? parsedDueDate : undefined,
+                stripePaymentLink: stripePaymentLink || null,
             },
             include: {
                 project: { select: { id: true, name: true, clientEmail: true } },
-                payments: true
-            }
+                payments: true,
+            },
         });
 
-        // Email notification to user
-        if (user?.email) {
-            sendProcessUpdateEmail({
-                to: user.email,
-                category: 'INVOICE',
-                title: `Invoice Generated: ₹${Number(invoice.amount).toLocaleString('en-IN')}`,
-                description: `Invoice for project "${project.name}" has been created with status [${invoice.status}].`,
-                projectName: project.name,
-                metaDetails: [
-                    { label: 'Invoice Amount', value: `₹${Number(invoice.amount).toLocaleString('en-IN')}` },
-                    { label: 'Status', value: invoice.status },
-                    { label: 'Due Date', value: invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'Upon Receipt' },
-                    { label: 'Client', value: project.clientEmail || 'Client' }
-                ],
-                actionText: 'View Invoices',
-                actionUrl: `${getWebUrl()}/?view=invoices`
-            }).catch(err => console.error('[Invoice Email Error]', err));
-        }
-
-        // Also email client if invoice is SENT
         if (invoice.status === 'SENT' && project.clientEmail) {
             sendProcessUpdateEmail({
                 to: project.clientEmail,
                 category: 'INVOICE',
-                title: `New Invoice for ${project.name}: ₹${Number(invoice.amount).toLocaleString('en-IN')}`,
-                description: `A new invoice is ready for payment on project "${project.name}".`,
+                title: `New Invoice for ${project.name}: ${Number(invoice.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+                description: `A new invoice is available for review on project "${project.name}".`,
                 projectName: project.name,
                 metaDetails: [
-                    { label: 'Amount Due', value: `₹${Number(invoice.amount).toLocaleString('en-IN')}` },
-                    { label: 'Due Date', value: invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'Upon Receipt' }
+                    { label: 'Amount Due', value: Number(invoice.amount).toLocaleString('en-US', { minimumFractionDigits: 2 }) },
+                    { label: 'Due Date', value: invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'Upon Receipt' },
                 ],
-                actionText: 'Review Invoice & Pay',
-                actionUrl: `${getWebUrl()}/client/access/${project.clientAccessParam}`
-            }).catch(err => console.error('[Client Invoice Email Error]', err));
+                actionText: 'Review Invoice in Client Portal',
+                actionUrl: `${getWebUrl()}/client/access/${project.clientAccessParam}`,
+            }).catch((err) => console.error('[Client Invoice Email Error]', err));
         }
 
-        return invoice;
+        return { ...invoice, ...computeInvoiceBalance(invoice) };
     });
 
-    // UPDATE INVOICE
+    // UPDATE INVOICE (Admin Only, tenant verified)
     server.patch('/invoices/:id', { preHandler: [authenticate] }, async (request, reply) => {
+        const ctx = getTenantContext((request as any).user);
+        if (!ctx.isAdmin) {
+            return reply.code(403).send({ error: 'Access denied: Only workspace admins can update invoices.' });
+        }
+
         const { id } = request.params as { id: string };
-        const userId = (request as any).user.id;
-        const body = request.body as { status?: 'DRAFT' | 'SENT' | 'PAID' | 'OVERDUE'; amount?: number; dueDate?: string };
+        const parsed = updateInvoiceSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid invoice update' });
+        }
 
-        // Ensure belongs to user
         const existing = await prisma.invoice.findFirst({
-            where: { id, project: { userId } }
+            where: { id, project: tenantProjectWhere(ctx) },
         });
-
         if (!existing) {
             return reply.code(404).send({ error: 'Invoice not found' });
         }
+
+        const parsedDueDate = parsed.data.dueDate === null
+            ? null
+            : parsed.data.dueDate
+                ? new Date(parsed.data.dueDate)
+                : undefined;
 
         const updated = await prisma.invoice.update({
             where: { id },
             data: {
-                status: body.status,
-                amount: body.amount !== undefined ? body.amount : undefined,
-                dueDate: body.dueDate ? new Date(body.dueDate) : undefined,
-                paidAt: body.status === 'PAID' ? new Date() : undefined
+                ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
+                ...(parsed.data.amount !== undefined ? { amount: parsed.data.amount } : {}),
+                ...(parsed.data.stripePaymentLink !== undefined ? { stripePaymentLink: parsed.data.stripePaymentLink || null } : {}),
+                ...(parsedDueDate !== undefined && (parsedDueDate === null || !Number.isNaN(parsedDueDate.getTime()))
+                    ? { dueDate: parsedDueDate }
+                    : {}),
+                ...(parsed.data.status === 'PAID' ? { paidAt: new Date() } : {}),
             },
             include: {
                 project: { select: { id: true, name: true, clientEmail: true } },
-                payments: true
-            }
+                payments: true,
+            },
         });
 
-        return updated;
+        return { ...updated, ...computeInvoiceBalance(updated) };
     });
 
-    // RECORD PAYMENT FOR INVOICE
+    // RECORD MANUAL PAYMENT (Admin Only, supports partial payments & idempotent transactionId)
     server.post('/invoices/:id/payments', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
+        const ctx = getTenantContext((request as any).user);
+        if (!ctx.isAdmin) {
+            return reply.code(403).send({ error: 'Access denied: Only workspace admins can record payments.' });
+        }
+
         const { id } = request.params as { id: string };
-        const userId = user.id;
-        const body = request.body as { amount?: number; transactionId?: string; method?: string };
-
-        const invoice = await prisma.invoice.findFirst({
-            where: { id, project: { userId } },
-            include: { project: true }
-        });
-
-        if (!invoice) {
-            return reply.code(404).send({ error: 'Invoice not found' });
+        const parsed = recordPaymentSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid payment data' });
         }
 
-        const paymentAmount = body.amount || Number(invoice.amount);
+        const txResult = await prisma.$transaction(async (tx) => {
+            const invoice = await tx.invoice.findFirst({
+                where: { id, project: tenantProjectWhere(ctx) },
+                include: { project: true, payments: true },
+            });
+            if (!invoice) return { error: 'NOT_FOUND' as const };
 
-        // Create Payment record
-        const payment = await prisma.payment.create({
-            data: {
-                invoiceId: id,
-                amount: paymentAmount,
-                transactionId: body.transactionId || `PAY-${Date.now()}`,
-                status: 'COMPLETED'
+            const txId = parsed.data.transactionId?.trim() || `PAY-${Date.now()}`;
+            if (parsed.data.transactionId?.trim()) {
+                const duplicate = invoice.payments.find((p) => p.transactionId === txId);
+                if (duplicate) {
+                    return { error: 'DUPLICATE' as const, payment: duplicate, invoice };
+                }
             }
+
+            const { balance } = computeInvoiceBalance(invoice);
+            if (balance <= 0) {
+                return { error: 'ALREADY_PAID' as const };
+            }
+            if (parsed.data.amount > balance + 0.01) {
+                return { error: 'OVERPAYMENT' as const, balance };
+            }
+
+            const payment = await tx.payment.create({
+                data: {
+                    invoiceId: id,
+                    amount: parsed.data.amount,
+                    transactionId: txId,
+                    status: 'COMPLETED',
+                },
+            });
+
+            const newBalance = Number((balance - parsed.data.amount).toFixed(2));
+            const isFullyPaid = newBalance <= 0.01;
+
+            const updatedInvoice = await tx.invoice.update({
+                where: { id },
+                data: isFullyPaid
+                    ? { status: 'PAID', paidAt: new Date() }
+                    : { status: invoice.status === 'DRAFT' ? 'SENT' : invoice.status },
+                include: {
+                    project: { select: { id: true, name: true, clientEmail: true } },
+                    payments: { orderBy: { createdAt: 'desc' } },
+                },
+            });
+
+            return { payment, invoice: updatedInvoice, isFullyPaid };
         });
 
-        // Mark invoice as PAID
-        const updatedInvoice = await prisma.invoice.update({
-            where: { id },
-            data: {
-                status: 'PAID',
-                paidAt: new Date()
-            },
-            include: {
-                project: { select: { id: true, name: true, clientEmail: true } },
-                payments: true
-            }
-        });
-
-        // Notify user of payment received
-        if (user?.email) {
-            sendProcessUpdateEmail({
-                to: user.email,
-                category: 'INVOICE',
-                title: `💰 Payment Received: ₹${Number(paymentAmount).toLocaleString('en-IN')}`,
-                description: `Payment of ₹${Number(paymentAmount).toLocaleString('en-IN')} has been recorded for invoice on project "${invoice.project?.name}".`,
-                projectName: invoice.project?.name,
-                metaDetails: [
-                    { label: 'Amount Paid', value: `₹${Number(paymentAmount).toLocaleString('en-IN')}` },
-                    { label: 'Transaction ID', value: payment.transactionId || 'Direct' },
-                    { label: 'Status', value: 'PAID' },
-                    { label: 'Date', value: new Date().toLocaleDateString() }
-                ],
-                actionText: 'View Payments Ledger',
-                actionUrl: `${getWebUrl()}/?view=finance`
-            }).catch(err => console.error('[Payment Notification Error]', err));
+        if ('error' in txResult) {
+            if (txResult.error === 'NOT_FOUND') return reply.code(404).send({ error: 'Invoice not found' });
+            if (txResult.error === 'DUPLICATE') return { invoice: txResult.invoice, payment: txResult.payment, deduplicated: true };
+            if (txResult.error === 'ALREADY_PAID') return reply.code(409).send({ error: 'This invoice is already paid in full.' });
+            return reply.code(400).send({ error: `Payment exceeds remaining balance of ${(txResult.balance ?? 0).toFixed(2)}.` });
         }
 
-        return { invoice: updatedInvoice, payment };
+        return {
+            invoice: { ...txResult.invoice, ...computeInvoiceBalance(txResult.invoice) },
+            payment: txResult.payment,
+            isFullyPaid: txResult.isFullyPaid,
+        };
     });
 
-    // DELETE INVOICE
+    // DELETE INVOICE (Admin Only, tenant verified, transactional)
     server.delete('/invoices/:id', { preHandler: [authenticate] }, async (request, reply) => {
+        const ctx = getTenantContext((request as any).user);
+        if (!ctx.isAdmin) {
+            return reply.code(403).send({ error: 'Access denied: Only workspace admins can delete invoices.' });
+        }
+
         const { id } = request.params as { id: string };
-        const userId = (request as any).user.id;
-
         const existing = await prisma.invoice.findFirst({
-            where: { id, project: { userId } }
+            where: { id, project: tenantProjectWhere(ctx) },
+            select: { id: true },
         });
-
         if (!existing) {
             return reply.code(404).send({ error: 'Invoice not found' });
         }
 
-        // Delete associated payments first
-        await prisma.payment.deleteMany({ where: { invoiceId: id } });
-        await prisma.invoice.delete({ where: { id } });
+        await prisma.$transaction([
+            prisma.payment.deleteMany({ where: { invoiceId: id } }),
+            prisma.invoice.delete({ where: { id } }),
+        ]);
 
         return { success: true };
     });

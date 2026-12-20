@@ -1,75 +1,80 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../index';
-import { authenticate } from '../utils/auth';
+import { authenticate, getTenantContext } from '../utils/auth';
 
 const createDailyReportSchema = z.object({
-    tasksCompleted: z.string().min(2, 'Please specify tasks completed today'),
-    callsMade: z.coerce.number().default(0),
-    meetingsBooked: z.coerce.number().default(0),
-    leadsContacted: z.coerce.number().default(0),
-    dealsClosedValue: z.coerce.number().default(0),
-    blockers: z.string().optional(),
-    proofUrl: z.string().optional(),
+    tasksCompleted: z.string().trim().min(2, 'Please specify tasks completed today').max(4000),
+    callsMade: z.coerce.number().int().min(0).max(10000).default(0),
+    meetingsBooked: z.coerce.number().int().min(0).max(1000).default(0),
+    leadsContacted: z.coerce.number().int().min(0).max(10000).default(0),
+    dealsClosedValue: z.coerce.number().min(0).max(100000000).default(0),
+    blockers: z.string().max(2000).optional().nullable(),
+    proofUrl: z.string().url().optional().or(z.literal('')).nullable(),
     date: z.string().optional(),
 });
 
+const updateDailyReportSchema = z.object({
+    status: z.enum(['SUBMITTED', 'REVIEWED', 'NEEDS_FOLLOWUP']).optional(),
+    adminFeedback: z.string().max(2000).optional().nullable(),
+});
+
 export async function dailyReportRoutes(server: FastifyInstance) {
-    // GET /daily-reports - List reports based on role
-    server.get('/daily-reports', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
-        const isAdmin = user.role === 'ADMIN' || user.role === 'OWNER';
+    // GET /daily-reports — strictly scoped to caller's workspace
+    server.get('/daily-reports', { preHandler: [authenticate] }, async (request) => {
+        const ctx = getTenantContext((request as any).user);
+        const { department, userEmail, date } = request.query as {
+            department?: string;
+            userEmail?: string;
+            date?: string;
+        };
 
-        const { department, userEmail, date } = request.query as { department?: string; userEmail?: string; date?: string };
-
-        const where: any = {};
-        if (!isAdmin) {
-            // Team members only see their own reports
-            where.OR = [
-                { userId: user.id },
-                { userEmail: user.email }
-            ];
+        const where: any = {
+            user: { companyName: ctx.tenantKey },
+        };
+        if (!ctx.isAdmin) {
+            where.userId = ctx.userId;
         } else {
-            // Admins can filter
             if (department) where.department = department;
-            if (userEmail) where.userEmail = userEmail;
+            if (userEmail) where.userEmail = userEmail.toLowerCase().trim();
         }
 
         if (date) {
             const startOfDay = new Date(date);
-            startOfDay.setHours(0, 0, 0, 0);
-            const endOfDay = new Date(date);
-            endOfDay.setHours(23, 59, 59, 999);
-            where.date = { gte: startOfDay, lte: endOfDay };
+            if (!Number.isNaN(startOfDay.getTime())) {
+                startOfDay.setHours(0, 0, 0, 0);
+                const endOfDay = new Date(startOfDay);
+                endOfDay.setHours(23, 59, 59, 999);
+                where.date = { gte: startOfDay, lte: endOfDay };
+            }
         }
 
-        const reports = await prisma.dailyReport.findMany({
+        return prisma.dailyReport.findMany({
             where,
             orderBy: { createdAt: 'desc' },
-            take: 100
+            take: 100,
         });
-
-        return reports;
     });
 
-    // POST /daily-reports - Create a daily work log / tracker submission
+    // POST /daily-reports
     server.post('/daily-reports', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
+        const ctx = getTenantContext((request as any).user);
         const result = createDailyReportSchema.safeParse(request.body);
         if (!result.success) {
             return reply.code(400).send({ error: result.error.errors[0]?.message || 'Invalid input data' });
         }
 
         const data = result.data;
-        const reportDate = data.date ? new Date(data.date) : new Date();
+        const parsedDate = data.date ? new Date(data.date) : new Date();
+        const reportDate = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
 
         const report = await prisma.dailyReport.create({
             data: {
-                userId: user.id,
-                userName: user.name || user.email.split('@')[0],
-                userEmail: user.email,
-                userRole: user.role || 'SALES',
-                department: user.department || 'SALES',
+                userId: ctx.userId,
+                userName: ctx.name,
+                userEmail: ctx.email,
+                userRole: ctx.role,
+                department: ctx.department,
                 date: reportDate,
                 tasksCompleted: data.tasksCompleted,
                 callsMade: data.callsMade,
@@ -78,93 +83,89 @@ export async function dailyReportRoutes(server: FastifyInstance) {
                 dealsClosedValue: data.dealsClosedValue,
                 blockers: data.blockers || null,
                 proofUrl: data.proofUrl || null,
-                status: 'SUBMITTED'
-            }
+                status: 'SUBMITTED',
+            },
         });
 
-        // Update team member aggregate stats if exists
-        try {
-            await prisma.teamMember.updateMany({
-                where: { email: user.email },
-                data: {
-                    dealsClosed: { increment: data.dealsClosedValue > 0 ? 1 : 0 },
-                    revenueGenerated: { increment: data.dealsClosedValue }
-                }
-            });
-        } catch (err) {
-            console.error('Error updating team member stats:', err);
-        }
+        await prisma.teamMember.updateMany({
+            where: { email: ctx.email, companyName: ctx.tenantKey },
+            data: {
+                dealsClosed: { increment: data.dealsClosedValue > 0 ? 1 : 0 },
+                revenueGenerated: { increment: data.dealsClosedValue },
+            },
+        }).catch(() => {});
 
         return {
             success: true,
-            message: 'Daily task tracker submitted successfully to Admin.',
-            report
+            message: 'Daily report submitted successfully.',
+            report,
         };
     });
 
-    // PATCH /daily-reports/:id - Admin feedback or status update
+    // PATCH /daily-reports/:id — Admin only, tenant verified
     server.patch('/daily-reports/:id', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
-        const { id } = request.params as { id: string };
-        const { status, adminFeedback } = request.body as { status?: string; adminFeedback?: string };
-
-        const isAdmin = user.role === 'ADMIN' || user.role === 'OWNER';
-        if (!isAdmin) {
-            return reply.code(403).send({ error: 'Only admins can review and provide feedback on daily reports.' });
+        const ctx = getTenantContext((request as any).user);
+        if (!ctx.isAdmin) {
+            return reply.code(403).send({ error: 'Only workspace admins can review daily reports.' });
         }
+
+        const { id } = request.params as { id: string };
+        const parsed = updateDailyReportSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid review update' });
+        }
+
+        const existing = await prisma.dailyReport.findFirst({
+            where: { id, user: { companyName: ctx.tenantKey } },
+            select: { id: true },
+        });
+        if (!existing) return reply.code(404).send({ error: 'Daily report not found' });
 
         const updated = await prisma.dailyReport.update({
             where: { id },
             data: {
-                status: status !== undefined ? status : undefined,
-                adminFeedback: adminFeedback !== undefined ? adminFeedback : undefined
-            }
+                ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
+                ...(parsed.data.adminFeedback !== undefined ? { adminFeedback: parsed.data.adminFeedback } : {}),
+            },
         });
 
-        return {
-            success: true,
-            report: updated
-        };
+        return { success: true, report: updated };
     });
 
-    // GET /daily-reports/stats - Aggregated metrics
-    server.get('/daily-reports/stats', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
-        const isAdmin = user.role === 'ADMIN' || user.role === 'OWNER';
-
-        const where: any = {};
-        if (!isAdmin) {
-            where.OR = [
-                { userId: user.id },
-                { userEmail: user.email }
-            ];
-        }
+    // GET /daily-reports/stats — strictly scoped to caller's workspace
+    server.get('/daily-reports/stats', { preHandler: [authenticate] }, async (request) => {
+        const ctx = getTenantContext((request as any).user);
+        const where: any = {
+            user: { companyName: ctx.tenantKey },
+            ...(!ctx.isAdmin ? { userId: ctx.userId } : {}),
+        };
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
-        const [allReports, todayReports] = await Promise.all([
-            prisma.dailyReport.findMany({ where }),
-            prisma.dailyReport.findMany({
-                where: {
-                    ...where,
-                    createdAt: { gte: today }
-                }
-            })
+        const [agg, todayCount] = await Promise.all([
+            prisma.dailyReport.aggregate({
+                where,
+                _count: { _all: true },
+                _sum: {
+                    callsMade: true,
+                    meetingsBooked: true,
+                    leadsContacted: true,
+                    dealsClosedValue: true,
+                },
+            }),
+            prisma.dailyReport.count({
+                where: { ...where, createdAt: { gte: today } },
+            }),
         ]);
 
-        const totalCalls = allReports.reduce((acc, r) => acc + (r.callsMade || 0), 0);
-        const totalMeetings = allReports.reduce((acc, r) => acc + (r.meetingsBooked || 0), 0);
-        const totalLeadsContacted = allReports.reduce((acc, r) => acc + (r.leadsContacted || 0), 0);
-        const totalDealsValue = allReports.reduce((acc, r) => acc + Number(r.dealsClosedValue || 0), 0);
-
         return {
-            totalReports: allReports.length,
-            todaySubmissions: todayReports.length,
-            totalCalls,
-            totalMeetings,
-            totalLeadsContacted,
-            totalDealsValue
+            totalReports: agg._count._all,
+            todaySubmissions: todayCount,
+            totalCalls: agg._sum.callsMade || 0,
+            totalMeetings: agg._sum.meetingsBooked || 0,
+            totalLeadsContacted: agg._sum.leadsContacted || 0,
+            totalDealsValue: Number(agg._sum.dealsClosedValue || 0),
         };
     });
 }

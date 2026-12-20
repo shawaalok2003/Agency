@@ -52,22 +52,28 @@ npm run dev
 
 ### 4. Google Login Setup (Buildstead Studio)
 
-1. In [Google Cloud Console](https://console.cloud.google.com/), configure the OAuth Consent Screen for **ScopeSync by Buildstead Studio** (`https://buildsteadstudio.com`).
+1. In [Google Cloud Console](https://console.cloud.google.com/), configure the OAuth Consent Screen:
+   - App name: **ScopeSync by Buildstead Studio**
+   - Support & developer contact email: `buildsteadstudio@gmail.com`
+   - Home page: `https://scopesync.buildsteadstudio.com`
+   - Privacy Policy: `https://scopesync.buildsteadstudio.com/privacy`
+   - Terms of Service: `https://scopesync.buildsteadstudio.com/terms`
+   - Authorized domains: `buildsteadstudio.com`
 2. Create an **OAuth 2.0 Client ID** of type **Web application**.
 3. Add your Authorized JavaScript origins:
    - `http://localhost:3000`
-   - `https://<your-scopesync-domain>`
+   - `https://scopesync.buildsteadstudio.com`
 4. Set the same Client ID in both environments:
    - `server/.env` (and Vercel `server` service): `GOOGLE_CLIENT_ID`
    - `web/.env.local` (and Vercel `web` service): `NEXT_PUBLIC_GOOGLE_CLIENT_ID`
 
 ### 5. Resend Email API Setup
 
-1. Create an API key in [Resend](https://resend.com) and verify `buildsteadstudio.com` (or a subdomain such as `mail.buildsteadstudio.com`).
+1. Create an API key in [Resend](https://resend.com) and verify `mail.scopesync.buildsteadstudio.com` (or `buildsteadstudio.com`).
 2. Configure `server/.env` (and Vercel `server` service):
    - `RESEND_API_KEY="re_..."`
-   - `RESEND_FROM="ScopeSync by Buildstead Studio <noreply@buildsteadstudio.com>"`
-   - `RESEND_REPLY_TO="<your-support-email>"`
+   - `RESEND_FROM="ScopeSync by Buildstead Studio <noreply@mail.scopesync.buildsteadstudio.com>"`
+   - `RESEND_REPLY_TO="buildsteadstudio@gmail.com"`
 3. Test email delivery via `GET /api/test-email?to=<your-email>`.
 
 *(If `RESEND_API_KEY` is not set, the server falls back to SMTP when configured.)*

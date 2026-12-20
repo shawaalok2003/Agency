@@ -1,62 +1,70 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../index';
-import { authenticate } from '../utils/auth';
+import { authenticate, getTenantContext } from '../utils/auth';
+import { createRateLimiter } from '../utils/rateLimit';
 import { sendProcessUpdateEmail } from '../services/emailService';
 import { getWebUrl } from '../utils/config';
 
 const createDeliverableSchema = z.object({
-    projectId: z.string().uuid(),
-    fileUrl: z.string().url(), // S3 URL
-    notes: z.string().optional(),
+    projectId: z.string().min(1, 'projectId is required'),
+    fileUrl: z
+        .string()
+        .url('Please provide a valid URL')
+        .refine((u) => /^https?:\/\//i.test(u), 'Only http(s) URLs are allowed'),
+    notes: z.string().max(4000).optional().nullable(),
 });
 
 const approvalSchema = z.object({
     action: z.enum(['APPROVE', 'REQUEST_CHANGES']),
-    comments: z.string().optional(),
+    comments: z.string().trim().max(4000).optional(),
+    approverName: z.string().trim().max(120).optional(),
+});
+
+const clientRateLimit = createRateLimiter({ name: 'client-portal', max: 60, windowMs: 60 * 1000 });
+
+const tenantProjectWhere = (ctx: ReturnType<typeof getTenantContext>) => ({
+    OR: [
+        { companyName: ctx.tenantKey },
+        { userId: ctx.userId },
+    ],
 });
 
 export async function deliverableRoutes(server: FastifyInstance) {
-    // Freelancer / agency uploads deliverable
+    // Agency uploads deliverable link
     server.post('/deliverables', { preHandler: [authenticate] }, async (request, reply) => {
         const result = createDeliverableSchema.safeParse(request.body);
-        if (!result.success) return reply.code(400).send({ error: result.error });
+        if (!result.success) {
+            return reply.code(400).send({ error: result.error.errors[0]?.message || 'Invalid deliverable payload' });
+        }
 
         const { projectId, fileUrl, notes } = result.data;
-        const user = (request as any).user;
-        const userId = user.id;
-        const companyName = user.companyName;
+        const ctx = getTenantContext((request as any).user);
 
-        // Verify ownership (either userId or companyName)
         const project = await prisma.project.findFirst({
-            where: {
-                id: projectId,
-                OR: [
-                    { companyName },
-                    { userId }
-                ]
-            }
+            where: { id: projectId, ...tenantProjectWhere(ctx) },
         });
         if (!project) return reply.code(404).send({ error: 'Project not found' });
 
-        // Get next version number
-        const lastDeliverable = await prisma.deliverable.findFirst({
-            where: { projectId },
-            orderBy: { version: 'desc' },
-        });
-        const version = (lastDeliverable?.version || 0) + 1;
+        const deliverable = await prisma.$transaction(async (tx) => {
+            const lastDeliverable = await tx.deliverable.findFirst({
+                where: { projectId },
+                orderBy: { version: 'desc' },
+            });
+            const version = (lastDeliverable?.version || 0) + 1;
 
-        const deliverable = await prisma.deliverable.create({
-            data: {
-                projectId,
-                version,
-                fileUrl,
-                notes,
-            },
-            include: {
-                approvals: true,
-                project: true,
-            }
+            return tx.deliverable.create({
+                data: {
+                    projectId,
+                    version,
+                    fileUrl,
+                    notes: notes || null,
+                },
+                include: {
+                    approvals: true,
+                    project: { select: { id: true, name: true, clientEmail: true, status: true } },
+                },
+            });
         });
 
         return deliverable;
@@ -65,240 +73,245 @@ export async function deliverableRoutes(server: FastifyInstance) {
     // POST /projects/:projectId/deliverables alias
     server.post('/projects/:projectId/deliverables', { preHandler: [authenticate] }, async (request, reply) => {
         const { projectId } = request.params as { projectId: string };
-        const body = request.body as any;
-        const fileUrl = body.fileUrl;
-        const notes = body.notes;
-        const user = (request as any).user;
-        const userId = user.id;
-        const companyName = user.companyName;
+        const body = (request.body as any) || {};
+        const result = createDeliverableSchema.safeParse({
+            projectId,
+            fileUrl: body.fileUrl,
+            notes: body.notes,
+        });
+        if (!result.success) {
+            return reply.code(400).send({ error: result.error.errors[0]?.message || 'Invalid deliverable payload' });
+        }
 
-        if (!fileUrl) return reply.code(400).send({ error: 'fileUrl is required' });
-
+        const ctx = getTenantContext((request as any).user);
         const project = await prisma.project.findFirst({
-            where: {
-                id: projectId,
-                OR: [
-                    { companyName },
-                    { userId }
-                ]
-            }
+            where: { id: projectId, ...tenantProjectWhere(ctx) },
         });
         if (!project) return reply.code(404).send({ error: 'Project not found' });
 
-        const lastDeliverable = await prisma.deliverable.findFirst({
-            where: { projectId },
-            orderBy: { version: 'desc' },
-        });
-        const version = (lastDeliverable?.version || 0) + 1;
+        const deliverable = await prisma.$transaction(async (tx) => {
+            const lastDeliverable = await tx.deliverable.findFirst({
+                where: { projectId },
+                orderBy: { version: 'desc' },
+            });
+            const version = (lastDeliverable?.version || 0) + 1;
 
-        const deliverable = await prisma.deliverable.create({
-            data: {
-                projectId,
-                version,
-                fileUrl,
-                notes,
-            },
-            include: {
-                approvals: true,
-                project: true,
-            }
+            return tx.deliverable.create({
+                data: {
+                    projectId,
+                    version,
+                    fileUrl: result.data.fileUrl,
+                    notes: result.data.notes || null,
+                },
+                include: {
+                    approvals: true,
+                    project: { select: { id: true, name: true, clientEmail: true, status: true } },
+                },
+            });
         });
 
         return deliverable;
     });
 
-    // GET all deliverables with approvals for the agency
-    server.get('/deliverables', { preHandler: [authenticate] }, async (request, reply) => {
-        const user = (request as any).user;
-        const companyName = user.companyName;
+    // GET all deliverables for the caller's workspace
+    server.get('/deliverables', { preHandler: [authenticate] }, async (request) => {
+        const ctx = getTenantContext((request as any).user);
 
-        const deliverables = await prisma.deliverable.findMany({
-            where: {
-                project: {
-                    OR: [
-                        { companyName },
-                        { userId: user.id }
-                    ]
-                }
-            },
+        return prisma.deliverable.findMany({
+            where: { project: tenantProjectWhere(ctx) },
             orderBy: { createdAt: 'desc' },
             include: {
-                approvals: {
-                    orderBy: { createdAt: 'desc' }
-                },
+                approvals: { orderBy: { createdAt: 'desc' } },
                 project: {
                     select: {
                         id: true,
                         name: true,
                         clientEmail: true,
                         clientAccessParam: true,
-                        status: true
-                    }
-                }
-            }
+                        status: true,
+                    },
+                },
+            },
         });
-
-        return deliverables;
     });
 
-    // DELETE deliverable
+    // DELETE deliverable (tenant verified, transactional)
     server.delete('/deliverables/:id', { preHandler: [authenticate] }, async (request, reply) => {
         const { id } = request.params as { id: string };
-        const user = (request as any).user;
+        const ctx = getTenantContext((request as any).user);
 
-        const deliverable = await prisma.deliverable.findUnique({
-            where: { id },
-            include: { project: true }
+        const deliverable = await prisma.deliverable.findFirst({
+            where: { id, project: tenantProjectWhere(ctx) },
+            select: { id: true },
         });
-
         if (!deliverable) return reply.code(404).send({ error: 'Deliverable not found' });
-        if (deliverable.project.companyName !== user.companyName && deliverable.project.userId !== user.id) {
-            return reply.code(403).send({ error: 'Unauthorized' });
-        }
 
-        // Delete audit logs first
-        await prisma.approvalAuditLog.deleteMany({
-            where: { deliverableId: id }
-        });
-
-        await prisma.deliverable.delete({
-            where: { id }
-        });
+        await prisma.$transaction([
+            prisma.approvalAuditLog.deleteMany({ where: { deliverableId: id } }),
+            prisma.deliverable.delete({ where: { id } }),
+        ]);
 
         return { success: true };
     });
 
-    // Client view (public access via token?) 
-    // For simplicity, we assume client accesses via a special route using 'clientAccessParam' of the project?
-    // Or just a project-level token logic. 
-    // Let's implement a route that resolves project by clientAccessParam.
-
-    server.get('/client/access/:token', async (request, reply) => {
+    // Public client portal view (strict projection — never leaks internal IDs, companyName, or token)
+    server.get('/client/access/:token', { preHandler: [clientRateLimit] }, async (request, reply) => {
         const { token } = request.params as { token: string };
+        if (!token || token.length < 8) {
+            return reply.code(404).send({ error: 'Invalid or expired project link' });
+        }
+
         const project = await prisma.project.findUnique({
             where: { clientAccessParam: token },
-            include: {
-                scopes: true,
-                invoices: true,
+            select: {
+                id: true,
+                name: true,
+                status: true,
+                updatedAt: true,
+                scopes: {
+                    orderBy: { version: 'desc' },
+                    select: {
+                        id: true,
+                        version: true,
+                        content: true,
+                        price: true,
+                        isLocked: true,
+                        createdAt: true,
+                    },
+                },
+                invoices: {
+                    where: { status: { not: 'DRAFT' } }, // Never expose internal DRAFT invoices to clients
+                    orderBy: { createdAt: 'desc' },
+                    select: {
+                        id: true,
+                        amount: true,
+                        status: true,
+                        dueDate: true,
+                        paidAt: true,
+                        stripePaymentLink: true,
+                        createdAt: true,
+                        payments: {
+                            where: { status: 'COMPLETED' },
+                            select: { amount: true, createdAt: true },
+                        },
+                    },
+                },
                 deliverables: {
-                    include: { approvals: true },
-                    orderBy: { version: 'desc' }
-                }
-            }
+                    orderBy: { version: 'desc' },
+                    select: {
+                        id: true,
+                        version: true,
+                        fileUrl: true,
+                        notes: true,
+                        createdAt: true,
+                        approvals: {
+                            orderBy: { createdAt: 'desc' },
+                            select: {
+                                id: true,
+                                action: true,
+                                comments: true,
+                                performedBy: true,
+                                createdAt: true,
+                            },
+                        },
+                    },
+                },
+            },
         });
 
-        if (!project) return reply.code(404).send({ error: 'Invalid access link' });
+        if (!project) return reply.code(404).send({ error: 'Invalid or expired project link' });
         return project;
     });
 
-    // Client Approval Action
-    server.post('/client/deliverables/:id/approve', async (request, reply) => {
+    // Client approval or revision request (records audit trail, prevents duplicate draft invoices)
+    server.post('/client/deliverables/:id/approve', { preHandler: [clientRateLimit] }, async (request, reply) => {
         const { id } = request.params as { id: string };
-        // In real app, we should validate the client token in header or body as well for security
-        // Here simplified: check if deliverable exists
-
-        // We expect the client access token in headers or query?
-        // Let's assume passed in body for simplicity or header 'X-Client-Token'
         const clientToken = request.headers['x-client-token'] as string;
-        if (!clientToken) return reply.code(401).send({ error: 'Missing client token' });
+        if (!clientToken) return reply.code(401).send({ error: 'Missing client access token' });
+
+        const parsed = approvalSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid approval input' });
+        }
 
         const deliverable = await prisma.deliverable.findUnique({
             where: { id },
-            include: { project: { include: { user: true } } }
+            include: {
+                approvals: { orderBy: { createdAt: 'desc' } },
+                project: { include: { user: { select: { email: true } } } },
+            },
         });
+
         if (!deliverable || deliverable.project.clientAccessParam !== clientToken) {
             return reply.code(403).send({ error: 'Unauthorized' });
         }
 
-        const result = approvalSchema.safeParse(request.body);
-        if (!result.success) return reply.code(400).send({ error: result.error });
-        const { action, comments } = result.data;
+        const { action, comments, approverName } = parsed.data;
+        const alreadyApproved = deliverable.approvals.some((a) => a.action === 'APPROVE');
 
-        // Create Audit Log
-        const approval = await prisma.approvalAuditLog.create({
-            data: {
-                deliverableId: id,
-                action,
-                comments,
-                performedBy: 'CLIENT',
-                ipAddress: request.ip,
-                userAgent: request.headers['user-agent'] || 'Unknown'
+        const approval = await prisma.$transaction(async (tx) => {
+            const log = await tx.approvalAuditLog.create({
+                data: {
+                    deliverableId: id,
+                    action,
+                    comments: comments || null,
+                    performedBy: approverName ? `CLIENT (${approverName})` : 'CLIENT',
+                    ipAddress: request.ip,
+                    userAgent: String(request.headers['user-agent'] || 'Unknown').slice(0, 300),
+                },
+            });
+
+            // Only create one draft invoice upon first approval of a deliverable version
+            if (action === 'APPROVE' && !alreadyApproved) {
+                const latestScope = await tx.scope.findFirst({
+                    where: { projectId: deliverable.projectId },
+                    orderBy: { version: 'desc' },
+                });
+                const existingDraft = await tx.invoice.findFirst({
+                    where: { projectId: deliverable.projectId, status: 'DRAFT' },
+                });
+                if (!existingDraft && latestScope && Number(latestScope.price) > 0) {
+                    await tx.invoice.create({
+                        data: {
+                            projectId: deliverable.projectId,
+                            amount: latestScope.price,
+                            status: 'DRAFT',
+                        },
+                    });
+                }
             }
+
+            return log;
         });
 
-        // If approved, trigger invoice logic
-        if (action === 'APPROVE') {
-            // Fetch the active scope amount
-            const latestScope = await prisma.scope.findFirst({
-                where: { projectId: deliverable.projectId },
-                orderBy: { version: 'desc' }
-            });
-
-            await prisma.invoice.create({
-                data: {
-                    projectId: deliverable.projectId,
-                    amount: latestScope ? latestScope.price : 0,
-                    status: 'DRAFT',
-                }
-            });
-        }
-
-        // Notify agency owner of client's approval or revision request
         if (deliverable.project?.user?.email) {
             sendProcessUpdateEmail({
                 to: deliverable.project.user.email,
                 category: 'APPROVAL',
                 title: action === 'APPROVE'
-                    ? `✅ Client Approved Deliverable v${deliverable.version}`
-                    : `🔄 Revision Requested: Deliverable v${deliverable.version}`,
+                    ? `Client Approved Deliverable v${deliverable.version}`
+                    : `Revision Requested: Deliverable v${deliverable.version}`,
                 description: action === 'APPROVE'
-                    ? `Client approved deliverable v${deliverable.version} for project "${deliverable.project.name}".`
-                    : `Client requested changes on deliverable v${deliverable.version} for project "${deliverable.project.name}".`,
+                    ? `A client approved deliverable v${deliverable.version} for "${deliverable.project.name}".`
+                    : `A client requested revisions on deliverable v${deliverable.version} for "${deliverable.project.name}".`,
                 projectName: deliverable.project.name,
                 metaDetails: [
                     { label: 'Decision', value: action },
                     { label: 'Deliverable', value: `Version ${deliverable.version}` },
-                    { label: 'Client Feedback', value: comments || 'None provided' },
-                    { label: 'Date', value: new Date().toLocaleString() }
+                    { label: 'Feedback', value: comments || 'None provided' },
                 ],
-                actionText: 'View Deliverables in Project',
-                actionUrl: `${getWebUrl()}/projects/${deliverable.projectId}`
-            }).catch(err => console.error('[Approval Notification Error]', err));
+                actionText: 'Open Project',
+                actionUrl: `${getWebUrl()}/projects/${deliverable.projectId}`,
+            }).catch((err) => console.error('[Approval Notification Error]', err));
         }
 
         return approval;
     });
 
-    // Client - Pay Invoice (Mock Payment)
-    server.post('/client/invoices/:id/pay', async (request, reply) => {
-        const { id } = request.params as { id: string };
-        const clientToken = request.headers['x-client-token'] as string;
-
-        if (!clientToken) return reply.code(401).send({ error: 'Missing client token' });
-
-        const invoice = await prisma.invoice.findUnique({
-            where: { id },
-            include: { project: true }
+    // Disabled mock payment endpoint — never trust client-submitted payment completion
+    server.post('/client/invoices/:id/pay', { preHandler: [clientRateLimit] }, async (_request, reply) => {
+        return reply.code(501).send({
+            error: 'Online payment processing is not enabled on this workspace. Please pay using the invoice payment link or contact the agency directly.',
         });
-
-        if (!invoice || invoice.project.clientAccessParam !== clientToken) {
-            return reply.code(403).send({ error: 'Unauthorized' });
-        }
-
-        if (invoice.status === 'PAID') {
-            return invoice;
-        }
-
-        // Simulating Payment Success
-        const updatedInvoice = await prisma.invoice.update({
-            where: { id },
-            data: {
-                status: 'PAID',
-                paidAt: new Date(),
-                // In a real app we'd save Stripe transaction ID here
-            }
-        });
-
-        return updatedInvoice;
     });
 }

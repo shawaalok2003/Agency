@@ -1,89 +1,118 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../index';
-import { authenticate } from '../utils/auth';
+import { authenticate, getTenantContext } from '../utils/auth';
 
 const createScopeSchema = z.object({
-    content: z.string().min(1),
-    price: z.number().min(0).optional(),
+    content: z.string().trim().min(1, 'Scope content is required').max(20000),
+    price: z.coerce.number().min(0).max(100000000).optional(),
 });
 
+const findAuthorizedProject = (projectId: string, ctx: ReturnType<typeof getTenantContext>) =>
+    prisma.project.findFirst({
+        where: {
+            id: projectId,
+            OR: [
+                { companyName: ctx.tenantKey },
+                { userId: ctx.userId },
+            ],
+        },
+    });
+
 export async function scopeRoutes(server: FastifyInstance) {
-    // Add/Update Scope (Creates new version)
+    // Create a new scope version (never mutates historical/locked versions)
     server.post('/projects/:projectId/scopes', { preHandler: [authenticate] }, async (request, reply) => {
         const { projectId } = request.params as { projectId: string };
-        const userId = (request as any).user.id;
+        const ctx = getTenantContext((request as any).user);
 
-        // Verify Project Ownership
-        const project = await prisma.project.findFirst({ where: { id: projectId, userId } });
+        const project = await findAuthorizedProject(projectId, ctx);
         if (!project) return reply.code(404).send({ error: 'Project not found' });
 
         const result = createScopeSchema.safeParse(request.body);
-        if (!result.success) return reply.code(400).send({ error: result.error });
-
-        // Get latest version
-        const lastScope = await prisma.scope.findFirst({
-            where: { projectId },
-            orderBy: { version: 'desc' }
-        });
-
-        // Check if locked
-        if (lastScope && lastScope.isLocked) {
-            // For a locked scope, typically we create a NEW version (Change Order logic) or deny if strict.
-            // Requirement says: "Attempt to edit locked scope (must fail)". 
-            // Implication: You must explicilty create a new "Proposal" or verify logic.
-            // For MVP: We allow creating a NEW version, but cannot edit the old one. This endpoint creates new versions.
-            // However, if the *latest* is locked, maybe we require an unlock or explicit "new version" flag?
-            // Let's implement auto-versioning: Locked scopes effectively close that version. New POST = New Version.
+        if (!result.success) {
+            return reply.code(400).send({ error: result.error.errors[0]?.message || 'Invalid scope input' });
         }
 
-        const version = (lastScope?.version || 0) + 1;
+        const scope = await prisma.$transaction(async (tx) => {
+            const lastScope = await tx.scope.findFirst({
+                where: { projectId },
+                orderBy: { version: 'desc' },
+            });
+            const version = (lastScope?.version || 0) + 1;
 
-        const scope = await prisma.scope.create({
-            data: {
-                projectId,
-                version,
-                content: result.data.content,
-                price: result.data.price || 0, // Default to 0 if not provided
-                isLocked: false // New drafts start unlocked
-            }
+            return tx.scope.create({
+                data: {
+                    projectId,
+                    version,
+                    content: result.data.content,
+                    price: result.data.price ?? 0,
+                    isLocked: false,
+                },
+            });
         });
 
         return scope;
     });
 
-    // Lock Scope
-    server.patch('/projects/:projectId/scopes/:scopeId/lock', { preHandler: [authenticate] }, async (request, reply) => {
-        const { projectId, scopeId } = request.params as { projectId: string, scopeId: string };
-        const userId = (request as any).user.id;
+    // Reject direct mutation of locked scopes
+    server.patch('/projects/:projectId/scopes/:scopeId', { preHandler: [authenticate] }, async (request, reply) => {
+        const { projectId, scopeId } = request.params as { projectId: string; scopeId: string };
+        const ctx = getTenantContext((request as any).user);
 
-        const project = await prisma.project.findFirst({ where: { id: projectId, userId } });
+        const project = await findAuthorizedProject(projectId, ctx);
+        if (!project) return reply.code(404).send({ error: 'Project not found' });
+
+        const existing = await prisma.scope.findFirst({ where: { id: scopeId, projectId } });
+        if (!existing) return reply.code(404).send({ error: 'Scope not found' });
+
+        if (existing.isLocked) {
+            return reply.code(409).send({
+                error: 'Locked scope versions are immutable. Create a new scope version or change request instead.',
+            });
+        }
+
+        const result = createScopeSchema.partial().safeParse(request.body);
+        if (!result.success) {
+            return reply.code(400).send({ error: result.error.errors[0]?.message || 'Invalid scope input' });
+        }
+
+        return prisma.scope.update({
+            where: { id: scopeId },
+            data: {
+                ...(result.data.content !== undefined ? { content: result.data.content } : {}),
+                ...(result.data.price !== undefined ? { price: result.data.price } : {}),
+            },
+        });
+    });
+
+    // Lock a scope version (makes it an immutable baseline)
+    server.patch('/projects/:projectId/scopes/:scopeId/lock', { preHandler: [authenticate] }, async (request, reply) => {
+        const { projectId, scopeId } = request.params as { projectId: string; scopeId: string };
+        const ctx = getTenantContext((request as any).user);
+
+        const project = await findAuthorizedProject(projectId, ctx);
         if (!project) return reply.code(404).send({ error: 'Project not found' });
 
         const scope = await prisma.scope.findFirst({ where: { id: scopeId, projectId } });
         if (!scope) return reply.code(404).send({ error: 'Scope not found' });
 
-        const updated = await prisma.scope.update({
+        return prisma.scope.update({
             where: { id: scopeId },
-            data: { isLocked: true }
+            data: { isLocked: true },
         });
-
-        return updated;
     });
 
-    // Get Project Scopes
+    // Get all scope versions for a project
     server.get('/projects/:projectId/scopes', { preHandler: [authenticate] }, async (request, reply) => {
         const { projectId } = request.params as { projectId: string };
-        const userId = (request as any).user.id;
+        const ctx = getTenantContext((request as any).user);
 
-        const project = await prisma.project.findFirst({ where: { id: projectId, userId } });
+        const project = await findAuthorizedProject(projectId, ctx);
         if (!project) return reply.code(404).send({ error: 'Project not found' });
 
-        const scopes = await prisma.scope.findMany({
+        return prisma.scope.findMany({
             where: { projectId },
-            orderBy: { version: 'desc' }
+            orderBy: { version: 'desc' },
         });
-
-        return scopes;
     });
 }

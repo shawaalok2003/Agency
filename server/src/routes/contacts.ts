@@ -1,66 +1,80 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../index';
-import { authenticate } from '../utils/auth';
+import { authenticate, getTenantContext } from '../utils/auth';
 
 const createContactSchema = z.object({
-    name: z.string().min(1),
-    role: z.string().optional(),
-    company: z.string().optional(),
-    email: z.string().email(),
-    type: z.string().optional(),
+    name: z.string().trim().min(1, 'Name is required').max(120),
+    role: z.string().trim().max(80).optional().nullable(),
+    company: z.string().trim().max(120).optional().nullable(),
+    email: z.string().email('Valid email is required'),
+    type: z.enum(['CLIENT', 'PARTNER', 'VENDOR']).default('CLIENT'),
 });
 
+const updateContactSchema = createContactSchema.partial();
+
 export async function contactRoutes(server: FastifyInstance) {
-    server.get('/contacts', { preHandler: [authenticate] }, async (request, reply) => {
-        const userId = (request as any).user.id;
-        const contacts = await prisma.contact.findMany({
-            where: { userId },
-            orderBy: { createdAt: 'desc' }
+    server.get('/contacts', { preHandler: [authenticate] }, async (request) => {
+        const ctx = getTenantContext((request as any).user);
+        return prisma.contact.findMany({
+            where: {
+                user: { companyName: ctx.tenantKey },
+            },
+            orderBy: { createdAt: 'desc' },
         });
-        return contacts;
     });
 
     server.post('/contacts', { preHandler: [authenticate] }, async (request, reply) => {
-        const userId = (request as any).user.id;
+        const ctx = getTenantContext((request as any).user);
         const result = createContactSchema.safeParse(request.body);
-        if (!result.success) return reply.code(400).send({ error: result.error });
+        if (!result.success) {
+            return reply.code(400).send({ error: result.error.errors[0]?.message || 'Invalid contact data' });
+        }
 
-        const contact = await prisma.contact.create({
+        return prisma.contact.create({
             data: {
-                ...result.data,
-                userId
-            }
+                name: result.data.name,
+                role: result.data.role || null,
+                company: result.data.company || null,
+                email: result.data.email.toLowerCase().trim(),
+                type: result.data.type,
+                userId: ctx.userId,
+            },
         });
-        return contact;
     });
 
     server.patch('/contacts/:id', { preHandler: [authenticate] }, async (request, reply) => {
         const { id } = request.params as { id: string };
-        const userId = (request as any).user.id;
-        const body = request.body as any;
+        const ctx = getTenantContext((request as any).user);
+        const parsed = updateContactSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid contact update' });
+        }
 
-        const existing = await prisma.contact.findFirst({ where: { id, userId } });
+        const existing = await prisma.contact.findFirst({
+            where: { id, user: { companyName: ctx.tenantKey } },
+        });
         if (!existing) return reply.code(404).send({ error: 'Contact not found' });
 
-        const updated = await prisma.contact.update({
+        return prisma.contact.update({
             where: { id },
             data: {
-                name: body.name !== undefined ? body.name : undefined,
-                role: body.role !== undefined ? body.role : undefined,
-                company: body.company !== undefined ? body.company : undefined,
-                email: body.email !== undefined ? body.email : undefined,
-                type: body.type !== undefined ? body.type : undefined,
-            }
+                ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+                ...(parsed.data.role !== undefined ? { role: parsed.data.role } : {}),
+                ...(parsed.data.company !== undefined ? { company: parsed.data.company } : {}),
+                ...(parsed.data.email !== undefined ? { email: parsed.data.email.toLowerCase().trim() } : {}),
+                ...(parsed.data.type !== undefined ? { type: parsed.data.type } : {}),
+            },
         });
-        return updated;
     });
 
     server.delete('/contacts/:id', { preHandler: [authenticate] }, async (request, reply) => {
         const { id } = request.params as { id: string };
-        const userId = (request as any).user.id;
+        const ctx = getTenantContext((request as any).user);
 
-        const existing = await prisma.contact.findFirst({ where: { id, userId } });
+        const existing = await prisma.contact.findFirst({
+            where: { id, user: { companyName: ctx.tenantKey } },
+        });
         if (!existing) return reply.code(404).send({ error: 'Contact not found' });
 
         await prisma.contact.delete({ where: { id } });
