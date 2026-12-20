@@ -4,10 +4,33 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.authRoutes = authRoutes;
+const crypto_1 = __importDefault(require("crypto"));
 const bcryptjs_1 = __importDefault(require("bcryptjs"));
 const zod_1 = require("zod");
 const index_1 = require("../index");
 const auth_1 = require("../utils/auth");
+const emailService_1 = require("../services/emailService");
+const PERSONAL_EMAIL_DOMAINS = new Set([
+    'gmail.com',
+    'googlemail.com',
+    'outlook.com',
+    'hotmail.com',
+    'live.com',
+    'yahoo.com',
+    'icloud.com',
+    'proton.me',
+    'protonmail.com',
+]);
+const deriveCompanyName = (email, name) => {
+    const [localPart, domain] = email.toLowerCase().split('@');
+    if (domain && !PERSONAL_EMAIL_DOMAINS.has(domain)) {
+        return domain.split('.')[0];
+    }
+    return name?.trim() || localPart || 'workspace';
+};
+const googleLoginSchema = zod_1.z.object({
+    credential: zod_1.z.string().min(1, 'Google credential token is required'),
+});
 const registerSchema = zod_1.z.object({
     email: zod_1.z.string().email(),
     password: zod_1.z.string().min(8),
@@ -21,15 +44,113 @@ const loginSchema = zod_1.z.object({
     password: zod_1.z.string(),
 });
 async function authRoutes(server) {
-    // 1. Send OTP (legacy route kept for compatibility)
+    // 1. Send OTP via Resend (or SMTP fallback)
     server.post('/auth/send-otp', async (request, reply) => {
         const { email } = request.body;
         if (!email || !email.includes('@')) {
             return reply.code(400).send({ error: 'A valid email address is required' });
         }
         const normalizedEmail = email.toLowerCase().trim();
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        return { success: true, message: `OTP sent`, devOtp: otp };
+        const otp = crypto_1.default.randomInt(100000, 1000000).toString();
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        await index_1.prisma.otpVerification.deleteMany({ where: { email: normalizedEmail } });
+        await index_1.prisma.otpVerification.create({
+            data: { email: normalizedEmail, otp, expiresAt },
+        });
+        const delivery = await (0, emailService_1.sendOtpEmail)(normalizedEmail, otp);
+        if (!delivery.success) {
+            return reply.code(502).send({ error: delivery.error || 'Failed to send OTP email' });
+        }
+        const isProd = process.env.NODE_ENV === 'production';
+        return {
+            success: true,
+            message: 'OTP sent successfully',
+            provider: delivery.provider || (delivery.simulated ? 'simulated' : 'smtp'),
+            ...(!isProd && delivery.simulated ? { devOtp: otp } : {}),
+        };
+    });
+    // 1b. Google Sign-In (verifies Google Identity Services ID token)
+    server.post('/auth/google', async (request, reply) => {
+        const parsed = googleLoginSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: 'Google credential token is required' });
+        }
+        const googleClientId = (process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '').trim();
+        if (!googleClientId) {
+            return reply.code(503).send({
+                error: 'Google Sign-In is not configured on the server. Set GOOGLE_CLIENT_ID in environment variables.',
+            });
+        }
+        let tokenInfo;
+        try {
+            const verifyUrl = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(parsed.data.credential)}`;
+            const res = await fetch(verifyUrl);
+            tokenInfo = await res.json();
+            if (!res.ok) {
+                return reply.code(401).send({ error: 'Invalid or expired Google sign-in token' });
+            }
+        }
+        catch (err) {
+            request.log.error(err, 'Failed to verify Google ID token');
+            return reply.code(502).send({ error: 'Unable to verify Google sign-in right now' });
+        }
+        const validIssuer = tokenInfo.iss === 'https://accounts.google.com' || tokenInfo.iss === 'accounts.google.com';
+        const notExpired = Number(tokenInfo.exp) * 1000 > Date.now();
+        const emailVerified = tokenInfo.email_verified === 'true' || tokenInfo.email_verified === true;
+        if (tokenInfo.aud !== googleClientId || !validIssuer || !notExpired || !emailVerified || !tokenInfo.email) {
+            return reply.code(401).send({ error: 'Google token verification failed' });
+        }
+        const normalizedEmail = String(tokenInfo.email).toLowerCase().trim();
+        const googleName = typeof tokenInfo.name === 'string' && tokenInfo.name.trim()
+            ? tokenInfo.name.trim()
+            : normalizedEmail.split('@')[0];
+        let user = await index_1.prisma.user.findUnique({ where: { email: normalizedEmail } });
+        if (!user) {
+            const randomPasswordHash = await bcryptjs_1.default.hash(crypto_1.default.randomBytes(32).toString('hex'), 10);
+            const trialDate = new Date();
+            trialDate.setDate(trialDate.getDate() + 14);
+            user = await index_1.prisma.user.create({
+                data: {
+                    name: googleName,
+                    email: normalizedEmail,
+                    passwordHash: randomPasswordHash,
+                    role: 'OWNER',
+                    companyName: deriveCompanyName(normalizedEmail, googleName),
+                    department: 'MANAGEMENT',
+                    plan: 'PRO',
+                    trialEndsAt: trialDate,
+                },
+            });
+        }
+        else if (!user.companyName && user.role === 'OWNER') {
+            const derivedCompany = deriveCompanyName(user.email, user.name || googleName);
+            user = await index_1.prisma.user.update({
+                where: { id: user.id },
+                data: { companyName: derivedCompany, role: 'ADMIN', plan: 'PRO' },
+            });
+        }
+        const resolvedCompany = user.companyName || deriveCompanyName(user.email, user.name || googleName);
+        const token = (0, auth_1.signToken)({
+            id: user.id,
+            email: user.email,
+            name: user.name || googleName,
+            role: user.role,
+            companyName: resolvedCompany,
+            department: user.department || 'MANAGEMENT',
+        });
+        return {
+            token,
+            user: {
+                id: user.id,
+                email: user.email,
+                name: user.name || googleName,
+                role: user.role,
+                companyName: resolvedCompany,
+                department: user.department || 'MANAGEMENT',
+                plan: user.plan,
+                trialEndsAt: user.trialEndsAt,
+            },
+        };
     });
     // 2. Register user
     server.post('/auth/register', async (request, reply) => {

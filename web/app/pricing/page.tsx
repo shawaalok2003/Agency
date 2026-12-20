@@ -217,7 +217,18 @@ export default function PricingPage() {
                         <Link href="/features" className="hover:text-white transition-colors">Features</Link>
                         <Link href="/login" className="hover:text-white transition-colors">Login</Link>
                     </div>
-                    <p>© 2026 ScopeSync. Free Agency & Scope Management Software.</p>
+                    <p>
+                        © 2026 ScopeSync — A product of{' '}
+                        <a
+                            href="https://buildsteadstudio.com"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-indigo-400 hover:text-indigo-300 hover:underline"
+                        >
+                            Buildstead Studio
+                        </a>
+                        . Free Agency &amp; Scope Management Software.
+                    </p>
                 </div>
             </footer>
         </div>

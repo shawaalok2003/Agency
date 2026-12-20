@@ -286,7 +286,18 @@ export default function FeaturesPage() {
                                     Scope<span className="text-indigo-400">Sync</span>
                                 </span>
                             </Link>
-                            <p className="text-gray-500 text-sm ml-4 border-l border-[rgba(255,255,255,0.05)] pl-4">© 2026 ScopeSync Inc. All rights reserved.</p>
+                            <p className="text-gray-500 text-sm ml-4 border-l border-[rgba(255,255,255,0.05)] pl-4">
+                                © 2026 ScopeSync — A product of{' '}
+                                <a
+                                    href="https://buildsteadstudio.com"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-indigo-400 hover:text-indigo-300 hover:underline"
+                                >
+                                    Buildstead Studio
+                                </a>
+                                . All rights reserved.
+                            </p>
                         </div>
                         <div className="flex gap-8 text-sm text-gray-500">
                             <Link className="hover:text-white transition-colors" href="/workflow">Workflow</Link>

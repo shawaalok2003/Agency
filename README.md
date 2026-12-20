@@ -1,11 +1,12 @@
 # ScopeSync
 
+**A product of [Buildstead Studio](https://buildsteadstudio.com).**
+
 Agency and project scope CRM for modern agencies, design studios, and engineering teams to manage client relationships, sync scopes, handle client approvals, record attendance, and organize deliverables — free to use for now.
 
 ## Project Structure
 
 - `server/`: Node.js + Fastify + Prisma (Backend)
-
 - `web/`: Next.js (Web App)
 - `docker-compose.yml`: Database configuration
 
@@ -22,13 +23,15 @@ The project is designed to run with Docker. Can be started with:
 ```bash
 docker compose up -d
 ```
-*Note: If Docker is unavailable, you must provide a running Postgres instance and update `server/.env` with the correct `DATABASE_URL`.*
+*Note: If Docker is unavailable, provide a running Postgres instance and update `server/.env` with the correct `DATABASE_URL`.*
 
 ### 2. Backend Setup
 
 ```bash
 cd server
 npm install
+# Copy environment template and fill in values
+cp .env.example .env
 # Initialize Database Schema (Requires running Postgres)
 npx prisma migrate dev --name init
 # Generate Prisma Client
@@ -42,17 +45,36 @@ npm run dev
 ```bash
 cd web
 npm install
+# Copy environment template and fill in values
+cp .env.example .env.local
 npm run dev
 ```
 
+### 4. Google Login Setup (Buildstead Studio)
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), configure the OAuth Consent Screen for **ScopeSync by Buildstead Studio** (`https://buildsteadstudio.com`).
+2. Create an **OAuth 2.0 Client ID** of type **Web application**.
+3. Add your Authorized JavaScript origins:
+   - `http://localhost:3000`
+   - `https://<your-scopesync-domain>`
+4. Set the same Client ID in both environments:
+   - `server/.env` (and Vercel `server` service): `GOOGLE_CLIENT_ID`
+   - `web/.env.local` (and Vercel `web` service): `NEXT_PUBLIC_GOOGLE_CLIENT_ID`
+
+### 5. Resend Email API Setup
+
+1. Create an API key in [Resend](https://resend.com) and verify `buildsteadstudio.com` (or a subdomain such as `mail.buildsteadstudio.com`).
+2. Configure `server/.env` (and Vercel `server` service):
+   - `RESEND_API_KEY="re_..."`
+   - `RESEND_FROM="ScopeSync by Buildstead Studio <noreply@buildsteadstudio.com>"`
+   - `RESEND_REPLY_TO="<your-support-email>"`
+3. Test email delivery via `GET /api/test-email?to=<your-email>`.
+
+*(If `RESEND_API_KEY` is not set, the server falls back to SMTP when configured.)*
+
 ## Features Implemented
 
-- **Authentication**: JWT-based auth for Owners/Team.
+- **Authentication**: JWT email/password auth, Google Sign-In (`POST /auth/google`), and Resend-powered OTP emails (`POST /auth/send-otp`).
 - **Project Management**: Create and list projects.
-- **Deliverables**: Upload (stub) and client approval workflow.
+- **Deliverables**: Deliverable versioning and client approval workflow.
 - **Client Access**: Token-based access for clients (no login required).
-
-## Known Issues (Environment)
-
-- The development environment encountered issues with Docker and Prisma CLI connectivity.
-- `npx prisma migrate` and `npx prisma generate` MUST be run successfully for the backend to function and for type checking to pass.

@@ -85,7 +85,7 @@ export default function LandingPage() {
                     <div className="space-y-8 text-center lg:text-left">
                         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass text-emerald-400 text-xs font-bold uppercase tracking-widest border border-emerald-500/20">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                            Free To Use For Now • Agency Software
+                            A Product of Buildstead Studio • Free To Use
                         </div>
 
                         <h1 className="text-5xl md:text-7xl font-black leading-[1.08] tracking-tight text-white">
@@ -346,7 +346,18 @@ export default function LandingPage() {
                     </div>
                 </div>
                 <div className="flex flex-col md:flex-row justify-between items-center gap-6 pt-8 border-t border-white/5 text-slate-500 text-sm">
-                    <p>© 2026 ScopeSync. Free Agency & Scope Management Software.</p>
+                    <p>
+                        © 2026 ScopeSync — A product of{' '}
+                        <a
+                            href="https://buildsteadstudio.com"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-indigo-400 hover:text-indigo-300 hover:underline font-medium"
+                        >
+                            Buildstead Studio
+                        </a>
+                        . Free Agency &amp; Scope Management Software.
+                    </p>
                     <p className="text-xs text-slate-600">Built for speed, clarity, and trust.</p>
                 </div>
             </footer>

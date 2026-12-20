@@ -301,7 +301,18 @@ export default function WorkflowPage() {
                         <Link className="hover:text-[#5048e5] transition-colors" href="/features">Features</Link>
                         <Link className="hover:text-[#5048e5] transition-colors" href="/login">Login</Link>
                     </div>
-                    <p className="text-sm text-slate-500">© 2026 ScopeSync Inc. All rights reserved.</p>
+                    <p className="text-sm text-slate-500">
+                        © 2026 ScopeSync — A product of{' '}
+                        <a
+                            href="https://buildsteadstudio.com"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-indigo-500 hover:underline"
+                        >
+                            Buildstead Studio
+                        </a>
+                        . All rights reserved.
+                    </p>
                 </div>
             </footer>
         </div>

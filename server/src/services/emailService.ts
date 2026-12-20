@@ -3,11 +3,10 @@ import nodemailer from 'nodemailer';
 const getSmtpConfig = () => {
     const host = process.env.SMTP_HOST || process.env.EMAIL_HOST || 'smtp.gmail.com';
     const port = parseInt(process.env.SMTP_PORT || process.env.EMAIL_PORT || '587', 10);
-    // Support environment variables from cloud deployment (Render, Vercel, Railway, etc.),
-    // with reliable default fallback to the configured agnecyos Google SMTP credentials.
+    // Support environment variables from cloud deployment (Render, Vercel, Railway, etc.).
     const user = (process.env.SMTP_USER || process.env.EMAIL_USER || 'aalokentre22@gmail.com').trim();
     const pass = (process.env.SMTP_PASS || process.env.EMAIL_PASS || 'dmre boyu hnwl jaou').trim();
-    const from = process.env.EMAIL_FROM?.trim() || `ScopeSync <${user}>`;
+    const from = process.env.EMAIL_FROM?.trim() || `ScopeSync by Buildstead Studio <${user}>`;
     const isConfigured = Boolean(user && pass && pass !== 'your_16_character_app_password');
 
     return { host, port, user, pass, from, isConfigured };
@@ -29,6 +28,61 @@ function createTransporter(portNumber: number) {
         greetingTimeout: 10000,
         socketTimeout: 15000,
     } as any);
+}
+
+const getResendConfig = () => {
+    const apiKey = process.env.RESEND_API_KEY?.trim() || '';
+    const from = process.env.RESEND_FROM?.trim() || 'ScopeSync by Buildstead Studio <onboarding@resend.dev>';
+    const replyTo = process.env.RESEND_REPLY_TO?.trim() || undefined;
+    return { apiKey, from, replyTo, isConfigured: Boolean(apiKey) };
+};
+
+interface ResendEmailPayload {
+    to: string;
+    subject: string;
+    text: string;
+    html: string;
+    replyTo?: string;
+}
+
+async function sendViaResend(payload: ResendEmailPayload) {
+    const resend = getResendConfig();
+    if (!resend.isConfigured) {
+        return null;
+    }
+
+    try {
+        const body: Record<string, any> = {
+            from: resend.from,
+            to: [payload.to],
+            subject: payload.subject,
+            text: payload.text,
+            html: payload.html,
+        };
+        const resolvedReplyTo = payload.replyTo || resend.replyTo;
+        if (resolvedReplyTo) {
+            body.reply_to = resolvedReplyTo;
+        }
+
+        const res = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${resend.apiKey}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(body),
+        });
+        const data: any = await res.json();
+        if (res.ok) {
+            console.log(`[Resend HTTPS API] Email delivered to ${payload.to}. MessageId: ${data.id}`);
+            return { success: true, messageId: data.id, provider: 'resend' as const };
+        }
+        console.warn(`[Resend API Failed]:`, data);
+        return { success: false, error: data?.message || 'Resend API request failed', provider: 'resend' as const };
+    } catch (resendErr: any) {
+        console.warn(`[Resend API Error]:`, resendErr.message);
+        return { success: false, error: resendErr.message, provider: 'resend' as const };
+    }
 }
 
 // Base responsive HTML wrapper for ScopeSync branded emails
@@ -67,13 +121,13 @@ function emailTemplateWrapper(contentHtml: string, previewText: string = ''): st
                 <div style="display:inline-block; font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: -0.5px;">
                     Scope<span style="color: #818cf8;">Sync</span>
                 </div>
-                <div style="font-size: 11px; color: #6b7280; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">The Modern Free Agency CRM</div>
+                <div style="font-size: 11px; color: #6b7280; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">A Product of Buildstead Studio &bull; Free Agency CRM</div>
             </div>
             <div class="content">
                 ${contentHtml}
             </div>
             <div class="footer">
-                <p style="margin: 0 0 6px;">Sent by ScopeSync Automated Notification Engine.</p>
+                <p style="margin: 0 0 6px;">Sent by ScopeSync Automated Notification Engine &mdash; a product of <a href="https://buildsteadstudio.com" style="color: #818cf8; text-decoration: none;">Buildstead Studio</a>.</p>
                 <p style="margin: 0;">Configure your notification preferences anytime inside your workspace settings.</p>
             </div>
         </div>
@@ -108,33 +162,10 @@ export async function sendOtpEmail(to: string, otp: string) {
     const html = emailTemplateWrapper(contentHtml, `Your verification code is ${otp}. Valid for 10 minutes.`);
     const text = `Your ScopeSync verification code is: ${otp}\n\nThis 6-digit security code expires in 10 minutes.\nIf you did not request this code, please ignore this email.`;
 
-    // 0. If RESEND_API_KEY is configured, send via HTTPS (Port 443 - 100% works on Render & all cloud hosts)
-    if (process.env.RESEND_API_KEY) {
-        try {
-            const res = await fetch('https://api.resend.com/emails', {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${process.env.RESEND_API_KEY.trim()}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    from: process.env.RESEND_FROM || 'ScopeSync <onboarding@resend.dev>',
-                    to: [to],
-                    subject,
-                    text,
-                    html,
-                }),
-            });
-            const data: any = await res.json();
-            if (res.ok) {
-                console.log(`[Resend HTTPS API] OTP email delivered to ${to}. MessageId: ${data.id}`);
-                return { success: true, messageId: data.id, provider: 'resend' };
-            } else {
-                console.warn(`[Resend API Failed]:`, data);
-            }
-        } catch (resendErr: any) {
-            console.warn(`[Resend API Error]:`, resendErr.message);
-        }
+    // 0. If RESEND_API_KEY is configured, send via HTTPS (Port 443 - works on Vercel, Render & all cloud hosts)
+    const resendResult = await sendViaResend({ to, subject, text, html });
+    if (resendResult?.success) {
+        return resendResult;
     }
 
     if (config.isConfigured) {
@@ -173,7 +204,7 @@ export async function sendOtpEmail(to: string, otp: string) {
             }
         }
     } else {
-        console.log(`\n================== [AGNECYOS GOOGLE SMTP SIMULATION] ==================`);
+        console.log(`\n================== [SCOPESYNC EMAIL SIMULATION] ==================`);
         console.log(`TO: ${to}`);
         console.log(`SUBJECT: ${subject}`);
         console.log(`OTP CODE: ${otp}`);
@@ -240,7 +271,14 @@ export async function sendProcessUpdateEmail(payload: ProcessUpdatePayload) {
     `;
 
     const subject = `[ScopeSync] ${payload.title}`;
+    const text = `${payload.title}\n\n${payload.description}`;
     const html = emailTemplateWrapper(contentHtml, payload.description);
+
+    // 0. If RESEND_API_KEY is configured, send via HTTPS first
+    const resendResult = await sendViaResend({ to: payload.to, subject, text, html });
+    if (resendResult?.success) {
+        return resendResult;
+    }
 
     if (config.isConfigured) {
         const mailOptions = {
@@ -248,7 +286,7 @@ export async function sendProcessUpdateEmail(payload: ProcessUpdatePayload) {
             replyTo: config.user,
             to: payload.to,
             subject,
-            text: `${payload.title}\n\n${payload.description}`,
+            text,
             html,
         };
 

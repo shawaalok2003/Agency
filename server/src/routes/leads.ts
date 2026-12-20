@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../index';
 import { authenticate } from '../utils/auth';
 import { sendProcessUpdateEmail } from '../services/emailService';
+import { getWebUrl } from '../utils/config';
 
 const createLeadSchema = z.object({
     name: z.string().min(1),
@@ -87,7 +88,7 @@ export async function leadRoutes(server: FastifyInstance) {
                     { label: 'Pipeline Stage', value: lead.status }
                 ],
                 actionText: 'View in Sales Pipeline',
-                actionUrl: 'https://www.agnecyos.in/?view=pipeline'
+                actionUrl: `${getWebUrl()}/?view=pipeline`
             }).catch(err => console.error('[Email Notification Error]', err));
         }
 
@@ -128,7 +129,7 @@ export async function leadRoutes(server: FastifyInstance) {
                     { label: 'Deal Value', value: `₹${Number(lead.value).toLocaleString('en-IN')}` }
                 ],
                 actionText: 'View Pipeline',
-                actionUrl: 'https://www.agnecyos.in/?view=pipeline'
+                actionUrl: `${getWebUrl()}/?view=pipeline`
             }).catch(err => console.error('[Email Notification Error]', err));
         }
 
@@ -185,7 +186,7 @@ export async function leadRoutes(server: FastifyInstance) {
                     { label: 'Project Status', value: project.status }
                 ],
                 actionText: 'Open New Project',
-                actionUrl: `https://www.agnecyos.in/projects/${project.id}`
+                actionUrl: `${getWebUrl()}/projects/${project.id}`
             }).catch(err => console.error('[Email Notification Error]', err));
         }
 
@@ -309,7 +310,7 @@ Notes: ${data.notes || 'No specific notes provided'}`;
                 { label: 'Timeline', value: data.timeline || 'Flexible' }
             ],
             actionText: 'View in Leads Pipeline',
-            actionUrl: 'https://www.agnecyos.in/?view=leads'
+            actionUrl: `${getWebUrl()}/?view=leads`
         }).catch(err => console.error('[Quote Notification Error]', err));
 
         return {

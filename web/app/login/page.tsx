@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Script from 'next/script';
 import { api } from '@/src/api/client';
 import {
     ArrowRight, Lock, Mail, CheckCircle2,
@@ -16,8 +17,68 @@ export default function Login() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
+    const [googleLoading, setGoogleLoading] = useState(false);
+    const [googleScriptReady, setGoogleScriptReady] = useState(false);
     const [error, setError] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
+    const googleButtonRef = useRef<HTMLDivElement>(null);
+
+    const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() || '';
+
+    const handleGoogleCredential = useCallback(async (response: { credential?: string }) => {
+        if (!response?.credential) {
+            setError('Google Sign-In did not return a valid credential.');
+            return;
+        }
+        setError('');
+        setSuccessMessage('');
+        setGoogleLoading(true);
+        try {
+            const { data } = await api.post('/auth/google', { credential: response.credential });
+            if (data.token) {
+                localStorage.setItem('token', data.token);
+                if (data.user) {
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                }
+                setSuccessMessage('Google Sign-In successful! Redirecting to workspace...');
+                setTimeout(() => {
+                    router.push('/');
+                }, 300);
+            } else {
+                setError('Google authentication failed. No access token received.');
+            }
+        } catch (err: any) {
+            setError(err.response?.data?.error || 'Google Sign-In failed. Please try again.');
+        } finally {
+            setGoogleLoading(false);
+        }
+    }, [router]);
+
+    useEffect(() => {
+        if (!googleClientId || !googleScriptReady || !googleButtonRef.current) return;
+        const googleApi = (window as any).google;
+        if (!googleApi?.accounts?.id) return;
+
+        googleApi.accounts.id.initialize({
+            client_id: googleClientId,
+            callback: handleGoogleCredential,
+            ux_mode: 'popup',
+        });
+
+        googleButtonRef.current.innerHTML = '';
+        googleApi.accounts.id.renderButton(googleButtonRef.current, {
+            type: 'standard',
+            theme: 'filled_black',
+            size: 'large',
+            text: isLogin ? 'continue_with' : 'signup_with',
+            shape: 'rectangular',
+            width: Math.min(googleButtonRef.current.offsetWidth || 384, 400),
+        });
+    }, [googleClientId, googleScriptReady, handleGoogleCredential, isLogin]);
+
+    const handleUnconfiguredGoogleClick = () => {
+        setError('Google Sign-In is not configured yet. Add NEXT_PUBLIC_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID to enable it.');
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -70,6 +131,13 @@ export default function Login() {
 
     return (
         <div className="min-h-screen w-full bg-[#030712] text-white flex flex-col lg:flex-row relative overflow-hidden font-sans">
+            {googleClientId && (
+                <Script
+                    src="https://accounts.google.com/gsi/client"
+                    strategy="afterInteractive"
+                    onLoad={() => setGoogleScriptReady(true)}
+                />
+            )}
             {/* Ambient Background Glows */}
             <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none -z-10">
                 <div className="absolute top-[-15%] left-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-500/10 blur-[140px]" />
@@ -166,7 +234,18 @@ export default function Login() {
 
                 {/* Left Bottom Footer */}
                 <div className="flex items-center justify-between text-xs text-gray-500 pt-6 border-t border-white/[0.06] relative z-10">
-                    <span>© 2026 ScopeSync. All rights reserved.</span>
+                    <span>
+                        © 2026 ScopeSync — A product of{' '}
+                        <a
+                            href="https://buildsteadstudio.com"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-indigo-400 hover:text-indigo-300 hover:underline"
+                        >
+                            Buildstead Studio
+                        </a>
+                        .
+                    </span>
                     <span className="flex items-center gap-1.5 text-emerald-400">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> 100% Free Agency Software
                     </span>
@@ -238,6 +317,38 @@ export default function Login() {
                             <span>{successMessage}</span>
                         </div>
                     )}
+
+                    {/* Google Sign-In Section */}
+                    <div className="mb-5">
+                        {googleClientId ? (
+                            <div className="w-full flex flex-col items-center">
+                                <div ref={googleButtonRef} className="w-full flex justify-center min-h-[44px]" />
+                                {googleLoading && (
+                                    <span className="text-xs text-indigo-300 mt-2">Verifying Google account...</span>
+                                )}
+                            </div>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={handleUnconfiguredGoogleClick}
+                                className="w-full flex items-center justify-center gap-3 bg-white/[0.06] hover:bg-white/[0.1] border border-white/15 text-white p-3 rounded-xl font-medium text-sm transition-all cursor-pointer"
+                            >
+                                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" />
+                                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z" />
+                                    <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z" />
+                                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
+                                </svg>
+                                <span>{isLogin ? 'Continue with Google' : 'Sign up with Google'}</span>
+                            </button>
+                        )}
+
+                        <div className="relative flex items-center gap-3 my-5">
+                            <div className="flex-1 h-px bg-white/10" />
+                            <span className="text-[11px] uppercase tracking-wider text-gray-500 font-medium">or continue with email</span>
+                            <div className="flex-1 h-px bg-white/10" />
+                        </div>
+                    </div>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div>
@@ -313,7 +424,16 @@ export default function Login() {
 
                 {/* Right Bottom Footer Note */}
                 <div className="text-center text-[11px] text-gray-500 pt-6">
-                    By signing in, you agree to ScopeSync Terms of Service & Privacy Policy.
+                    By signing in, you agree to{' '}
+                    <a
+                        href="https://buildsteadstudio.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-gray-400 hover:text-indigo-300 underline"
+                    >
+                        Buildstead Studio
+                    </a>{' '}
+                    Terms of Service &amp; Privacy Policy.
                 </div>
             </div>
         </div>

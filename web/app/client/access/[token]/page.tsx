@@ -355,7 +355,17 @@ export default function ClientPortal() {
                             <span className="material-symbols-outlined text-indigo-400 text-[10px] font-bold">sync_alt</span>
                         </div>
                     </div>
-                    <span className="font-semibold text-gray-400">Powered by ScopeSync</span>
+                    <span className="font-semibold text-gray-400">
+                        Powered by ScopeSync &mdash; A product of{' '}
+                        <a
+                            href="https://buildsteadstudio.com"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-indigo-400 hover:underline"
+                        >
+                            Buildstead Studio
+                        </a>
+                    </span>
                 </div>
             </footer>
         </div>
