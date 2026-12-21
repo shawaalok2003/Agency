@@ -40,15 +40,15 @@ export default function LeadershipDashboardView({
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <div className="flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                        <span className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-700 border border-indigo-500/20">
                             <ShieldCheck size={18} />
                         </span>
-                        <h1 className="text-xl font-bold text-white tracking-tight">
+                        <h1 className="text-xl font-bold text-slate-900 tracking-tight">
                             Executive Operations Dashboard
                         </h1>
                     </div>
-                    <p className="text-xs text-gray-400 mt-1">
-                        Operations leadership for <span className="text-indigo-300 font-semibold">{user?.companyName || user?.email?.split('@')[0]?.toUpperCase()}</span> • Cross-department oversight
+                    <p className="text-xs text-slate-600 mt-1">
+                        Operations leadership for <span className="text-indigo-700 font-semibold">{user?.companyName || user?.email?.split('@')[0]?.toUpperCase()}</span> • Cross-department oversight
                     </p>
                 </div>
 
@@ -56,7 +56,7 @@ export default function LeadershipDashboardView({
                     <button
                         type="button"
                         onClick={() => onViewChange('team_chat')}
-                        className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors shadow-sm"
+                        className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors shadow-sm"
                     >
                         <MessageSquare size={14} />
                         <span>Inter-Team Chat</span>
@@ -64,9 +64,9 @@ export default function LeadershipDashboardView({
                     <button
                         type="button"
                         onClick={() => onViewChange('daily_tracker')}
-                        className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 transition-colors"
+                        className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 transition-colors"
                     >
-                        <ClipboardList size={14} className="text-indigo-400" />
+                        <ClipboardList size={14} className="text-indigo-700" />
                         <span>My Daily Tracker</span>
                     </button>
                 </div>
@@ -77,64 +77,64 @@ export default function LeadershipDashboardView({
 
             {/* Executive Operations KPIs (NO Financial Invoices - Private to Company Admin) */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="p-4 rounded-2xl bg-[#070b18] border border-white/10 shadow-lg">
-                    <div className="flex items-center justify-between text-gray-400 text-xs font-semibold">
+                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                    <div className="flex items-center justify-between text-slate-600 text-xs font-semibold">
                         <span>Active Projects</span>
-                        <Briefcase size={16} className="text-indigo-400" />
+                        <Briefcase size={16} className="text-indigo-700" />
                     </div>
-                    <div className="text-2xl font-black text-white mt-2 font-mono">
+                    <div className="text-2xl font-bold text-slate-900 mt-2 font-mono">
                         {activeProjects.length} / {totalProjects}
                     </div>
-                    <div className="text-[11px] text-gray-500 mt-1">Delivery operations</div>
+                    <div className="text-[11px] text-slate-600 mt-1">Delivery operations</div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#070b18] border border-white/10 shadow-lg">
-                    <div className="flex items-center justify-between text-gray-400 text-xs font-semibold">
+                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                    <div className="flex items-center justify-between text-slate-600 text-xs font-semibold">
                         <span>Shared Pipeline</span>
-                        <Target size={16} className="text-amber-400" />
+                        <Target size={16} className="text-amber-700" />
                     </div>
-                    <div className="text-2xl font-black text-amber-300 mt-2 font-mono">
+                    <div className="text-2xl font-bold text-amber-700 mt-2 font-mono">
                         {formatINR(pipelineValue)}
                     </div>
-                    <div className="text-[11px] text-gray-500 mt-1">{totalLeads} active leads</div>
+                    <div className="text-[11px] text-slate-600 mt-1">{totalLeads} active leads</div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#070b18] border border-white/10 shadow-lg">
-                    <div className="flex items-center justify-between text-gray-400 text-xs font-semibold">
+                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                    <div className="flex items-center justify-between text-slate-600 text-xs font-semibold">
                         <span>Deals Won</span>
-                        <CheckCircle2 size={16} className="text-emerald-400" />
+                        <CheckCircle2 size={16} className="text-emerald-700" />
                     </div>
-                    <div className="text-2xl font-black text-emerald-300 mt-2 font-mono">
+                    <div className="text-2xl font-bold text-emerald-700 mt-2 font-mono">
                         {wonLeads.length}
                     </div>
-                    <div className="text-[11px] text-gray-500 mt-1">Conversions closed</div>
+                    <div className="text-[11px] text-slate-600 mt-1">Conversions closed</div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#070b18] border border-white/10 shadow-lg">
-                    <div className="flex items-center justify-between text-gray-400 text-xs font-semibold">
+                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                    <div className="flex items-center justify-between text-slate-600 text-xs font-semibold">
                         <span>Operational Tasks</span>
-                        <Activity size={16} className="text-purple-400" />
+                        <Activity size={16} className="text-purple-700" />
                     </div>
-                    <div className="text-2xl font-black text-purple-300 mt-2 font-mono">
+                    <div className="text-2xl font-bold text-purple-700 mt-2 font-mono">
                         {completedTasks} / {tasks.length}
                     </div>
-                    <div className="text-[11px] text-gray-500 mt-1">Execution progress</div>
+                    <div className="text-[11px] text-slate-600 mt-1">Execution progress</div>
                 </div>
             </div>
 
             {/* Two Column Layout: Projects & Leads Pipeline */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Active Projects */}
-                <div className="p-5 rounded-2xl bg-[#050814] border border-white/10 shadow-xl space-y-4">
+                <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4">
                     <div className="flex items-center justify-between">
-                        <h2 className="text-sm font-bold uppercase tracking-wider text-gray-300 flex items-center gap-2">
-                            <Briefcase size={15} className="text-indigo-400" />
+                        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
+                            <Briefcase size={15} className="text-indigo-700" />
                             Client Projects Overview
                         </h2>
                         <button
                             type="button"
                             onClick={() => onViewChange('projects')}
-                            className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1"
+                            className="text-xs text-indigo-700 hover:text-indigo-700 font-semibold flex items-center gap-1"
                         >
                             <span>Manage All</span>
                             <ChevronRight size={13} />
@@ -146,17 +146,17 @@ export default function LeadershipDashboardView({
                             <Link
                                 key={project.id}
                                 href={`/projects/${project.id}`}
-                                className="block p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/[0.06] transition-colors group"
+                                className="block p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors group"
                             >
                                 <div className="flex items-center justify-between">
-                                    <div className="font-bold text-xs text-white group-hover:text-indigo-300 transition-colors truncate">
+                                    <div className="font-bold text-xs text-slate-900 group-hover:text-indigo-700 transition-colors truncate">
                                         {project.name}
                                     </div>
-                                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 border border-indigo-500/20">
                                         {project.status || 'ACTIVE'}
                                     </span>
                                 </div>
-                                <div className="text-[11px] text-gray-400 mt-1 flex items-center justify-between">
+                                <div className="text-[11px] text-slate-600 mt-1 flex items-center justify-between">
                                     <span>Client: {project.clientEmail || 'Internal'}</span>
                                     <span>{project._count?.tasks ?? project.tasks?.length ?? 0} Tasks</span>
                                 </div>
@@ -166,16 +166,16 @@ export default function LeadershipDashboardView({
                 </div>
 
                 {/* Shared Organization Leads Pipeline */}
-                <div className="p-5 rounded-2xl bg-[#050814] border border-white/10 shadow-xl space-y-4">
+                <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4">
                     <div className="flex items-center justify-between">
-                        <h2 className="text-sm font-bold uppercase tracking-wider text-gray-300 flex items-center gap-2">
-                            <Target size={15} className="text-amber-400" />
+                        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
+                            <Target size={15} className="text-amber-700" />
                             Shared Organization Leads
                         </h2>
                         <button
                             type="button"
                             onClick={() => onViewChange('leads')}
-                            className="text-xs text-amber-400 hover:text-amber-300 font-semibold flex items-center gap-1"
+                            className="text-xs text-amber-700 hover:text-amber-700 font-semibold flex items-center gap-1"
                         >
                             <span>Open Pipeline</span>
                             <ChevronRight size={13} />
@@ -186,21 +186,21 @@ export default function LeadershipDashboardView({
                         {leads.slice(0, 5).map((lead) => (
                             <div
                                 key={lead.id}
-                                className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between"
+                                className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between"
                             >
                                 <div>
-                                    <div className="font-bold text-xs text-white truncate">
+                                    <div className="font-bold text-xs text-slate-900 truncate">
                                         {lead.name} {lead.company ? `(${lead.company})` : ''}
                                     </div>
-                                    <div className="text-[11px] text-gray-400 mt-0.5">
-                                        Assigned to: <span className="text-indigo-300">{lead.assignedToName || 'Sales Pool'}</span>
+                                    <div className="text-[11px] text-slate-600 mt-0.5">
+                                        Assigned to: <span className="text-indigo-700">{lead.assignedToName || 'Sales Pool'}</span>
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <div className="text-xs font-bold text-emerald-400 font-mono">
+                                    <div className="text-xs font-bold text-emerald-700 font-mono">
                                         {formatINR(lead.value)}
                                     </div>
-                                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-white/5 text-gray-300">
+                                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-50 text-slate-600">
                                         {lead.status}
                                     </span>
                                 </div>

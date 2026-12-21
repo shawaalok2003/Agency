@@ -1,5 +1,6 @@
 'use client';
 
+import ScopeLoader from '@/app/components/ScopeLoader';
 import React, { useState, useEffect } from 'react';
 import {
     ClipboardList, Users, Phone, Calendar, Target, DollarSign,
@@ -67,19 +68,19 @@ export default function DailyReportsAdminFeed({ user, onViewChange }: DailyRepor
     return (
         <div className="space-y-8">
             {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-white/[0.06]">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
                 <div>
                     <div className="flex items-center gap-2 mb-1">
-                        <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 text-[11px] font-bold border border-cyan-500/20 uppercase tracking-wide flex items-center gap-1">
+                        <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-700 text-[11px] font-bold border border-cyan-500/20 uppercase tracking-wide flex items-center gap-1">
                             <ShieldCheck size={13} /> COMPANY ADMIN OVERSIGHT • {user?.companyName || user?.email?.split('@')[0]?.toUpperCase()}
                         </span>
-                        <span className="text-gray-500 text-xs">•</span>
-                        <span className="text-xs text-gray-400 font-mono">{user?.email}</span>
+                        <span className="text-slate-600 text-xs">•</span>
+                        <span className="text-xs text-slate-600 font-mono">{user?.email}</span>
                     </div>
-                    <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2">
-                        <ClipboardList className="text-indigo-400" /> Team Daily Task Trackers &amp; Work Updates
+                    <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+                        <ClipboardList className="text-indigo-700" /> Team Daily Task Trackers &amp; Work Updates
                     </h1>
-                    <p className="text-xs md:text-sm text-gray-400 mt-0.5">
+                    <p className="text-xs md:text-sm text-slate-600 mt-0.5">
                         Live stream of sales outreach, operations milestones, closed deals, and blockers across all departments.
                     </p>
                 </div>
@@ -87,7 +88,7 @@ export default function DailyReportsAdminFeed({ user, onViewChange }: DailyRepor
                 <div className="flex items-center gap-2">
                     <button
                         onClick={fetchReports}
-                        className="p-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-gray-300 hover:text-white transition-colors"
+                        className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors"
                         title="Refresh Stream"
                     >
                         <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
@@ -95,7 +96,7 @@ export default function DailyReportsAdminFeed({ user, onViewChange }: DailyRepor
                     {onViewChange && (
                         <button
                             onClick={() => onViewChange('team')}
-                            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/30 transition-all"
+                            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md transition-all"
                         >
                             Manage Team Members
                         </button>
@@ -105,42 +106,42 @@ export default function DailyReportsAdminFeed({ user, onViewChange }: DailyRepor
 
             {/* Aggregated Company Metrics Cards */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-                <div className="bg-[#0a0f1d] border border-white/[0.07] p-5 rounded-2xl">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Total Submissions</div>
-                    <div className="text-3xl font-extrabold text-white font-mono">{reports.length}</div>
-                    <div className="text-xs text-gray-500 mt-1">Daily tracker reports received</div>
+                <div className="bg-white border border-slate-200 p-5 rounded-2xl">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">Total Submissions</div>
+                    <div className="text-3xl font-extrabold text-slate-900 font-mono">{reports.length}</div>
+                    <div className="text-xs text-slate-600 mt-1">Daily tracker reports received</div>
                 </div>
 
-                <div className="bg-[#0a0f1d] border border-white/[0.07] p-5 rounded-2xl">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Outreach Calls Made</div>
-                    <div className="text-3xl font-extrabold text-emerald-400 font-mono">{totalCalls}</div>
-                    <div className="text-xs text-gray-500 mt-1">Logged by sales representatives</div>
+                <div className="bg-white border border-slate-200 p-5 rounded-2xl">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">Outreach Calls Made</div>
+                    <div className="text-3xl font-extrabold text-emerald-700 font-mono">{totalCalls}</div>
+                    <div className="text-xs text-slate-600 mt-1">Logged by sales representatives</div>
                 </div>
 
-                <div className="bg-[#0a0f1d] border border-white/[0.07] p-5 rounded-2xl">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Meetings &amp; Demos</div>
-                    <div className="text-3xl font-extrabold text-purple-400 font-mono">{totalMeetings}</div>
-                    <div className="text-xs text-gray-500 mt-1">Client pitches conducted</div>
+                <div className="bg-white border border-slate-200 p-5 rounded-2xl">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">Meetings &amp; Demos</div>
+                    <div className="text-3xl font-extrabold text-purple-700 font-mono">{totalMeetings}</div>
+                    <div className="text-xs text-slate-600 mt-1">Client pitches conducted</div>
                 </div>
 
-                <div className="bg-[#0a0f1d] border border-white/[0.07] p-5 rounded-2xl">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Closed Deals Value</div>
-                    <div className="text-3xl font-extrabold text-amber-400 font-mono">{formatINR(totalRevenue)}</div>
-                    <div className="text-xs text-gray-500 mt-1">Reported revenue contributions</div>
+                <div className="bg-white border border-slate-200 p-5 rounded-2xl">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">Closed Deals Value</div>
+                    <div className="text-3xl font-extrabold text-amber-700 font-mono">{formatINR(totalRevenue)}</div>
+                    <div className="text-xs text-slate-600 mt-1">Reported revenue contributions</div>
                 </div>
             </div>
 
             {/* Department Filter Tabs */}
             <div className="flex items-center justify-between flex-wrap gap-3">
-                <div className="flex items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-white/[0.06]">
+                <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-200">
                     {['ALL', 'SALES', 'OPERATIONS', 'DEVELOPMENT', 'DESIGN', 'MANAGEMENT'].map(dept => (
                         <button
                             key={dept}
                             onClick={() => setDepartmentFilter(dept)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                                 departmentFilter === dept
-                                    ? 'bg-indigo-600 text-white shadow-sm'
-                                    : 'text-gray-400 hover:text-white hover:bg-white/[0.05]'
+                                    ? 'bg-blue-600 text-white shadow-sm'
+                                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                             }`}
                         >
                             {dept}
@@ -148,17 +149,17 @@ export default function DailyReportsAdminFeed({ user, onViewChange }: DailyRepor
                     ))}
                 </div>
 
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-slate-600">
                     Showing <strong>{filteredReports.length}</strong> updates
                 </span>
             </div>
 
             {/* Reports List */}
-            {filteredReports.length === 0 ? (
-                <div className="p-16 rounded-2xl bg-[#0a0f1d] border border-dashed border-white/[0.1] text-center">
+            {loading && !reports.length ? <ScopeLoader variant="panel" label="Loading reports..." /> : filteredReports.length === 0 ? (
+                <div className="p-16 rounded-2xl bg-white border border-dashed border-slate-200 text-center">
                     <ClipboardList size={40} className="text-gray-600 mx-auto mb-3" />
-                    <h3 className="text-base font-bold text-white mb-1">No Daily Reports Submitted Yet</h3>
-                    <p className="text-xs text-gray-400 max-w-sm mx-auto mb-4">
+                    <h3 className="text-base font-bold text-slate-900 mb-1">No Daily Reports Submitted Yet</h3>
+                    <p className="text-xs text-slate-600 max-w-sm mx-auto mb-4">
                         When your team members (e.g. Sales reps or Operations) submit their daily tasks and lead updates, they will appear here in real-time.
                     </p>
                 </div>
@@ -167,42 +168,42 @@ export default function DailyReportsAdminFeed({ user, onViewChange }: DailyRepor
                     {filteredReports.map((report) => {
                         const dept = (report.department || 'SALES').toUpperCase();
                         const deptBadgeStyles: Record<string, string> = {
-                            SALES: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-                            OPERATIONS: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
-                            DEVELOPMENT: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30',
-                            DESIGN: 'bg-purple-500/10 text-purple-400 border-purple-500/30',
-                            MANAGEMENT: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
+                            SALES: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30',
+                            OPERATIONS: 'bg-amber-500/10 text-amber-700 border-amber-500/30',
+                            DEVELOPMENT: 'bg-indigo-500/10 text-indigo-700 border-indigo-500/30',
+                            DESIGN: 'bg-purple-500/10 text-purple-700 border-purple-500/30',
+                            MANAGEMENT: 'bg-cyan-500/10 text-cyan-700 border-cyan-500/30'
                         };
 
                         return (
                             <div
                                 key={report.id}
-                                className="p-6 rounded-2xl bg-[#0a0f1d] border border-white/[0.08] hover:border-white/[0.14] transition-all space-y-4"
+                                className="p-6 rounded-2xl bg-white border border-slate-200 hover:border-slate-200 transition-all space-y-4"
                             >
                                 {/* Top Header */}
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
                                     <div className="flex items-center gap-3">
                                         <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-bold flex items-center justify-center text-sm shadow">
                                             {(report.userName || report.userEmail || 'U').charAt(0).toUpperCase()}
                                         </div>
                                         <div>
                                             <div className="flex items-center gap-2">
-                                                <span className="font-bold text-white text-sm">{report.userName}</span>
-                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${deptBadgeStyles[dept] || 'bg-gray-500/10 text-gray-400 border-gray-500/20'}`}>
+                                                <span className="font-bold text-slate-900 text-sm">{report.userName}</span>
+                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${deptBadgeStyles[dept] || 'bg-gray-500/10 text-slate-600 border-gray-500/20'}`}>
                                                     {dept}
                                                 </span>
-                                                <span className="text-[10px] text-gray-400 uppercase font-mono">
+                                                <span className="text-[10px] text-slate-600 uppercase font-mono">
                                                     ({report.userRole})
                                                 </span>
                                             </div>
-                                            <div className="text-xs text-gray-400 font-mono">
+                                            <div className="text-xs text-slate-600 font-mono">
                                                 {report.userEmail}
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className="flex items-center gap-3">
-                                        <span className="text-xs font-mono text-gray-400">
+                                        <span className="text-xs font-mono text-slate-600">
                                             {new Date(report.date || report.createdAt).toLocaleDateString('en-IN', {
                                                 weekday: 'short',
                                                 month: 'short',
@@ -211,10 +212,10 @@ export default function DailyReportsAdminFeed({ user, onViewChange }: DailyRepor
                                         </span>
                                         <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase tracking-wider ${
                                             report.status === 'REVIEWED'
-                                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                                                ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30'
                                                 : report.status === 'ACKNOWLEDGED'
-                                                    ? 'bg-blue-500/10 text-blue-400 border-blue-500/30'
-                                                    : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                                                    ? 'bg-blue-500/10 text-blue-700 border-blue-500/30'
+                                                    : 'bg-amber-500/10 text-amber-700 border-amber-500/30'
                                         }`}>
                                             {report.status}
                                         </span>
@@ -223,40 +224,40 @@ export default function DailyReportsAdminFeed({ user, onViewChange }: DailyRepor
 
                                 {/* Quantitative Stats */}
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                                    <div className="p-3 rounded-xl bg-black/40 border border-white/[0.04]">
-                                        <div className="text-[10px] text-gray-400 uppercase font-semibold">Calls Made</div>
-                                        <div className="text-base font-extrabold text-emerald-400 font-mono">{report.callsMade || 0}</div>
+                                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                        <div className="text-[10px] text-slate-600 uppercase font-semibold">Calls Made</div>
+                                        <div className="text-base font-extrabold text-emerald-700 font-mono">{report.callsMade || 0}</div>
                                     </div>
-                                    <div className="p-3 rounded-xl bg-black/40 border border-white/[0.04]">
-                                        <div className="text-[10px] text-gray-400 uppercase font-semibold">Meetings Booked</div>
-                                        <div className="text-base font-extrabold text-purple-400 font-mono">{report.meetingsBooked || 0}</div>
+                                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                        <div className="text-[10px] text-slate-600 uppercase font-semibold">Meetings Booked</div>
+                                        <div className="text-base font-extrabold text-purple-700 font-mono">{report.meetingsBooked || 0}</div>
                                     </div>
-                                    <div className="p-3 rounded-xl bg-black/40 border border-white/[0.04]">
-                                        <div className="text-[10px] text-gray-400 uppercase font-semibold">Leads Contacted</div>
-                                        <div className="text-base font-extrabold text-indigo-400 font-mono">{report.leadsContacted || 0}</div>
+                                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                        <div className="text-[10px] text-slate-600 uppercase font-semibold">Leads Contacted</div>
+                                        <div className="text-base font-extrabold text-indigo-700 font-mono">{report.leadsContacted || 0}</div>
                                     </div>
-                                    <div className="p-3 rounded-xl bg-black/40 border border-white/[0.04]">
-                                        <div className="text-[10px] text-gray-400 uppercase font-semibold">Deals Closed</div>
-                                        <div className="text-base font-extrabold text-amber-400 font-mono">{formatINR(report.dealsClosedValue || 0)}</div>
+                                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                        <div className="text-[10px] text-slate-600 uppercase font-semibold">Deals Closed</div>
+                                        <div className="text-base font-extrabold text-amber-700 font-mono">{formatINR(report.dealsClosedValue || 0)}</div>
                                     </div>
                                 </div>
 
                                 {/* Tasks Text */}
                                 <div>
-                                    <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                    <div className="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                                         Tasks &amp; Milestones Logged:
                                     </div>
-                                    <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs text-gray-200 whitespace-pre-line leading-relaxed">
+                                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 whitespace-pre-line leading-relaxed">
                                         {report.tasksCompleted}
                                     </div>
                                 </div>
 
                                 {/* Blockers Alert */}
                                 {report.blockers && (
-                                    <div className="p-3 rounded-xl bg-amber-950/20 border border-amber-500/20 flex items-start gap-2 text-xs text-amber-300">
-                                        <AlertCircle size={15} className="text-amber-400 shrink-0 mt-0.5" />
+                                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-500/20 flex items-start gap-2 text-xs text-amber-700">
+                                        <AlertCircle size={15} className="text-amber-700 shrink-0 mt-0.5" />
                                         <div>
-                                            <strong className="text-amber-400">Blocker / Assistance Required:</strong> {report.blockers}
+                                            <strong className="text-amber-700">Blocker / Assistance Required:</strong> {report.blockers}
                                         </div>
                                     </div>
                                 )}
@@ -264,12 +265,12 @@ export default function DailyReportsAdminFeed({ user, onViewChange }: DailyRepor
                                 {/* Proof URL */}
                                 {report.proofUrl && (
                                     <div className="flex items-center gap-2">
-                                        <span className="text-xs text-gray-400">Work Evidence Proof:</span>
+                                        <span className="text-xs text-slate-600">Work Evidence Proof:</span>
                                         <a
                                             href={report.proofUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="px-3 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 font-semibold text-xs border border-indigo-500/20 inline-flex items-center gap-1.5 transition-colors"
+                                            className="px-3 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 font-semibold text-xs border border-indigo-500/20 inline-flex items-center gap-1.5 transition-colors"
                                         >
                                             <ExternalLink size={12} /> View Submission Proof
                                         </a>
@@ -277,27 +278,27 @@ export default function DailyReportsAdminFeed({ user, onViewChange }: DailyRepor
                                 )}
 
                                 {/* Admin Feedback & Quick Action Box */}
-                                <div className="pt-3 border-t border-white/[0.06] flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                                <div className="pt-3 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                                     <input
                                         type="text"
                                         placeholder={report.adminFeedback ? `Current Feedback: "${report.adminFeedback}"` : 'Write feedback or instructions for this member...'}
                                         value={feedbackInputs[report.id] || ''}
                                         onChange={(e) => setFeedbackInputs({ ...feedbackInputs, [report.id]: e.target.value })}
-                                        className="flex-1 bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500"
+                                        className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-gray-500 focus:outline-none focus:border-indigo-500"
                                     />
 
                                     <div className="flex items-center gap-2 shrink-0">
                                         <button
                                             disabled={actionLoadingId === report.id}
                                             onClick={() => handleAdminFeedback(report.id, 'ACKNOWLEDGED')}
-                                            className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-gray-300 hover:text-white transition-colors"
+                                            className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors"
                                         >
                                             Acknowledge
                                         </button>
                                         <button
                                             disabled={actionLoadingId === report.id}
                                             onClick={() => handleAdminFeedback(report.id, 'REVIEWED')}
-                                            className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-md shadow-indigo-600/30 flex items-center gap-1.5"
+                                            className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5"
                                         >
                                             <CheckCircle size={13} />
                                             <span>Mark Reviewed &amp; Save Feedback</span>

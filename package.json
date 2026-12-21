@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w web\"",
+    "dev:google": "concurrently \"npm run dev -w server\" \"npm run dev -w web -- --port 3100\"",
     "install-all": "npm install",
     "test": "echo \"Error: no test specified\" && exit 1"
   },

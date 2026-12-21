@@ -4,103 +4,87 @@ import PublicNavbar from '../components/PublicNavbar';
 import PublicFooter from '../components/PublicFooter';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy (Draft)',
-  description: 'Draft privacy policy for ScopeSync by Buildstead Studio — pending owner legal review.',
+  title: 'Privacy Policy',
+  description: 'Privacy policy for ScopeSync by Buildstead Studio.',
   alternates: { canonical: 'https://scopesync.buildsteadstudio.com/privacy' },
 };
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-[#030712] text-slate-100">
+    <div className="min-h-screen bg-white text-[#0F172A]">
       <PublicNavbar />
 
       <main className="mx-auto max-w-3xl px-4 pb-20 pt-16 sm:px-6 lg:px-8">
-        <div className="rounded-lg border border-white/10 bg-[#111827] px-4 py-3 text-xs leading-relaxed text-slate-300">
-          <strong className="text-white">Early-Access Notice:</strong> This policy reflects ScopeSync&rsquo;s current free early-access setup. Buildstead Studio recommends formal legal review before introducing paid commercial plans.
+        <div className="rounded-lg border border-[#E2E8F0] bg-[#F7F8FA] px-4 py-3 text-[13px] leading-relaxed text-[#475569]">
+          <strong className="text-[#0F172A]">Early-Access Notice:</strong> This policy reflects ScopeSync&rsquo;s current free early-access setup. Buildstead Studio recommends formal legal review before introducing paid commercial plans.
         </div>
 
-        <h1 className="mt-8 text-3xl font-semibold tracking-tight text-white">Privacy Policy</h1>
-        <p className="mt-2 text-sm text-slate-400">
+        <h1 className="mt-8 text-[34px] font-semibold tracking-[-0.03em] text-[#0F172A]">Privacy Policy</h1>
+        <p className="mt-2 text-[14px] text-[#64748B]">
           Product: ScopeSync by Buildstead Studio &middot; Last updated: December 21, 2026
         </p>
 
-        <div className="mt-8 space-y-8 text-sm leading-relaxed text-slate-300">
+        <div className="mt-8 space-y-8 text-[15px] leading-relaxed text-[#334155]">
           <section>
-            <h2 className="text-lg font-semibold text-white">1. Data Controller</h2>
-            <p className="mt-2 text-slate-400">
-              ScopeSync is operated by <strong className="text-slate-200">Buildstead Studio</strong>, an independent software studio based in Kolkata, West Bengal, India, serving users globally (
-              <a
-                href="https://buildsteadstudio.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#38BDF8] hover:underline"
-              >
+            <h2 className="text-[18px] font-semibold text-[#0F172A]">1. Data Controller</h2>
+            <p className="mt-2 text-[#475569]">
+              ScopeSync is operated by <strong className="text-[#0F172A]">Buildstead Studio</strong>, an independent software studio based in Kolkata, West Bengal, India, serving users globally (
+              <a href="https://buildsteadstudio.com" target="_blank" rel="noopener noreferrer" className="text-[#2563EB] hover:underline">
                 buildsteadstudio.com
               </a>
               ).
             </p>
-            <p className="mt-2 text-slate-400">
+            <p className="mt-2 text-[#475569]">
               Privacy &amp; data requests:{' '}
-              <a href="mailto:buildsteadstudio@gmail.com" className="text-[#38BDF8] hover:underline">
+              <a href="mailto:buildsteadstudio@gmail.com" className="text-[#2563EB] hover:underline">
                 buildsteadstudio@gmail.com
               </a>{' '}
               &middot; WhatsApp:{' '}
-              <a
-                href="https://wa.me/916290529857"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#38BDF8] hover:underline"
-              >
+              <a href="https://wa.me/916290529857" target="_blank" rel="noopener noreferrer" className="text-[#2563EB] hover:underline">
                 +91 62905 29857
               </a>
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-white">2. Information Stored by the Application</h2>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-slate-400">
+            <h2 className="text-[18px] font-semibold text-[#0F172A]">2. Information Stored by the Application</h2>
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[#475569]">
               <li>Account details: name, email address, bcrypt-hashed password (never plaintext), role, department, and workspace identifier.</li>
               <li>Workspace records: projects, scope versions, deliverable URLs, tasks, leads, contacts, invoices, payment logs, daily work reports, attendance timestamps, and team messages.</li>
               <li>Client approval logs: action (approve / request changes), optional comments, IP address, user-agent header, and timestamp.</li>
               <li>Session data: signed JWT stored in an HttpOnly cookie (and optional browser storage for API requests).</li>
             </ul>
-            <p className="mt-3 text-slate-400">
-              In line with Buildstead Studio&rsquo;s policy, contact information and workspace data are never sold, rented, or traded to third parties.
+            <p className="mt-3 text-[#475569]">
+              Contact information and workspace data are never sold, rented, or traded to third parties.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-white">3. Service Providers (Sub-Processors)</h2>
-            <p className="mt-2 text-slate-400">
-              ScopeSync relies on the following infrastructure providers to operate the service:
-            </p>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-slate-400">
-              <li><strong className="text-slate-200">Vercel</strong> &mdash; web application and serverless API hosting (global edge / default deployment regions).</li>
-              <li><strong className="text-slate-200">Neon (PostgreSQL)</strong> &mdash; managed relational database storage (configured in AWS US East / <code className="text-xs text-slate-300">us-east-1</code>).</li>
-              <li><strong className="text-slate-200">Resend</strong> (or configured SMTP provider) &mdash; transactional email delivery for OTP verification, password resets, and workflow notifications.</li>
-              <li><strong className="text-slate-200">Google Identity Services</strong> &mdash; optional Google OAuth sign-in authentication when chosen by the user.</li>
+            <h2 className="text-[18px] font-semibold text-[#0F172A]">3. Service Providers (Sub-Processors)</h2>
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[#475569]">
+              <li><strong className="text-[#0F172A]">Vercel</strong> &mdash; web application and serverless API hosting.</li>
+              <li><strong className="text-[#0F172A]">Neon (PostgreSQL)</strong> &mdash; managed relational database storage (AWS <code className="rounded bg-[#F1F5F9] px-1 py-0.5 text-[12px]">us-east-1</code>).</li>
+              <li><strong className="text-[#0F172A]">Resend</strong> (or configured SMTP provider) &mdash; transactional email delivery.</li>
+              <li><strong className="text-[#0F172A]">Google Identity Services</strong> &mdash; optional Google OAuth sign-in authentication.</li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-white">4. Retention &amp; Deletion</h2>
-            <p className="mt-2 text-slate-400">
-              Workspace records are retained for as long as your account remains active or as needed to provide the service. One-time verification and password reset codes expire automatically within 10&ndash;15 minutes.
-            </p>
-            <p className="mt-2 text-slate-400">
-              You may request updates, export, or permanent deletion of your account and workspace data at any time by emailing{' '}
-              <a href="mailto:buildsteadstudio@gmail.com" className="text-[#38BDF8] hover:underline">
+            <h2 className="text-[18px] font-semibold text-[#0F172A]">4. Retention &amp; Deletion</h2>
+            <p className="mt-2 text-[#475569]">
+              Workspace records are retained while your account remains active. One-time verification and password reset codes expire within 10&ndash;15 minutes. Verified deletion requests sent to{' '}
+              <a href="mailto:buildsteadstudio@gmail.com" className="text-[#2563EB] hover:underline">
                 buildsteadstudio@gmail.com
-              </a>
-              . Verified deletion requests are processed within 30 days. Residual copies in automated provider database backups roll off according to the hosting provider&rsquo;s backup retention cycle.
+              </a>{' '}
+              are processed within 30 days. Residual copies in automated provider backups roll off according to host retention schedules.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-white">5. Your Rights</h2>
-            <p className="mt-2 text-slate-400">
+            <h2 className="text-[18px] font-semibold text-[#0F172A]">5. Your Rights</h2>
+            <p className="mt-2 text-[#475569]">
               Depending on your jurisdiction, you may have rights to access, export, correct, or delete personal data. Submit inquiries to{' '}
-              <a href="mailto:buildsteadstudio@gmail.com" className="text-[#38BDF8] hover:underline">
+              <a href="mailto:buildsteadstudio@gmail.com" className="text-[#2563EB] hover:underline">
                 buildsteadstudio@gmail.com
               </a>
               .

@@ -1,5 +1,7 @@
 'use client';
 
+import ScopeLoader from '@/app/components/ScopeLoader';
+import ScopeMark from '@/app/components/ScopeMark';
 import React, { Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -7,7 +9,6 @@ import Script from 'next/script';
 import { api } from '@/src/api/client';
 import {
   ArrowLeft,
-  ArrowLeftRight,
   ArrowRight,
   Building2,
   CheckCircle2,
@@ -90,7 +91,7 @@ function AuthFormInner() {
     googleButtonRef.current.innerHTML = '';
     googleApi.accounts.id.renderButton(googleButtonRef.current, {
       type: 'standard',
-      theme: 'filled_black',
+      theme: 'outline',
       size: 'large',
       text: isLogin ? 'continue_with' : 'signup_with',
       shape: 'rectangular',
@@ -145,28 +146,24 @@ function AuthFormInner() {
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-[#030712] text-slate-100">
+    <div className="flex min-h-screen w-full flex-col bg-[#F7F8FA] text-[#0F172A]">
       {googleClientId && (
         <Script
           src="https://accounts.google.com/gsi/client"
           strategy="afterInteractive"
-          onLoad={() => setGoogleScriptReady(true)}
+          onReady={() => setGoogleScriptReady(true)}
         />
       )}
 
-      <header className="flex h-16 items-center justify-between border-b border-white/[0.08] px-4 sm:px-8">
-        <Link href="/" className="inline-flex items-center gap-2.5 text-white">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#6366F1] text-white">
-            <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <span className="text-base font-semibold tracking-tight">
-            Scope<span className="text-[#818CF8]">Sync</span>
-          </span>
+      <header className="flex h-16 items-center justify-between border-b border-[#E2E8F0] bg-white px-4 sm:px-8">
+        <Link href="/" className="inline-flex items-center gap-2.5 text-[#0F172A]">
+          <ScopeMark />
+          <span className="text-[15px] font-semibold tracking-tight">ScopeSync</span>
         </Link>
 
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/[0.05] hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-[13px] font-medium text-[#0F172A] hover:bg-[#F7F8FA]"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to site
@@ -174,12 +171,12 @@ function AuthFormInner() {
       </header>
 
       <main className="flex flex-1 items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#111827] p-6 sm:p-8">
+        <div className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-7 shadow-[0_6px_24px_rgba(15,23,42,0.05)] sm:p-8">
           <div className="text-center">
-            <h1 className="text-2xl font-semibold tracking-tight text-white">
-              {isLogin ? 'Sign in to ScopeSync' : 'Create your free workspace'}
+            <h1 className="text-[24px] font-semibold tracking-tight text-[#0F172A]">
+              {isLogin ? 'Sign in to ScopeSync' : 'Create your workspace'}
             </h1>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-[14px] text-[#64748B]">
               {isLogin
                 ? 'Access your agency projects, scopes, and client approvals.'
                 : 'Free during early access. No credit card required.'}
@@ -187,20 +184,14 @@ function AuthFormInner() {
           </div>
 
           {error && (
-            <div
-              role="alert"
-              className="mt-5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-200"
-            >
+            <div role="alert" className="mt-5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[13px] text-[#DC2626]">
               {error}
             </div>
           )}
 
           {successMessage && (
-            <div
-              role="status"
-              className="mt-5 flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-200"
-            >
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+            <div role="status" className="mt-5 flex items-center gap-2 rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-3.5 py-2.5 text-[13px] text-[#16A34A]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{successMessage}</span>
             </div>
           )}
@@ -210,7 +201,7 @@ function AuthFormInner() {
               <div className="flex flex-col items-center">
                 <div ref={googleButtonRef} className="flex min-h-[44px] w-full justify-center" />
                 {googleLoading && (
-                  <span className="mt-2 text-xs text-slate-400">Verifying Google account...</span>
+                  <span className="mt-2 text-[12px] text-[#64748B]"><ScopeLoader variant="inline" label="Verifying Google account..." /></span>
                 )}
               </div>
             ) : (
@@ -221,7 +212,7 @@ function AuthFormInner() {
                     'Google Sign-In is not configured on this environment yet. Use email and password, or set NEXT_PUBLIC_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID.'
                   )
                 }
-                className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-white/15 bg-[#0B1120] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/[0.06]"
+                className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2.5 text-[14px] font-medium text-[#0F172A] transition-colors hover:bg-[#F7F8FA]"
               >
                 <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" />
@@ -234,11 +225,9 @@ function AuthFormInner() {
             )}
 
             <div className="my-5 flex items-center gap-3">
-              <div className="h-px flex-1 bg-white/10" />
-              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                or with email
-              </span>
-              <div className="h-px flex-1 bg-white/10" />
+              <div className="h-px flex-1 bg-[#E2E8F0]" />
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">or with email</span>
+              <div className="h-px flex-1 bg-[#E2E8F0]" />
             </div>
           </div>
 
@@ -246,11 +235,11 @@ function AuthFormInner() {
             {!isLogin && (
               <>
                 <div>
-                  <label htmlFor="auth-name" className="mb-1.5 block text-xs font-medium text-slate-300">
+                  <label htmlFor="auth-name" className="mb-1.5 block text-[13px] font-medium text-[#0F172A]">
                     Full name
                   </label>
                   <div className="relative">
-                    <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" aria-hidden="true" />
+                    <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#94A3B8]" aria-hidden="true" />
                     <input
                       id="auth-name"
                       type="text"
@@ -258,17 +247,17 @@ function AuthFormInner() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Alex Rivera"
-                      className="w-full rounded-lg border border-white/10 bg-[#0B1120] py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-[#6366F1] focus:outline-none"
+                      className="h-10 w-full rounded-lg border border-[#E2E8F0] bg-white pl-9 pr-3 text-[14px] text-[#0F172A] placeholder-[#94A3B8] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="auth-company" className="mb-1.5 block text-xs font-medium text-slate-300">
+                  <label htmlFor="auth-company" className="mb-1.5 block text-[13px] font-medium text-[#0F172A]">
                     Agency or workspace name
                   </label>
                   <div className="relative">
-                    <Building2 className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" aria-hidden="true" />
+                    <Building2 className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#94A3B8]" aria-hidden="true" />
                     <input
                       id="auth-company"
                       type="text"
@@ -276,7 +265,7 @@ function AuthFormInner() {
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
                       placeholder="Northwind Studio"
-                      className="w-full rounded-lg border border-white/10 bg-[#0B1120] py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-[#6366F1] focus:outline-none"
+                      className="h-10 w-full rounded-lg border border-[#E2E8F0] bg-white pl-9 pr-3 text-[14px] text-[#0F172A] placeholder-[#94A3B8] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
                     />
                   </div>
                 </div>
@@ -284,11 +273,11 @@ function AuthFormInner() {
             )}
 
             <div>
-              <label htmlFor="auth-email" className="mb-1.5 block text-xs font-medium text-slate-300">
+              <label htmlFor="auth-email" className="mb-1.5 block text-[13px] font-medium text-[#0F172A]">
                 Work email
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" aria-hidden="true" />
+                <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#94A3B8]" aria-hidden="true" />
                 <input
                   id="auth-email"
                   type="email"
@@ -297,24 +286,24 @@ function AuthFormInner() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@agency.com"
-                  className="w-full rounded-lg border border-white/10 bg-[#0B1120] py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-[#6366F1] focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-[#E2E8F0] bg-white pl-9 pr-3 text-[14px] text-[#0F172A] placeholder-[#94A3B8] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
                 />
               </div>
             </div>
 
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label htmlFor="auth-password" className="block text-xs font-medium text-slate-300">
+                <label htmlFor="auth-password" className="block text-[13px] font-medium text-[#0F172A]">
                   Password
                 </label>
                 {isLogin && (
-                  <Link href="/forgot-password" className="text-xs font-medium text-[#818CF8] hover:underline">
+                  <Link href="/forgot-password" className="text-[12px] font-medium text-[#2563EB] hover:underline">
                     Forgot password?
                   </Link>
                 )}
               </div>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" aria-hidden="true" />
+                <Lock className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#94A3B8]" aria-hidden="true" />
                 <input
                   id="auth-password"
                   type={showPassword ? 'text' : 'password'}
@@ -324,13 +313,13 @@ function AuthFormInner() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={isLogin ? 'Enter your password' : 'At least 8 characters'}
-                  className="w-full rounded-lg border border-white/10 bg-[#0B1120] py-2.5 pl-9 pr-10 text-sm text-white placeholder-slate-500 focus:border-[#6366F1] focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-[#E2E8F0] bg-white pl-9 pr-10 text-[14px] text-[#0F172A] placeholder-[#94A3B8] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2.5 top-2 rounded p-1 text-slate-400 hover:text-white"
+                  className="absolute right-2 top-2 rounded p-1 text-[#64748B] hover:text-[#0F172A]"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -340,14 +329,14 @@ function AuthFormInner() {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#6366F1] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#5558E6] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-[14px] font-medium text-white shadow-[0_1px_2px_rgba(37,99,235,0.25)] transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? 'Please wait...' : isLogin ? 'Sign in' : 'Create Free Workspace'}
+              {loading ? <ScopeLoader variant="inline" label="Please wait..." /> : isLogin ? 'Sign in' : 'Get started'}
               {!loading && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
             </button>
           </form>
 
-          <div className="mt-6 border-t border-white/[0.08] pt-5 text-center text-sm text-slate-400">
+          <div className="mt-6 border-t border-[#E2E8F0] pt-5 text-center text-[13px] text-[#64748B]">
             {isLogin ? (
               <>
                 New to ScopeSync?{' '}
@@ -358,7 +347,7 @@ function AuthFormInner() {
                     setError('');
                     setSuccessMessage('');
                   }}
-                  className="font-medium text-[#818CF8] hover:underline"
+                  className="font-medium text-[#2563EB] hover:underline"
                 >
                   Create a free workspace
                 </button>
@@ -373,7 +362,7 @@ function AuthFormInner() {
                     setError('');
                     setSuccessMessage('');
                   }}
-                  className="font-medium text-[#818CF8] hover:underline"
+                  className="font-medium text-[#2563EB] hover:underline"
                 >
                   Sign in
                 </button>
@@ -383,24 +372,13 @@ function AuthFormInner() {
         </div>
       </main>
 
-      <footer className="border-t border-white/[0.06] py-5 text-center text-xs text-slate-500">
-        ScopeSync &mdash; A product of{' '}
-        <a
-          href="https://buildsteadstudio.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-slate-400 hover:text-white hover:underline"
-        >
+      <footer className="border-t border-[#E2E8F0] bg-white py-5 text-center text-[12px] text-[#64748B]">
+        A product by{' '}
+        <a href="https://buildsteadstudio.com" target="_blank" rel="noopener noreferrer" className="text-[#0F172A] hover:text-[#2563EB] hover:underline">
           Buildstead Studio
         </a>{' '}
-        &middot;{' '}
-        <Link href="/privacy" className="hover:text-white hover:underline">
-          Privacy
-        </Link>{' '}
-        &middot;{' '}
-        <Link href="/terms" className="hover:text-white hover:underline">
-          Terms
-        </Link>
+        &middot; <Link href="/privacy" className="hover:text-[#0F172A] hover:underline">Privacy</Link>{' '}
+        &middot; <Link href="/terms" className="hover:text-[#0F172A] hover:underline">Terms</Link>
       </footer>
     </div>
   );
@@ -408,13 +386,7 @@ function AuthFormInner() {
 
 export default function Login() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#030712] text-sm text-slate-400">
-          Loading sign-in...
-        </div>
-      }
-    >
+    <Suspense fallback={<ScopeLoader label="Loading sign-in..." />}>
       <AuthFormInner />
     </Suspense>
   );

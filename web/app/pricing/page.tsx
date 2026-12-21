@@ -46,74 +46,74 @@ const FAQS = [
 
 export default function PricingPage() {
   return (
-    <div className="min-h-screen bg-[#030712] text-slate-100">
+    <div className="min-h-screen bg-white text-[#0F172A]">
       <PublicNavbar />
 
       <main className="mx-auto max-w-4xl px-4 pb-20 pt-16 sm:px-6 lg:px-8">
         <div className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#10B981]">Pricing</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
+          <p className="text-[12px] font-semibold uppercase tracking-wider text-[#2563EB]">Pricing</p>
+          <h1 className="mt-3 text-[36px] font-semibold leading-[1.08] tracking-[-0.03em] text-[#0F172A] sm:text-[52px]">
             Free during early access.
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-400">
+          <p className="mx-auto mt-4 max-w-2xl text-[16px] leading-relaxed text-[#64748B]">
             One straightforward workspace with every implemented ScopeSync module unlocked — no credit card required.
           </p>
         </div>
 
-        <section className="mt-12 rounded-2xl border border-white/10 bg-[#111827] p-6 sm:p-10">
-          <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-8 sm:flex-row sm:items-end">
+        <section className="mt-12 rounded-2xl border border-[#E2E8F0] bg-[#F7F8FA] p-6 sm:p-10">
+          <div className="flex flex-col justify-between gap-4 border-b border-[#E2E8F0] pb-8 sm:flex-row sm:items-end">
             <div>
-              <span className="inline-block rounded-md border border-[#10B981]/30 bg-[#10B981]/10 px-2.5 py-0.5 text-xs font-medium text-[#10B981]">
+              <span className="inline-block rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-0.5 text-[11px] font-medium text-[#16A34A]">
                 Early Access
               </span>
-              <h2 className="mt-3 text-2xl font-semibold text-white">ScopeSync Workspace</h2>
-              <p className="mt-1 text-sm text-slate-400">
-                For software agencies, marketing teams, studios, and freelancers.
+              <h2 className="mt-3 text-[24px] font-semibold text-[#0F172A]">ScopeSync Workspace</h2>
+              <p className="mt-1 text-[14px] text-[#64748B]">
+                For software agencies, marketing teams, studios, freelancers, and consultants.
               </p>
             </div>
             <div className="text-left sm:text-right">
               <div className="flex items-baseline gap-1.5 sm:justify-end">
-                <span className="text-5xl font-semibold tracking-tight text-white">$0</span>
-                <span className="text-sm text-slate-400">/ month</span>
+                <span className="text-[48px] font-semibold tracking-tight text-[#0F172A]">$0</span>
+                <span className="text-[14px] text-[#64748B]">/ month</span>
               </div>
-              <p className="mt-1 text-xs text-slate-500">No credit card required</p>
+              <p className="mt-1 text-[12px] text-[#64748B]">No credit card required</p>
             </div>
           </div>
 
-          <ul className="mt-8 grid grid-cols-1 gap-3.5 text-sm text-slate-200 sm:grid-cols-2">
+          <ul className="mt-8 grid grid-cols-1 gap-3.5 text-[14px] text-[#334155] sm:grid-cols-2">
             {INCLUDED.map((item) => (
               <li key={item} className="flex items-start gap-2.5">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#16A34A]" aria-hidden="true" />
                 <span>{item}</span>
               </li>
             ))}
           </ul>
 
-          <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/[0.08] pt-6 sm:flex-row sm:items-center">
-            <p className="text-xs text-slate-400">
-              Need help setting up your workspace? Check the{' '}
-              <Link href="/docs" className="text-[#38BDF8] hover:underline">
+          <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-[#E2E8F0] pt-6 sm:flex-row sm:items-center">
+            <p className="text-[13px] text-[#64748B]">
+              Need setup details? Read the{' '}
+              <Link href="/docs" className="font-medium text-[#2563EB] hover:underline">
                 documentation
               </Link>
               .
             </p>
             <Link
               href="/login?mode=signup"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#6366F1] px-6 py-3 text-sm font-medium text-white hover:bg-[#5558E6] sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-6 py-3 text-[14px] font-medium text-white hover:bg-[#1D4ED8] sm:w-auto"
             >
-              Create Free Workspace
+              Get started
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </section>
 
         <section className="mt-16">
-          <h2 className="text-center text-2xl font-semibold text-white">Frequently asked questions</h2>
-          <div className="mt-8 space-y-4">
+          <h2 className="text-center text-[24px] font-semibold text-[#0F172A]">Frequently asked questions</h2>
+          <div className="mt-8 space-y-3">
             {FAQS.map((faq) => (
-              <div key={faq.q} className="rounded-xl border border-white/[0.08] bg-[#111827] p-6">
-                <h3 className="text-base font-medium text-white">{faq.q}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">{faq.a}</p>
+              <div key={faq.q} className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+                <h3 className="text-[15px] font-semibold text-[#0F172A]">{faq.q}</h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-[#64748B]">{faq.a}</p>
               </div>
             ))}
           </div>

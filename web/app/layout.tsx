@@ -5,6 +5,7 @@ import './globals.css';
 const inter = Inter({
   variable: '--font-inter',
   subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
 });
 
@@ -13,11 +14,11 @@ const SITE_URL = 'https://scopesync.buildsteadstudio.com';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'ScopeSync — Agency CRM & Scope Management by Buildstead Studio',
+    default: 'ScopeSync — Run your agency without the operational chaos',
     template: '%s | ScopeSync',
   },
   description:
-    'Manage projects, track deliverables, prevent scope creep and keep your clients informed — all in one workspace. A product of Buildstead Studio.',
+    'Manage clients, project scopes, deliverables, approvals, and agency operations in one connected workspace. A product by Buildstead Studio.',
   alternates: {
     canonical: SITE_URL,
   },
@@ -25,9 +26,9 @@ export const metadata: Metadata = {
     type: 'website',
     siteName: 'ScopeSync',
     url: SITE_URL,
-    title: 'ScopeSync — From project scope to client sign-off',
+    title: 'ScopeSync — Run your agency without the operational chaos',
     description:
-      'Agency CRM, scope versioning, deliverable approvals, and client portals in one workspace. Built by Buildstead Studio.',
+      'Agency operations, client management, versioned scopes, deliverable approvals, and portals in one connected workspace.',
     images: [
       {
         url: '/auth-hero.jpg',
@@ -39,9 +40,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ScopeSync — From project scope to client sign-off',
+    title: 'ScopeSync — Run your agency without the operational chaos',
     description:
-      'Manage projects, track deliverables, prevent scope creep and keep clients informed — all in one workspace.',
+      'Manage clients, project scopes, deliverables and business operations in one connected workspace.',
     images: ['/auth-hero.jpg'],
   },
   icons: {
@@ -56,7 +57,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="font-sans antialiased bg-[#030712] text-slate-100">
+      <body className="font-sans antialiased bg-white text-[#0F172A] selection:bg-[#EFF6FF] selection:text-[#2563EB]">
         {children}
       </body>
     </html>

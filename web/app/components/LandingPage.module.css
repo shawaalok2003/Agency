@@ -1,0 +1,67 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(2.5rem, 4vw, 4rem) 0 4rem;
+  background: radial-gradient(ellipse at 50% 68%, #c8dcff, transparent 62%),
+    linear-gradient(white 15%, #eff6ff 75%, white);
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(#2563eb0d 1px, transparent 1px),
+    linear-gradient(90deg, #2563eb0d 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(transparent 10%, black 55%, transparent);
+}
+
+.preview {
+  min-height: 260px;
+}
+
+@media (width < 48rem) {
+  .preview table, .preview tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .preview thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    overflow: hidden;
+  }
+
+  .preview tbody {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+    background: #f8fafc;
+  }
+
+  .preview tr {
+    display: block;
+    border: 1px solid #e2e8f0;
+    background: white;
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+
+  .preview td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 0;
+    text-align: right;
+  }
+
+  .preview td::before {
+    content: attr(data-label);
+    color: #475569;
+    font-size: 12px;
+    font-weight: 500;
+  }
+}

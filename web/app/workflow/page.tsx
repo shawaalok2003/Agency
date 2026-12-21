@@ -2,15 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Check,
-  FileCheck2,
-  Lock,
-  Receipt,
-  Target,
-  Users,
-} from 'lucide-react';
+import { ArrowRight, Check, FileCheck2, Lock, Receipt, Target, Users } from 'lucide-react';
 import PublicNavbar from '../components/PublicNavbar';
 import PublicFooter from '../components/PublicFooter';
 
@@ -21,8 +13,7 @@ const SECTIONS = [
     step: '01',
     icon: Target,
     title: 'Capture and qualify leads',
-    summary:
-      'Keep incoming inquiries, deal values, priorities, and assigned owners organized inside your workspace pipeline.',
+    summary: 'Keep incoming inquiries, deal values, priorities, and assigned owners organized inside your workspace pipeline.',
     bullets: [
       'Track leads across New, Discussion, Proposal, Won, and Lost stages',
       'Assign opportunities to team members within your workspace',
@@ -35,8 +26,7 @@ const SECTIONS = [
     step: '02',
     icon: Lock,
     title: 'Establish a locked scope baseline',
-    summary:
-      'Document deliverables and pricing as versioned records. Once locked, a scope version becomes read-only so historical terms cannot be silently edited.',
+    summary: 'Document deliverables and pricing as versioned records. Once locked, a scope version becomes read-only so historical terms cannot be silently edited.',
     bullets: [
       'Auto-incremented scope versions per project',
       'Server-enforced immutability on locked scope versions',
@@ -49,12 +39,11 @@ const SECTIONS = [
     step: '03',
     icon: FileCheck2,
     title: 'Coordinate tasks and publish deliverables',
-    summary:
-      'Break work into tasks and subtasks, then share versioned deliverable links (Figma, staging builds, or cloud docs) ready for client review.',
+    summary: 'Break work into tasks and subtasks, then share versioned deliverable links (Figma, staging builds, or cloud docs) ready for client review.',
     bullets: [
       'Task tracking with status, assignee, due date, and subtasks',
       'Versioned deliverable records with notes',
-      'Automatic email notifications when keys are configured',
+      'Email notifications via Resend when configured',
     ],
   },
   {
@@ -63,8 +52,7 @@ const SECTIONS = [
     step: '04',
     icon: Users,
     title: 'Collect approvals without friction',
-    summary:
-      'Clients open a unique scoped project link to review shared deliverables, inspect scope versions, and submit approvals or revision requests.',
+    summary: 'Clients open a unique scoped project link to review shared deliverables, inspect scope versions, and submit approvals or revision requests.',
     bullets: [
       'No client login or password required',
       'Timestamped approval and revision history logged per version',
@@ -77,8 +65,7 @@ const SECTIONS = [
     step: '05',
     icon: Receipt,
     title: 'Track invoices and payments transparently',
-    summary:
-      'Issue project invoices, hide drafts from clients until sent, share optional external payment links, and record partial or full payments.',
+    summary: 'Issue project invoices, hide drafts from clients until sent, share optional external payment links, and record partial or full payments.',
     bullets: [
       'Only sent, overdue, or paid invoices appear in the client portal',
       'Server-calculated balances across partial payments',
@@ -96,43 +83,35 @@ export default function WorkflowPage() {
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target?.id) {
-          setActiveId(visible[0].target.id);
-        }
+        if (visible[0]?.target?.id) setActiveId(visible[0].target.id);
       },
-      {
-        rootMargin: '-25% 0px -50% 0px',
-        threshold: [0.15, 0.4, 0.65],
-      }
+      { rootMargin: '-25% 0px -50% 0px', threshold: [0.15, 0.4, 0.65] }
     );
-
     SECTIONS.forEach((sec) => {
       const el = document.getElementById(sec.id);
       if (el) observer.observe(el);
     });
-
     return () => observer.disconnect();
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#030712] text-slate-100">
+    <div className="min-h-screen bg-white text-[#0F172A]">
       <PublicNavbar />
 
       <main className="mx-auto max-w-5xl px-4 pb-20 pt-16 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">Workflow</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
+          <p className="text-[12px] font-semibold uppercase tracking-wider text-[#2563EB]">Solutions &amp; Workflow</p>
+          <h1 className="mt-3 text-[36px] font-semibold leading-[1.08] tracking-[-0.03em] text-[#0F172A] sm:text-[52px]">
             One workflow from lead to sign-off.
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-slate-400">
+          <p className="mt-4 text-[16px] leading-relaxed text-[#64748B]">
             Follow how ScopeSync keeps sales, delivery teams, and clients aligned without switching between disconnected spreadsheets and email threads.
           </p>
         </div>
 
-        {/* Sticky Anchor Navigation with Scroll-Spy */}
         <nav
           aria-label="Workflow sections"
-          className="sticky top-20 z-30 mx-auto mt-10 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-white/10 bg-[#0B1120]/95 p-1.5 backdrop-blur-md"
+          className="sticky top-20 z-30 mx-auto mt-10 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-[#E2E8F0] bg-white/95 p-1.5 shadow-[0_2px_8px_rgba(15,23,42,0.05)] backdrop-blur-md"
         >
           {SECTIONS.map((sec) => {
             const isActive = activeId === sec.id;
@@ -142,10 +121,10 @@ export default function WorkflowPage() {
                 href={`#${sec.id}`}
                 onClick={() => setActiveId(sec.id)}
                 aria-current={isActive ? 'true' : undefined}
-                className={`whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+                className={`whitespace-nowrap rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors ${
                   isActive
-                    ? 'bg-[#6366F1] text-white'
-                    : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[#64748B] hover:bg-[#F7F8FA] hover:text-[#0F172A]'
                 }`}
               >
                 {sec.label}
@@ -154,18 +133,17 @@ export default function WorkflowPage() {
           })}
         </nav>
 
-        {/* Sections */}
-        <div className="mt-12 space-y-8">
+        <div className="mt-12 space-y-6">
           {SECTIONS.map((sec) => {
             const Icon = sec.icon;
             return (
               <section
                 key={sec.id}
                 id={sec.id}
-                className="scroll-mt-36 rounded-2xl border border-white/[0.08] bg-[#111827] p-6 sm:p-10"
+                className="scroll-mt-36 rounded-2xl border border-[#E2E8F0] bg-[#F7F8FA] p-6 sm:p-10"
               >
-                <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-[#818CF8]">
-                  <span className="rounded border border-[#6366F1]/30 bg-[#6366F1]/10 px-2 py-0.5 font-mono">
+                <div className="flex items-center gap-3 text-[12px] font-semibold uppercase tracking-wider text-[#2563EB]">
+                  <span className="rounded border border-[#DBEAFE] bg-[#EFF6FF] px-2 py-0.5 font-mono">
                     Step {sec.step}
                   </span>
                   <span>{sec.label}</span>
@@ -173,19 +151,19 @@ export default function WorkflowPage() {
 
                 <div className="mt-5 flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
                   <div className="max-w-2xl">
-                    <h2 className="text-2xl font-semibold tracking-tight text-white">{sec.title}</h2>
-                    <p className="mt-3 text-sm leading-relaxed text-slate-400 sm:text-base">{sec.summary}</p>
-                    <ul className="mt-5 space-y-2.5 text-sm text-slate-300">
+                    <h2 className="text-[24px] font-semibold tracking-tight text-[#0F172A]">{sec.title}</h2>
+                    <p className="mt-3 text-[15px] leading-relaxed text-[#64748B]">{sec.summary}</p>
+                    <ul className="mt-5 space-y-2.5 text-[14px] text-[#334155]">
                       {sec.bullets.map((bullet) => (
                         <li key={bullet} className="flex items-start gap-2.5">
-                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#16A34A]" aria-hidden="true" />
                           <span>{bullet}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#0B1120] text-[#38BDF8]">
-                    <Icon className="h-6 w-6" aria-hidden="true" />
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#2563EB]">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
                 </div>
               </section>
@@ -193,27 +171,26 @@ export default function WorkflowPage() {
           })}
         </div>
 
-        {/* Bottom CTA */}
-        <section className="mt-16 rounded-2xl border border-white/[0.08] bg-[#111827] p-8 text-center sm:p-12">
-          <h2 className="text-2xl font-semibold text-white sm:text-3xl">
+        <section className="mt-16 rounded-2xl border border-[#E2E8F0] bg-[#F7F8FA] p-8 text-center sm:p-12">
+          <h2 className="text-[28px] font-semibold text-[#0F172A] sm:text-[36px]">
             Put this workflow to work in your agency.
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-slate-400">
+          <p className="mx-auto mt-3 max-w-xl text-[15px] text-[#64748B]">
             Free during early access. No credit card required.
           </p>
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               href="/login?mode=signup"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#6366F1] px-6 py-3 text-sm font-medium text-white hover:bg-[#5558E6] sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-6 py-3 text-[14px] font-medium text-white hover:bg-[#1D4ED8] sm:w-auto"
             >
-              Create Free Workspace
+              Get started
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
               href="/docs"
-              className="inline-flex w-full items-center justify-center rounded-lg border border-white/15 px-6 py-3 text-sm font-medium text-slate-200 hover:bg-white/[0.05] sm:w-auto"
+              className="inline-flex w-full items-center justify-center rounded-lg border border-[#E2E8F0] bg-white px-6 py-3 text-[14px] font-medium text-[#0F172A] hover:bg-[#F7F8FA] sm:w-auto"
             >
-              View Documentation
+              View documentation
             </Link>
           </div>
         </section>

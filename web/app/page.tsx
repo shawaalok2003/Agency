@@ -1,14 +1,16 @@
 'use client';
 
+import ScopeLoader from '@/app/components/ScopeLoader';
 import React, { useEffect, useState, useMemo } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, signOutUser } from '@/src/api/client';
 import {
-    LayoutGrid, Plus, DollarSign, Users, Briefcase, Activity, Target,
+    LayoutGrid, Plus, IndianRupee, Users, Briefcase, Activity, Target,
     Search, Calendar, CreditCard, ChevronRight, CheckCircle, FileText,
     Star, Trash2, Clock, TrendingUp, CheckSquare, ShieldCheck,
-    ArrowUpRight, Bell, Sparkles, Download, ExternalLink, X, Command,
+    ArrowUpRight, Bell, Download, ExternalLink, X, Command,
     AlertCircle, FolderPlus, UserCheck, Edit3, ArrowRight, ArrowLeft,
     Phone, Mail, MessageSquare, Award, Flame, UserPlus, Filter, MoreVertical,
     Key, Eye, EyeOff, Copy, ClipboardList
@@ -674,39 +676,12 @@ export default function Dashboard() {
         ? Math.max(0, Math.ceil((new Date(user.trialEndsAt).getTime() - Date.now()) / (1000 * 3600 * 24)))
         : 0;
 
-    // --- Dynamic Account Banner ---
-    const AccountPlanBanner = () => {
-        return (
-            <div className="bg-[#0b101d] border border-indigo-500/20 rounded-2xl p-4 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center border border-indigo-500/20">
-                        <Sparkles size={20} />
-                    </div>
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <span className="font-bold text-white text-sm">ScopeSync Core Edition</span>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                                FREE TO USE FOR NOW
-                            </span>
-                        </div>
-                        <p className="text-xs text-gray-400">Unlimited Projects, Client Portals, Attendance Tracking & Scope Approvals Enabled</p>
-                    </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-emerald-400 font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                        Zero Costing • Free To Use For Now
-                    </span>
-                </div>
-            </div>
-        );
-    };
-
     // --- Top Navigation Header ---
     const TopNavBar = ({ title, subtitle }: { title: string; subtitle?: string }) => (
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-5 border-b border-white/[0.06]">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-5 border-b border-slate-200">
             <div>
-                <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">{title}</h1>
-                {subtitle && <p className="text-xs md:text-sm text-gray-400 mt-0.5">{subtitle}</p>}
+                <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">{title}</h1>
+                {subtitle && <p className="text-xs md:text-sm text-slate-600 mt-0.5">{subtitle}</p>}
             </div>
 
             <div className="flex items-center gap-3 flex-wrap">
@@ -716,11 +691,11 @@ export default function Dashboard() {
                 {/* Global Search Input (opens Command Palette) */}
                 <button
                     onClick={() => setIsCommandPaletteOpen(true)}
-                    className="flex items-center gap-3 bg-[#0a0f1d] hover:bg-[#111827] border border-white/[0.08] hover:border-white/[0.15] px-3.5 py-2 rounded-xl text-xs text-gray-400 transition-all shadow-sm group"
+                    className="flex items-center gap-3 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-200 px-3.5 py-2 rounded-xl text-xs text-slate-600 transition-all shadow-sm group"
                 >
-                    <Search size={15} className="text-gray-500 group-hover:text-gray-300" />
+                    <Search size={15} className="text-slate-600 group-hover:text-slate-600" />
                     <span>Search projects, leads, clients...</span>
-                    <span className="ml-2 font-mono text-[10px] bg-white/[0.08] px-1.5 py-0.5 rounded text-gray-300 border border-white/10">
+                    <span className="ml-2 font-mono text-[10px] bg-slate-50 px-1.5 py-0.5 rounded text-slate-600 border border-slate-200">
                         Ctrl+K
                     </span>
                 </button>
@@ -729,7 +704,7 @@ export default function Dashboard() {
                 <div className="relative">
                     <button
                         onClick={() => setShowNotifications(prev => !prev)}
-                        className="p-2.5 rounded-xl bg-[#0a0f1d] hover:bg-[#111827] border border-white/[0.08] text-gray-400 hover:text-white transition-colors relative"
+                        className="p-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors relative"
                         aria-label="Notifications"
                     >
                         <Bell size={18} />
@@ -739,12 +714,12 @@ export default function Dashboard() {
                     </button>
 
                     {showNotifications && (
-                        <div className="absolute right-0 top-12 w-80 bg-[#0a0f1d] border border-white/10 rounded-2xl shadow-2xl p-4 z-40">
-                            <div className="flex items-center justify-between pb-3 border-b border-white/[0.08] mb-3">
-                                <span className="font-bold text-xs text-white uppercase tracking-wider">Live System Alerts</span>
+                        <div className="absolute right-0 top-12 w-80 bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 z-40">
+                            <div className="flex items-center justify-between pb-3 border-b border-slate-200 mb-3">
+                                <span className="font-bold text-xs text-slate-900 uppercase tracking-wider">Live System Alerts</span>
                                 <button
                                     onClick={() => setShowNotifications(false)}
-                                    className="text-[11px] text-gray-400 hover:text-white"
+                                    className="text-[11px] text-slate-600 hover:text-slate-900"
                                 >
                                     Close
                                 </button>
@@ -752,13 +727,13 @@ export default function Dashboard() {
                             <div className="space-y-2.5 max-h-64 overflow-y-auto text-xs">
                                 {operationalPriorities.overdueTasks.length > 0 ? (
                                     operationalPriorities.overdueTasks.map(t => (
-                                        <div key={t.id} className="p-2.5 rounded-xl bg-red-950/20 border border-red-500/20 text-gray-300">
-                                            <div className="font-semibold text-red-400">Task Overdue: {t.title}</div>
-                                            <div className="text-[10px] text-gray-500 mt-0.5">{t.project?.name || 'Project task'}</div>
+                                        <div key={t.id} className="p-2.5 rounded-xl bg-red-50 border border-red-500/20 text-slate-600">
+                                            <div className="font-semibold text-red-700">Task Overdue: {t.title}</div>
+                                            <div className="text-[10px] text-slate-600 mt-0.5">{t.project?.name || 'Project task'}</div>
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="text-gray-500 text-xs py-4 text-center">
+                                    <div className="text-slate-600 text-xs py-4 text-center">
                                         All tasks and deliverables on schedule.
                                     </div>
                                 )}
@@ -772,7 +747,7 @@ export default function Dashboard() {
                     onClick={() => {
                         setModalType('project');
                     }}
-                    className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-lg shadow-indigo-600/20 transition-all active:scale-95"
+                    className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-sm transition-all active:scale-95"
                 >
                     <Plus size={16} /> New Project
                 </button>
@@ -795,25 +770,25 @@ export default function Dashboard() {
         ].filter(a => a.label.toLowerCase().includes(searchQuery.toLowerCase()));
 
         return (
-            <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-start justify-center pt-24 p-4">
-                <div className="bg-[#0a0f1d] border border-white/10 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-                    <div className="p-4 border-b border-white/[0.08] flex items-center gap-3">
-                        <Search size={18} className="text-gray-400 shrink-0" />
+            <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-start justify-center pt-24 p-4">
+                <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                    <div className="p-4 border-b border-slate-200 flex items-center gap-3">
+                        <Search size={18} className="text-slate-600 shrink-0" />
                         <input
                             type="text"
                             autoFocus
                             placeholder="Type a command, jump to a view, or search records..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full bg-transparent text-white text-sm focus:outline-none placeholder-gray-500"
+                            className="w-full bg-transparent text-slate-900 text-sm focus:outline-none placeholder-gray-500"
                         />
-                        <button onClick={() => setIsCommandPaletteOpen(false)} className="text-gray-500 hover:text-white p-1">
+                        <button onClick={() => setIsCommandPaletteOpen(false)} className="text-slate-600 hover:text-slate-900 p-1">
                             <X size={18} />
                         </button>
                     </div>
 
                     <div className="p-2 max-h-80 overflow-y-auto space-y-1">
-                        <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                        <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
                             Quick Actions
                         </div>
                         {actionList.map((action) => {
@@ -822,21 +797,21 @@ export default function Dashboard() {
                                 <button
                                     key={action.id}
                                     onClick={action.action}
-                                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm text-gray-200 hover:bg-white/[0.06] hover:text-white transition-colors group"
+                                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors group"
                                 >
-                                    <div className="p-1.5 rounded-lg bg-white/[0.05] group-hover:bg-indigo-500/20 text-gray-400 group-hover:text-indigo-400 transition-colors">
+                                    <div className="p-1.5 rounded-lg bg-slate-50 group-hover:bg-indigo-500/20 text-slate-600 group-hover:text-indigo-700 transition-colors">
                                         <ActionIcon size={16} />
                                     </div>
                                     <span className="font-medium flex-1">{action.label}</span>
-                                    <ChevronRight size={14} className="text-gray-600 group-hover:text-gray-400" />
+                                    <ChevronRight size={14} className="text-gray-600 group-hover:text-slate-600" />
                                 </button>
                             );
                         })}
                     </div>
 
-                    <div className="px-4 py-2.5 bg-black/30 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-gray-500">
+                    <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-600">
                         <span>Navigate with keyboard • ESC to close</span>
-                        <span className="font-mono bg-white/[0.05] px-1.5 py-0.5 rounded border border-white/10">ScopeSync</span>
+                        <span className="font-mono bg-slate-50 px-1.5 py-0.5 rounded border border-slate-200">ScopeSync</span>
                     </div>
                 </div>
             </div>
@@ -846,176 +821,156 @@ export default function Dashboard() {
     // --- Overview View (Strictly Live Data) ---
     const DashboardOverview = () => {
         return (
-            <div className="max-w-7xl mx-auto space-y-8">
+            <div className="max-w-7xl mx-auto space-y-6">
                 <TopNavBar
                     title="Overview"
-                    subtitle="Executive agency performance, operational priorities, and financial health."
+                    subtitle="Revenue, projects and today's priorities."
                 />
 
-                <AccountPlanBanner />
+                <aside className="relative isolate overflow-hidden rounded-2xl border border-blue-100 bg-linear-to-r from-blue-50 to-[#d3eaff]">
+                    <div className="px-5 pt-5 sm:py-5 sm:pr-[38%]">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h2 className="font-semibold text-slate-900">ScopeSync Core Edition</h2>
+                            <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+                                Free during early access
+                            </span>
+                        </div>
+                        <p className="mt-1 text-sm text-slate-700">
+                            Unlimited projects, client portals, attendance tracking and scope approvals.
+                        </p>
+                    </div>
+                    <Image src="/overview-flight.svg" alt="" width={480} height={120}
+                        className="pointer-events-none ml-auto w-full max-w-[480px] sm:absolute sm:bottom-0 sm:right-0 sm:w-[38%]" />
+                </aside>
 
                 {/* 4 Key Metric Cards (Real Values) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                    <div className="bg-[#0a0f1d] border border-white/[0.07] p-5 rounded-2xl flex flex-col justify-between">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                    <div className="bg-white border border-slate-200 p-5 rounded-2xl flex flex-col justify-between">
                         <div className="flex items-center justify-between mb-3">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">TOTAL REVENUE</span>
-                            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
-                                <DollarSign size={18} />
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">TOTAL REVENUE</span>
+                            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-700">
+                                <IndianRupee size={18} />
                             </div>
                         </div>
-                        <div className="text-2xl lg:text-3xl font-bold text-white font-mono tracking-tight mb-2">
+                        <div className="text-2xl lg:text-3xl font-bold text-slate-900 tabular-nums tracking-tight mb-2">
                             {formatINR(stats.totalRevenue)}
                         </div>
-                        <div className="text-xs text-gray-500 font-medium">
-                            {invoices.filter(i => i.status === 'PAID').length} paid invoices collected
+                        <div className="text-xs text-slate-600 font-medium">
+                            {invoices.filter(i => i.status === 'PAID').length} paid {invoices.filter(i => i.status === 'PAID').length === 1 ? 'invoice' : 'invoices'}
                         </div>
                     </div>
 
-                    <div className="bg-[#0a0f1d] border border-white/[0.07] p-5 rounded-2xl flex flex-col justify-between">
+                    <div className="bg-white border border-slate-200 p-5 rounded-2xl flex flex-col justify-between">
                         <div className="flex items-center justify-between mb-3">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">OUTSTANDING</span>
-                            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">OUTSTANDING</span>
+                            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-700">
                                 <Activity size={18} />
                             </div>
                         </div>
-                        <div className="text-2xl lg:text-3xl font-bold text-white font-mono tracking-tight mb-2">
+                        <div className="text-2xl lg:text-3xl font-bold text-slate-900 tabular-nums tracking-tight mb-2">
                             {formatINR(stats.pendingInvoices)}
                         </div>
-                        <div className="text-xs text-gray-500 font-medium">
+                        <div className="text-xs text-slate-600 font-medium">
                             {invoices.filter(i => i.status !== 'PAID').length} pending client payments
                         </div>
                     </div>
 
-                    <div className="bg-[#0a0f1d] border border-white/[0.07] p-5 rounded-2xl flex flex-col justify-between">
+                    <div className="bg-white border border-slate-200 p-5 rounded-2xl flex flex-col justify-between">
                         <div className="flex items-center justify-between mb-3">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">ACTIVE PROJECTS</span>
-                            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">ACTIVE PROJECTS</span>
+                            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-700">
                                 <Briefcase size={18} />
                             </div>
                         </div>
-                        <div className="text-2xl lg:text-3xl font-bold text-white font-mono tracking-tight mb-2">
+                        <div className="text-2xl lg:text-3xl font-bold text-slate-900 tabular-nums tracking-tight mb-2">
                             {stats.activeProjects}
                         </div>
-                        <div className="text-xs text-gray-500 font-medium">
+                        <div className="text-xs text-slate-600 font-medium">
                             {projects.filter(p => p.status === 'COMPLETED').length} completed to date
                         </div>
                     </div>
 
-                    <div className="bg-[#0a0f1d] border border-white/[0.07] p-5 rounded-2xl flex flex-col justify-between">
+                    <div className="bg-white border border-slate-200 p-5 rounded-2xl flex flex-col justify-between">
                         <div className="flex items-center justify-between mb-3">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">ACTIVE CLIENTS</span>
-                            <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">ACTIVE CLIENTS</span>
+                            <div className="p-2 rounded-xl bg-purple-500/10 text-purple-700">
                                 <Users size={18} />
                             </div>
                         </div>
-                        <div className="text-2xl lg:text-3xl font-bold text-white font-mono tracking-tight mb-2">
+                        <div className="text-2xl lg:text-3xl font-bold text-slate-900 tabular-nums tracking-tight mb-2">
                             {stats.totalClients}
                         </div>
-                        <div className="text-xs text-gray-500 font-medium">
+                        <div className="text-xs text-slate-600 font-medium">
                             {contacts.length} client accounts registered
                         </div>
                     </div>
                 </div>
 
                 {/* Today's Priorities (My Work - Computed directly from live data) */}
-                <div className="bg-[#0a0f1d] border border-white/[0.08] rounded-2xl p-6">
+                <div className="bg-white border border-slate-200 rounded-2xl p-6">
                     <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
+                            <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-700 flex items-center justify-center">
                                 <Clock size={16} />
                             </div>
                             <div>
-                                <h2 className="text-base font-bold text-white tracking-tight">Today&apos;s Priorities</h2>
-                                <p className="text-xs text-gray-400">Immediate operational items that require your action today.</p>
+                                <h2 className="text-base font-bold text-slate-900 tracking-tight">Today&apos;s Priorities</h2>
+                                <p className="text-xs text-slate-600">Immediate operational items that require your action today.</p>
                             </div>
                         </div>
-                        <span className="text-[11px] font-mono text-gray-400">{new Date().toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                        <span className="text-[11px] font-mono text-slate-600">{new Date().toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div
-                            onClick={() => setActiveView('tasks')}
-                            className="p-4 rounded-xl bg-red-950/20 border border-red-500/20 hover:border-red-500/40 cursor-pointer transition-all group"
-                        >
-                            <div className="flex items-center gap-2 text-red-400 text-xs font-bold mb-1">
-                                <span className="w-2 h-2 rounded-full bg-red-500"></span>
-                                {operationalPriorities.overdueTasks.length} Overdue Tasks
-                            </div>
-                            <p className="text-xs text-gray-300 font-medium truncate">
-                                {operationalPriorities.overdueTasks.length > 0 ? operationalPriorities.overdueTasks[0].title : 'No overdue tasks'}
-                            </p>
-                            <span className="text-[10px] text-gray-400 group-hover:text-red-300 mt-2 inline-flex items-center gap-1">
-                                View Tasks <ChevronRight size={12} />
-                            </span>
-                        </div>
-
-                        <div
-                            onClick={() => setActiveView('approvals')}
-                            className="p-4 rounded-xl bg-amber-950/20 border border-amber-500/20 hover:border-amber-500/40 cursor-pointer transition-all group"
-                        >
-                            <div className="flex items-center gap-2 text-amber-400 text-xs font-bold mb-1">
-                                <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-                                {operationalPriorities.pendingApprovalsCount} Approvals Waiting
-                            </div>
-                            <p className="text-xs text-gray-300 font-medium truncate">
-                                {operationalPriorities.pendingApprovalsCount > 0 ? 'Deliverables pending sign-off' : 'All deliverables reviewed'}
-                            </p>
-                            <span className="text-[10px] text-gray-400 group-hover:text-amber-300 mt-2 inline-flex items-center gap-1">
-                                Check Approvals <ChevronRight size={12} />
-                            </span>
-                        </div>
-
-                        <div
-                            onClick={() => setActiveView('finance')}
-                            className="p-4 rounded-xl bg-indigo-950/20 border border-indigo-500/20 hover:border-indigo-500/40 cursor-pointer transition-all group"
-                        >
-                            <div className="flex items-center gap-2 text-indigo-400 text-xs font-bold mb-1">
-                                <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
-                                {operationalPriorities.overdueInvoices.length} Overdue Invoices
-                            </div>
-                            <p className="text-xs text-gray-300 font-medium truncate">
-                                {formatINR(operationalPriorities.overdueInvoices.reduce((acc, i) => acc + (parseFloat(i.amount.toString()) || 0), 0))} pending collection
-                            </p>
-                            <span className="text-[10px] text-gray-400 group-hover:text-indigo-300 mt-2 inline-flex items-center gap-1">
-                                View Invoices <ChevronRight size={12} />
-                            </span>
-                        </div>
-
-                        <div
-                            onClick={() => setActiveView('projects')}
-                            className="p-4 rounded-xl bg-blue-950/20 border border-blue-500/20 hover:border-blue-500/40 cursor-pointer transition-all group"
-                        >
-                            <div className="flex items-center gap-2 text-blue-400 text-xs font-bold mb-1">
-                                <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                                {operationalPriorities.upcomingProjectDeadlines.length} Upcoming Deadlines
-                            </div>
-                            <p className="text-xs text-gray-300 font-medium truncate">
-                                {operationalPriorities.upcomingProjectDeadlines.length > 0 ? operationalPriorities.upcomingProjectDeadlines[0].name : 'No urgent deadlines today'}
-                            </p>
-                            <span className="text-[10px] text-gray-400 group-hover:text-blue-300 mt-2 inline-flex items-center gap-1">
-                                Check Projects <ChevronRight size={12} />
-                            </span>
-                        </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        {[
+                            { view: 'tasks', label: 'Overdue tasks', count: operationalPriorities.overdueTasks.length,
+                              detail: operationalPriorities.overdueTasks[0]?.title ?? 'No overdue tasks',
+                              action: 'View tasks', tone: 'bg-rose-50 border-rose-200 text-rose-800' },
+                            { view: 'approvals', label: 'Pending approvals', count: operationalPriorities.pendingApprovalsCount,
+                              detail: operationalPriorities.pendingApprovalsCount ? 'Awaiting client sign-off' : 'All deliverables reviewed',
+                              action: 'View approvals', tone: 'bg-amber-50 border-amber-200 text-amber-800' },
+                            { view: 'finance', label: 'Overdue invoices', count: operationalPriorities.overdueInvoices.length,
+                              detail: operationalPriorities.overdueInvoices.length
+                                ? formatINR(operationalPriorities.overdueInvoices.reduce((sum, invoice) => sum + (Number(invoice.amount) || 0), 0)) + ' pending collection'
+                                : 'No overdue payments',
+                              action: 'View invoices', tone: 'bg-indigo-50 border-indigo-200 text-indigo-800' },
+                            { view: 'projects', label: 'Upcoming deadlines', count: operationalPriorities.upcomingProjectDeadlines.length,
+                              detail: operationalPriorities.upcomingProjectDeadlines[0]?.name ?? 'No urgent deadlines today',
+                              action: 'View projects', tone: 'bg-blue-50 border-blue-200 text-blue-800' },
+                        ].map(({ view, label, count, detail, action, tone }) => (
+                            <button key={view} type="button" onClick={() => setActiveView(view)}
+                                className={'min-w-0 cursor-pointer rounded-xl border p-4 text-left transition hover:shadow-sm hover:border-blue-400 focus-visible:outline-blue-600 ' +
+                                    (count ? tone : 'border-slate-200 bg-slate-50 text-slate-800')}>
+                                <span className="flex items-center justify-between gap-2 text-sm font-semibold">
+                                    {label}
+                                    <span className="rounded-md bg-white px-2 py-0.5 tabular-nums">{count}</span>
+                                </span>
+                                <span className="mt-1 block truncate text-xs text-slate-600">{detail}</span>
+                                <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-blue-700">
+                                    {action} <ChevronRight size={14} />
+                                </span>
+                            </button>
+                        ))}
                     </div>
                 </div>
 
                 {/* Live Team Check-Ins & Attendance Monitor for Admin */}
                 {isCompanyAdmin && (
-                    <div className="bg-[#0a0f1d] border border-white/[0.08] rounded-2xl p-6 space-y-4">
-                        <div className="flex items-center justify-between">
+                    <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 flex items-center justify-center">
                                     <Clock size={16} />
                                 </div>
                                 <div>
-                                    <h2 className="text-base font-bold text-white tracking-tight">Live Team Attendance & Check-Ins</h2>
-                                    <p className="text-xs text-gray-400">Real-time status of staff members on duty across your organization.</p>
+                                    <h2 className="text-base font-bold text-slate-900 tracking-tight">Live Team Attendance & Check-Ins</h2>
+                                    <p className="text-xs text-slate-600">Real-time status of staff members on duty across your organization.</p>
                                 </div>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setActiveView('attendance')}
-                                className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1"
+                                className="text-xs font-bold text-emerald-700 hover:text-emerald-700 flex items-center gap-1"
                             >
                                 <span>Open Attendance Desk</span>
                                 <ChevronRight size={14} />
@@ -1028,25 +983,25 @@ export default function Dashboard() {
                 {/* Recent Projects Section */}
                 <div>
                     <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-lg font-bold text-white">Recent Projects</h2>
+                        <h2 className="text-lg font-bold text-slate-900">Recent Projects</h2>
                         <button
                             onClick={() => setActiveView('projects')}
-                            className="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+                            className="text-xs font-bold text-indigo-700 hover:text-indigo-700 flex items-center gap-1"
                         >
                             View all projects ({projects.length}) <ChevronRight size={14} />
                         </button>
                     </div>
 
                     {projects.length === 0 ? (
-                        <div className="p-12 rounded-2xl bg-[#0a0f1d] border border-dashed border-white/[0.1] text-center">
-                            <FolderPlus size={36} className="text-indigo-400 mx-auto mb-3" />
-                            <h3 className="text-base font-bold text-white mb-1">No projects created yet</h3>
-                            <p className="text-xs text-gray-400 max-w-sm mx-auto mb-5">
+                        <div className="p-12 rounded-2xl bg-white border border-dashed border-slate-200 text-center">
+                            <FolderPlus size={36} className="text-indigo-700 mx-auto mb-3" />
+                            <h3 className="text-base font-bold text-slate-900 mb-1">No projects created yet</h3>
+                            <p className="text-xs text-slate-600 max-w-sm mx-auto mb-5">
                                 Add your first client project to start tracking scopes, tasks, and client approvals.
                             </p>
                             <button
                                 onClick={() => setModalType('project')}
-                                className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-lg inline-flex items-center gap-1.5"
+                                className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm inline-flex items-center gap-1.5"
                             >
                                 <Plus size={16} /> Create Project
                             </button>
@@ -1061,32 +1016,32 @@ export default function Dashboard() {
 
                                 return (
                                     <Link key={project.id} href={`/projects/${project.id}`}>
-                                        <div className="bg-[#0a0f1d] hover:bg-[#111827] border border-white/[0.08] hover:border-indigo-500/40 p-6 rounded-2xl transition-all hover:-translate-y-1 shadow-lg group flex flex-col justify-between h-full">
+                                        <div className="bg-white hover:bg-slate-50 border border-slate-200 hover:border-indigo-500/40 p-6 rounded-2xl transition-all hover:-translate-y-1 shadow-sm group flex flex-col justify-between h-full">
                                             <div>
                                                 <div className="flex items-start justify-between mb-4">
-                                                    <div className="w-12 h-12 rounded-xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center font-bold text-lg">
+                                                    <div className="w-12 h-12 rounded-xl bg-indigo-600/20 text-indigo-700 border border-indigo-500/30 flex items-center justify-center font-bold text-lg">
                                                         {project.name.charAt(0)}
                                                     </div>
-                                                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 flex items-center gap-1.5">
+                                                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 flex items-center gap-1.5">
                                                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                                         {project.status || 'ACTIVE'}
                                                     </span>
                                                 </div>
 
-                                                <h3 className="font-bold text-base text-white mb-1 group-hover:text-indigo-300 transition-colors">
+                                                <h3 className="font-bold text-base text-slate-900 mb-1 group-hover:text-indigo-700 transition-colors">
                                                     {project.name}
                                                 </h3>
-                                                <p className="text-xs text-gray-400 mb-5">
+                                                <p className="text-xs text-slate-600 mb-5">
                                                     {project.clientEmail || 'No client email assigned'}
                                                 </p>
 
                                                 {/* Tasks completion ratio */}
                                                 <div className="space-y-1.5 mb-5">
                                                     <div className="flex justify-between text-xs">
-                                                        <span className="text-gray-400">{completedTasks} / {totalProjectTasks} tasks done</span>
-                                                        <span className="font-bold text-white font-mono">{progressPct}%</span>
+                                                        <span className="text-slate-600">{completedTasks} / {totalProjectTasks} tasks done</span>
+                                                        <span className="font-bold text-slate-900 font-mono">{progressPct}%</span>
                                                     </div>
-                                                    <div className="w-full bg-white/[0.06] h-2 rounded-full overflow-hidden">
+                                                    <div className="w-full bg-slate-50 h-2 rounded-full overflow-hidden">
                                                         <div
                                                             className="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 rounded-full transition-all"
                                                             style={{ width: `${progressPct}%` }}
@@ -1095,14 +1050,14 @@ export default function Dashboard() {
                                                 </div>
                                             </div>
 
-                                            <div className="pt-4 border-t border-white/[0.06] flex items-center justify-between text-xs">
+                                            <div className="pt-4 border-t border-slate-200 flex items-center justify-between text-xs">
                                                 <div>
-                                                    <div className="text-[10px] text-gray-500 font-bold uppercase">Contract Value</div>
-                                                    <div className="font-bold text-white font-mono text-sm">{formatINR(contractValue)}</div>
+                                                    <div className="text-[10px] text-slate-600 font-bold uppercase">Contract Value</div>
+                                                    <div className="font-bold text-slate-900 font-mono text-sm">{formatINR(contractValue)}</div>
                                                 </div>
                                                 <div className="text-right">
-                                                    <div className="text-[10px] text-gray-500 font-bold uppercase">Updated</div>
-                                                    <div className="text-gray-300 font-medium">{new Date(project.updatedAt).toLocaleDateString()}</div>
+                                                    <div className="text-[10px] text-slate-600 font-bold uppercase">Updated</div>
+                                                    <div className="text-slate-600 font-medium">{new Date(project.updatedAt).toLocaleDateString()}</div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1114,27 +1069,27 @@ export default function Dashboard() {
                 </div>
 
                 {/* Project Profitability Breakdown (Real Projects) */}
-                <div className="bg-[#0a0f1d] border border-white/[0.08] rounded-2xl p-6">
+                <div className="bg-white border border-slate-200 rounded-2xl p-6">
                     <div className="flex items-center justify-between mb-4">
                         <div>
-                            <h2 className="text-base font-bold text-white flex items-center gap-2">
-                                <TrendingUp size={18} className="text-emerald-400" /> Project Profitability &amp; Financials
+                            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                                <TrendingUp size={18} className="text-emerald-700" /> Project Profitability &amp; Financials
                             </h2>
-                            <p className="text-xs text-gray-400">Real-time revenue collected vs outstanding balances per project.</p>
+                            <p className="text-xs text-slate-600">Real-time revenue collected vs outstanding balances per project.</p>
                         </div>
-                        <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+                        <span className="text-xs font-bold text-emerald-700 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
                             {projects.length} Active Projects
                         </span>
                     </div>
 
                     {projects.length === 0 ? (
-                        <div className="py-8 text-center text-gray-500 text-xs">
+                        <div className="py-8 text-center text-slate-600 text-xs">
                             No project financial data yet. Add a project and generate invoices to track profitability.
                         </div>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs">
-                                <thead className="text-gray-400 uppercase tracking-wider font-bold border-b border-white/[0.06]">
+                                <thead className="text-slate-600 uppercase tracking-wider font-bold border-b border-slate-200">
                                     <tr>
                                         <th className="pb-3 pl-2">Project</th>
                                         <th className="pb-3">Client</th>
@@ -1144,7 +1099,7 @@ export default function Dashboard() {
                                         <th className="pb-3 text-right pr-2">Action</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-white/[0.04]">
+                                <tbody className="divide-y divide-slate-200">
                                     {projects.map((proj) => {
                                         const contractVal = proj.scopes?.[0]?.price || 0;
                                         let paidAmt = 0;
@@ -1156,14 +1111,14 @@ export default function Dashboard() {
                                         });
 
                                         return (
-                                            <tr key={proj.id} className="hover:bg-white/[0.02] transition-colors">
-                                                <td className="py-3.5 pl-2 font-medium text-white">{proj.name}</td>
-                                                <td className="py-3.5 text-gray-400">{proj.clientEmail || 'N/A'}</td>
-                                                <td className="py-3.5 font-mono text-gray-200">{formatINR(contractVal)}</td>
-                                                <td className="py-3.5 font-mono font-bold text-emerald-400">{formatINR(paidAmt)}</td>
-                                                <td className="py-3.5 font-mono text-amber-400">{formatINR(pendingAmt)}</td>
+                                            <tr key={proj.id} className="hover:bg-slate-100 transition-colors">
+                                                <td className="py-3.5 pl-2 font-medium text-slate-900">{proj.name}</td>
+                                                <td className="py-3.5 text-slate-600">{proj.clientEmail || 'N/A'}</td>
+                                                <td className="py-3.5 font-mono text-slate-600">{formatINR(contractVal)}</td>
+                                                <td className="py-3.5 font-mono font-bold text-emerald-700">{formatINR(paidAmt)}</td>
+                                                <td className="py-3.5 font-mono text-amber-700">{formatINR(pendingAmt)}</td>
                                                 <td className="py-3.5 text-right pr-2">
-                                                    <Link href={`/projects/${proj.id}`} className="text-indigo-400 hover:text-indigo-300 font-bold">
+                                                    <Link href={`/projects/${proj.id}`} className="text-indigo-700 hover:text-indigo-700 font-bold">
                                                         Manage &rarr;
                                                     </Link>
                                                 </td>
@@ -1194,20 +1149,20 @@ export default function Dashboard() {
                     subtitle="Track sales opportunities from initial inquiry to signed client contract."
                 />
 
-                <div className="flex items-center justify-between bg-[#0a0f1d] p-4 rounded-2xl border border-white/[0.08] flex-wrap gap-4">
+                <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 flex-wrap gap-4">
                     <div className="flex items-center gap-6 text-xs">
                         <div>
-                            <span className="text-gray-400">Total Pipeline Value:</span>{' '}
-                            <span className="font-bold text-emerald-400 font-mono text-sm">{formatINR(totalValue)}</span>
+                            <span className="text-slate-600">Total Pipeline Value:</span>{' '}
+                            <span className="font-bold text-emerald-700 font-mono text-sm">{formatINR(totalValue)}</span>
                         </div>
                         <div>
-                            <span className="text-gray-400">Total Leads:</span>{' '}
-                            <span className="font-bold text-white">{leads.length}</span>
+                            <span className="text-slate-600">Total Leads:</span>{' '}
+                            <span className="font-bold text-slate-900">{leads.length}</span>
                         </div>
                     </div>
                     <button
                         onClick={() => setModalType('lead')}
-                        className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
                     >
                         <Plus size={14} /> Add Lead
                     </button>
@@ -1230,52 +1185,52 @@ export default function Dashboard() {
                             const theme = stageThemes[stage] || stageThemes.NEW;
 
                             return (
-                                <div key={stage} className="w-72 bg-[#0a0f1d] rounded-2xl border border-white/[0.08] p-4 flex flex-col">
-                                    <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.06]">
+                                <div key={stage} className="w-72 bg-white rounded-2xl border border-slate-200 p-4 flex flex-col">
+                                    <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
                                         <div className="flex items-center gap-2">
                                             <span className={`w-2 h-2 rounded-full ${theme.dot}`}></span>
-                                            <span className="text-xs font-bold text-white uppercase tracking-wider">{stage}</span>
-                                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/[0.06] text-gray-300">
+                                            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">{stage}</span>
+                                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-50 text-slate-600">
                                                 {stageLeads.length}
                                             </span>
                                         </div>
-                                        <span className="text-[11px] font-mono text-gray-400 font-semibold">{formatCompactINR(stageTotal)}</span>
+                                        <span className="text-[11px] font-mono text-slate-600 font-semibold">{formatCompactINR(stageTotal)}</span>
                                     </div>
 
                                     <div className="space-y-3 flex-1 overflow-y-auto max-h-[500px] pr-1">
                                         {stageLeads.map((lead) => (
                                             <div
                                                 key={lead.id}
-                                                className="bg-[#111827] hover:bg-[#162032] border border-white/[0.06] hover:border-indigo-500/30 p-4 rounded-xl transition-all shadow-sm group"
+                                                className="bg-white hover:bg-slate-50 border border-slate-200 hover:border-indigo-500/30 p-4 rounded-xl transition-all shadow-sm group"
                                             >
                                                 <div className="flex justify-between items-start mb-1">
-                                                    <h4 className="text-xs font-bold text-white group-hover:text-indigo-300 transition-colors">
+                                                    <h4 className="text-xs font-bold text-slate-900 group-hover:text-indigo-700 transition-colors">
                                                         {lead.company || lead.name}
                                                     </h4>
                                                     <button
                                                         onClick={() => handleDeleteLead(lead.id)}
-                                                        className="text-gray-600 hover:text-red-400 transition-colors p-1"
+                                                        className="text-gray-600 hover:text-red-700 transition-colors p-1"
                                                         title="Delete Lead"
                                                     >
                                                         <Trash2 size={12} />
                                                     </button>
                                                 </div>
 
-                                                <div className="text-[11px] text-gray-400 mb-2">
+                                                <div className="text-[11px] text-slate-600 mb-2">
                                                     {lead.name} {lead.email ? `• ${lead.email}` : ''}
                                                 </div>
 
-                                                <div className="text-xs font-mono font-bold text-emerald-400 mb-3">
+                                                <div className="text-xs font-mono font-bold text-emerald-700 mb-3">
                                                     {formatINR(lead.value)}
                                                 </div>
 
                                                 {/* Stage movement actions */}
-                                                <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between">
+                                                <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
                                                     <div className="flex gap-1">
                                                         {stage !== 'NEW' && (
                                                             <button
                                                                 onClick={() => handleMoveLeadStage(lead.id, lead.status, 'backward')}
-                                                                className="p-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-gray-400 hover:text-white"
+                                                                className="p-1 rounded bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900"
                                                                 title="Move Back"
                                                             >
                                                                 <ArrowLeft size={12} />
@@ -1284,7 +1239,7 @@ export default function Dashboard() {
                                                         {stage !== 'WON' && stage !== 'LOST' && (
                                                             <button
                                                                 onClick={() => handleMoveLeadStage(lead.id, lead.status, 'forward')}
-                                                                className="p-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-gray-400 hover:text-white"
+                                                                className="p-1 rounded bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900"
                                                                 title="Move Forward"
                                                             >
                                                                 <ArrowRight size={12} />
@@ -1295,12 +1250,12 @@ export default function Dashboard() {
                                                     {stage !== 'WON' ? (
                                                         <button
                                                             onClick={() => handleConvertWonLead(lead)}
-                                                            className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500 hover:text-white px-2 py-1 rounded transition-colors flex items-center gap-1"
+                                                            className="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 hover:bg-emerald-700 hover:text-white px-2 py-1 rounded transition-colors flex items-center gap-1"
                                                         >
                                                             <CheckCircle size={11} /> Convert
                                                         </button>
                                                     ) : (
-                                                        <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded border border-emerald-500/30">
+                                                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-500/15 px-2 py-0.5 rounded border border-emerald-500/30">
                                                             Won Deal ✓
                                                         </span>
                                                     )}
@@ -1309,7 +1264,7 @@ export default function Dashboard() {
                                         ))}
 
                                         {stageLeads.length === 0 && (
-                                            <div className="text-center py-8 text-gray-600 text-xs border border-dashed border-white/[0.05] rounded-xl">
+                                            <div className="text-center py-8 text-gray-600 text-xs border border-dashed border-slate-200 rounded-xl">
                                                 No leads in {stage.toLowerCase()}
                                             </div>
                                         )}
@@ -1337,7 +1292,7 @@ export default function Dashboard() {
                     subtitle="Create project invoices, track balances across partial payments, and record incoming payments."
                 />
 
-                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 flex-wrap gap-4">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-3 flex-wrap gap-4">
                     <div className="flex items-center gap-2 overflow-x-auto">
                         {['ALL', 'DRAFT', 'SENT', 'PAID', 'OVERDUE'].map((status) => (
                             <button
@@ -1345,8 +1300,8 @@ export default function Dashboard() {
                                 onClick={() => setInvoiceFilter(status)}
                                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                                     invoiceFilter === status
-                                        ? 'bg-indigo-600 text-white shadow'
-                                        : 'text-gray-400 hover:text-white hover:bg-white/[0.05]'
+                                        ? 'bg-blue-600 text-white shadow'
+                                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                                 }`}
                             >
                                 {status}
@@ -1362,17 +1317,17 @@ export default function Dashboard() {
                             }
                             setModalType('invoice');
                         }}
-                        className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
                     >
                         <Plus size={14} /> Create Invoice
                     </button>
                 </div>
 
                 {invoices.length === 0 ? (
-                    <div className="p-12 rounded-2xl bg-[#0a0f1d] border border-dashed border-white/[0.1] text-center">
-                        <FileText size={36} className="text-indigo-400 mx-auto mb-3" />
-                        <h3 className="text-base font-bold text-white mb-1">No invoices found</h3>
-                        <p className="text-xs text-gray-400 max-w-sm mx-auto mb-5">
+                    <div className="p-12 rounded-2xl bg-white border border-dashed border-slate-200 text-center">
+                        <FileText size={36} className="text-indigo-700 mx-auto mb-3" />
+                        <h3 className="text-base font-bold text-slate-900 mb-1">No invoices found</h3>
+                        <p className="text-xs text-slate-600 max-w-sm mx-auto mb-5">
                             Generate your first invoice for any active project.
                         </p>
                         <button
@@ -1383,16 +1338,16 @@ export default function Dashboard() {
                                 }
                                 setModalType('invoice');
                             }}
-                            className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-lg inline-flex items-center gap-1.5"
+                            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm inline-flex items-center gap-1.5"
                         >
                             <Plus size={16} /> Create Invoice
                         </button>
                     </div>
                 ) : (
-                    <div className="bg-[#0a0f1d] border border-white/[0.08] rounded-2xl overflow-hidden">
+                    <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs">
-                                <thead className="bg-white/[0.02] text-gray-400 uppercase tracking-wider font-bold border-b border-white/[0.06]">
+                                <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider font-bold border-b border-slate-200">
                                     <tr>
                                         <th className="p-4 pl-6">Invoice ID</th>
                                         <th className="p-4">Project</th>
@@ -1405,7 +1360,7 @@ export default function Dashboard() {
                                         <th className="p-4 text-right pr-6">Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-white/[0.04]">
+                                <tbody className="divide-y divide-slate-200">
                                     {filteredInvoices.map((inv) => {
                                         const baseAmt = parseFloat(inv.amount.toString()) || 0;
                                         const paidAmt = typeof inv.paid === 'number'
@@ -1416,21 +1371,21 @@ export default function Dashboard() {
                                         const balanceAmt = Math.max(0, Number((baseAmt - paidAmt).toFixed(2)));
 
                                         const statusBadge = {
-                                            PAID: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-                                            SENT: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-                                            OVERDUE: 'bg-red-500/10 text-red-400 border-red-500/20',
-                                            DRAFT: 'bg-gray-500/10 text-gray-400 border-gray-500/20',
-                                        }[inv.status] || 'bg-gray-500/10 text-gray-400 border-gray-500/20';
+                                            PAID: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
+                                            SENT: 'bg-amber-500/10 text-amber-700 border-amber-500/20',
+                                            OVERDUE: 'bg-red-500/10 text-red-700 border-red-500/20',
+                                            DRAFT: 'bg-gray-500/10 text-slate-600 border-gray-500/20',
+                                        }[inv.status] || 'bg-gray-500/10 text-slate-600 border-gray-500/20';
 
                                         return (
-                                            <tr key={inv.id} className="hover:bg-white/[0.02] transition-colors">
-                                                <td className="p-4 pl-6 font-mono font-bold text-white">{inv.id.substring(0, 12)}</td>
-                                                <td className="p-4 text-gray-200 font-medium">{inv.project?.name || 'Project'}</td>
-                                                <td className="p-4 text-gray-400">{inv.project?.clientEmail || 'N/A'}</td>
-                                                <td className="p-4 font-mono text-gray-300">{formatINR(baseAmt)}</td>
-                                                <td className="p-4 font-mono text-emerald-400">{formatINR(paidAmt)}</td>
-                                                <td className="p-4 font-mono font-bold text-white">{formatINR(balanceAmt)}</td>
-                                                <td className="p-4 text-gray-400">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : 'N/A'}</td>
+                                            <tr key={inv.id} className="hover:bg-slate-100 transition-colors">
+                                                <td className="p-4 pl-6 font-mono font-bold text-slate-900">{inv.id.substring(0, 12)}</td>
+                                                <td className="p-4 text-slate-600 font-medium">{inv.project?.name || 'Project'}</td>
+                                                <td className="p-4 text-slate-600">{inv.project?.clientEmail || 'N/A'}</td>
+                                                <td className="p-4 font-mono text-slate-600">{formatINR(baseAmt)}</td>
+                                                <td className="p-4 font-mono text-emerald-700">{formatINR(paidAmt)}</td>
+                                                <td className="p-4 font-mono font-bold text-slate-900">{formatINR(balanceAmt)}</td>
+                                                <td className="p-4 text-slate-600">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : 'N/A'}</td>
                                                 <td className="p-4">
                                                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold border uppercase ${statusBadge}`}>
                                                         {inv.status}
@@ -1445,14 +1400,14 @@ export default function Dashboard() {
                                                                     setFormData({ amount: balanceAmt });
                                                                     setModalType('payment');
                                                                 }}
-                                                                className="px-2.5 py-1 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-600 hover:text-white font-bold text-[10px] transition-colors"
+                                                                className="px-2.5 py-1 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-emerald-700 hover:bg-emerald-700 hover:text-white font-bold text-[10px] transition-colors"
                                                             >
                                                                 Record Payment
                                                             </button>
                                                         )}
                                                         <button
                                                             onClick={() => handleDeleteInvoice(inv.id)}
-                                                            className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10"
+                                                            className="p-1.5 rounded-lg text-slate-600 hover:text-red-700 hover:bg-red-500/10"
                                                             title="Delete Invoice"
                                                         >
                                                             <Trash2 size={13} />
@@ -1480,10 +1435,10 @@ export default function Dashboard() {
                     subtitle="Organize deliverables, assign team members, and track milestone due dates."
                 />
 
-                <div className="flex justify-between items-center bg-[#0a0f1d] p-4 rounded-2xl border border-white/[0.08]">
-                    <div className="text-xs text-gray-400">
-                        Total Tasks: <span className="font-bold text-white">{tasks.length}</span> •
-                        Completed: <span className="font-bold text-emerald-400">{tasks.filter(t => t.status === 'DONE').length}</span>
+                <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-slate-200">
+                    <div className="text-xs text-slate-600">
+                        Total Tasks: <span className="font-bold text-slate-900">{tasks.length}</span> •
+                        Completed: <span className="font-bold text-emerald-700">{tasks.filter(t => t.status === 'DONE').length}</span>
                     </div>
                     <button
                         onClick={() => {
@@ -1493,17 +1448,17 @@ export default function Dashboard() {
                             }
                             setModalType('task');
                         }}
-                        className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
                     >
                         <Plus size={14} /> Add Task
                     </button>
                 </div>
 
                 {tasks.length === 0 ? (
-                    <div className="p-12 rounded-2xl bg-[#0a0f1d] border border-dashed border-white/[0.1] text-center">
-                        <CheckSquare size={36} className="text-indigo-400 mx-auto mb-3" />
-                        <h3 className="text-base font-bold text-white mb-1">No tasks created yet</h3>
-                        <p className="text-xs text-gray-400 max-w-sm mx-auto mb-5">
+                    <div className="p-12 rounded-2xl bg-white border border-dashed border-slate-200 text-center">
+                        <CheckSquare size={36} className="text-indigo-700 mx-auto mb-3" />
+                        <h3 className="text-base font-bold text-slate-900 mb-1">No tasks created yet</h3>
+                        <p className="text-xs text-slate-600 max-w-sm mx-auto mb-5">
                             Create project tasks to track operational deliverables and priorities.
                         </p>
                         <button
@@ -1514,7 +1469,7 @@ export default function Dashboard() {
                                 }
                                 setModalType('task');
                             }}
-                            className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-lg inline-flex items-center gap-1.5"
+                            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm inline-flex items-center gap-1.5"
                         >
                             <Plus size={16} /> Create Task
                         </button>
@@ -1526,24 +1481,24 @@ export default function Dashboard() {
                             return (
                                 <div
                                     key={task.id}
-                                    className="p-4 rounded-xl bg-[#0a0f1d] border border-white/[0.08] flex items-center justify-between gap-4 hover:border-white/[0.15] transition-all"
+                                    className="p-4 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-4 hover:border-slate-200 transition-all"
                                 >
                                     <div className="flex items-center gap-3">
                                         <button
                                             onClick={() => handleToggleTaskStatus(task)}
                                             className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${
                                                 isDone
-                                                    ? 'bg-emerald-600 border-emerald-500 text-white'
+                                                    ? 'bg-emerald-700 border-emerald-700 text-white'
                                                     : 'border-gray-600 hover:border-indigo-400'
                                             }`}
                                         >
                                             {isDone && <CheckCircle size={14} />}
                                         </button>
                                         <div>
-                                            <div className={`text-sm font-semibold ${isDone ? 'line-through text-gray-500' : 'text-white'}`}>
+                                            <div className={`text-sm font-semibold ${isDone ? 'line-through text-slate-600' : 'text-slate-900'}`}>
                                                 {task.title}
                                             </div>
-                                            <div className="text-xs text-gray-400">
+                                            <div className="text-xs text-slate-600">
                                                 {task.project?.name || 'Project'} • Assigned: {task.assignee || 'Unassigned'}
                                                 {task.dueDate && ` • Due ${new Date(task.dueDate).toLocaleDateString()}`}
                                             </div>
@@ -1553,14 +1508,14 @@ export default function Dashboard() {
                                     <div className="flex items-center gap-3">
                                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded border uppercase ${
                                             isDone
-                                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                                                : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
+                                                ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20'
+                                                : 'bg-indigo-500/10 text-indigo-700 border-indigo-500/20'
                                         }`}>
                                             {task.status}
                                         </span>
                                         <button
                                             onClick={() => handleDeleteTask(task.id)}
-                                            className="text-gray-600 hover:text-red-400 p-1"
+                                            className="text-gray-600 hover:text-red-700 p-1"
                                             title="Delete Task"
                                         >
                                             <Trash2 size={13} />
@@ -1575,37 +1530,14 @@ export default function Dashboard() {
         );
     };
 
-    // --- Loading Skeleton View ---
-    if (loading) {
-        return (
-            <div className="min-h-screen bg-[#030712] text-gray-100 flex">
-                <div className="w-72 bg-[#020617] border-r border-white/5 p-6 animate-pulse hidden md:block">
-                    <div className="h-8 bg-white/[0.06] rounded-xl w-3/4 mb-8"></div>
-                    <div className="space-y-3">
-                        {[1, 2, 3, 4, 5, 6].map(i => (
-                            <div key={i} className="h-10 bg-white/[0.04] rounded-xl w-full"></div>
-                        ))}
-                    </div>
-                </div>
-                <div className="flex-1 p-8 animate-pulse space-y-6">
-                    <div className="h-8 bg-white/[0.06] rounded-xl w-48 mb-8"></div>
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                        {[1, 2, 3, 4].map(i => (
-                            <div key={i} className="h-32 bg-white/[0.04] rounded-2xl"></div>
-                        ))}
-                    </div>
-                    <div className="h-64 bg-white/[0.04] rounded-2xl"></div>
-                </div>
-            </div>
-        );
-    }
+    if (loading) return <ScopeLoader label="Opening ScopeSync..." />;
 
     if (showLanding) {
         return <LandingPage />;
     }
 
     return (
-        <div className="min-h-screen flex text-gray-100 font-sans bg-[#030712]">
+        <div className="ss-app-light min-h-screen flex text-[#0F172A] font-sans bg-[#F7F8FA]">
             <CommandPalette />
 
             <Sidebar
@@ -1623,7 +1555,7 @@ export default function Dashboard() {
                 }}
             />
 
-            <main className="flex-1 p-6 md:p-10 overflow-y-auto relative">
+            <main className="flex-1 p-4 sm:p-6 xl:p-10 overflow-y-auto relative">
                 <div className="fixed top-0 right-0 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[140px] -z-10 pointer-events-none" />
                 <div className="fixed bottom-0 left-0 w-[500px] h-[500px] bg-purple-600/5 rounded-full blur-[140px] -z-10 pointer-events-none" />
 
@@ -1655,15 +1587,15 @@ export default function Dashboard() {
                     ) : (
                         <div className="space-y-6">
                             <TopNavBar title="Staff Reports" subtitle="Restricted to Company Admin." />
-                            <div className="p-12 rounded-2xl bg-[#0a0f1d] border border-red-500/20 text-center space-y-3">
-                                <ShieldCheck size={40} className="text-red-400 mx-auto" />
-                                <h3 className="text-base font-bold text-white">Staff Reports Are Confidential</h3>
-                                <p className="text-xs text-gray-400 max-w-sm mx-auto">
+                            <div className="p-12 rounded-2xl bg-white border border-red-500/20 text-center space-y-3">
+                                <ShieldCheck size={40} className="text-red-700 mx-auto" />
+                                <h3 className="text-base font-bold text-slate-900">Staff Reports Are Confidential</h3>
+                                <p className="text-xs text-slate-600 max-w-sm mx-auto">
                                     Other employees&apos; daily submissions and trackers are confidential to Company Admin. You can log your own work in your Daily Tracker.
                                 </p>
                                 <button
                                     onClick={() => setActiveView('daily_tracker')}
-                                    className="mt-3 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2"
+                                    className="mt-3 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2"
                                 >
                                     <ClipboardList size={14} /> Open My Daily Tracker
                                 </button>
@@ -1702,15 +1634,15 @@ export default function Dashboard() {
                     ) : (
                         <div className="space-y-6">
                             <TopNavBar title="Attendance" subtitle="Company attendance is confidential." />
-                            <div className="p-12 rounded-2xl bg-[#0a0f1d] border border-red-500/20 text-center space-y-3">
-                                <ShieldCheck size={40} className="text-red-400 mx-auto" />
-                                <h3 className="text-base font-bold text-white">Company Attendance Roster Restricted</h3>
-                                <p className="text-xs text-gray-400 max-w-sm mx-auto">
+                            <div className="p-12 rounded-2xl bg-white border border-red-500/20 text-center space-y-3">
+                                <ShieldCheck size={40} className="text-red-700 mx-auto" />
+                                <h3 className="text-base font-bold text-slate-900">Company Attendance Roster Restricted</h3>
+                                <p className="text-xs text-slate-600 max-w-sm mx-auto">
                                     Details and shift hours of other employees are confidential to Company Admin. Use the check-in widget in the top navigation to log your duty.
                                 </p>
                                 <button
                                     onClick={() => setActiveView('team_chat')}
-                                    className="mt-3 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2"
+                                    className="mt-3 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2"
                                 >
                                     <MessageSquare size={14} /> Open Inter-Team Chat
                                 </button>
@@ -1729,15 +1661,15 @@ export default function Dashboard() {
                     <div className="space-y-6">
                         <TopNavBar title="Projects" subtitle="Active client projects, scopes of work, and team deliverables." />
                         {projects.length === 0 ? (
-                            <div className="p-12 rounded-2xl bg-[#0a0f1d] border border-dashed border-white/[0.1] text-center">
-                                <FolderPlus size={36} className="text-indigo-400 mx-auto mb-3" />
-                                <h3 className="text-base font-bold text-white mb-1">No projects found</h3>
-                                <p className="text-xs text-gray-400 max-w-sm mx-auto mb-5">
+                            <div className="p-12 rounded-2xl bg-white border border-dashed border-slate-200 text-center">
+                                <FolderPlus size={36} className="text-indigo-700 mx-auto mb-3" />
+                                <h3 className="text-base font-bold text-slate-900 mb-1">No projects found</h3>
+                                <p className="text-xs text-slate-600 max-w-sm mx-auto mb-5">
                                     Create a project to start organizing tasks, deliverables, and invoices.
                                 </p>
                                 <button
                                     onClick={() => setModalType('project')}
-                                    className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-lg inline-flex items-center gap-1.5"
+                                    className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm inline-flex items-center gap-1.5"
                                 >
                                     <Plus size={16} /> Create Project
                                 </button>
@@ -1745,10 +1677,10 @@ export default function Dashboard() {
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                 {projects.map((p) => (
-                                    <div key={p.id} className="bg-[#0a0f1d] hover:bg-[#111827] border border-white/[0.08] hover:border-indigo-500/40 p-6 rounded-2xl transition-all shadow-md group flex flex-col justify-between">
+                                    <div key={p.id} className="bg-white hover:bg-slate-50 border border-slate-200 hover:border-indigo-500/40 p-6 rounded-2xl transition-all shadow-md group flex flex-col justify-between">
                                         <div>
                                             <div className="flex justify-between items-start mb-4">
-                                                <div className="w-12 h-12 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center font-bold text-lg">
+                                                <div className="w-12 h-12 rounded-xl bg-indigo-600/20 text-indigo-700 flex items-center justify-center font-bold text-lg">
                                                     {p.name.charAt(0)}
                                                 </div>
                                                 <button
@@ -1758,18 +1690,18 @@ export default function Dashboard() {
                                                         e.preventDefault();
                                                         handleDeleteProject(p.id);
                                                     }}
-                                                    className="text-gray-500 hover:text-red-400 p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors"
+                                                    className="text-slate-600 hover:text-red-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
                                                     title="Delete Project"
                                                 >
                                                     <Trash2 size={15} />
                                                 </button>
                                             </div>
                                             <Link href={`/projects/${p.id}`}>
-                                                <h3 className="font-bold text-lg text-white group-hover:text-indigo-300 transition-colors mb-1">{p.name}</h3>
+                                                <h3 className="font-bold text-lg text-slate-900 group-hover:text-indigo-700 transition-colors mb-1">{p.name}</h3>
                                             </Link>
-                                            <p className="text-xs text-gray-400 mb-4">{p.clientEmail || 'No client assigned'}</p>
+                                            <p className="text-xs text-slate-600 mb-4">{p.clientEmail || 'No client assigned'}</p>
                                         </div>
-                                        <div className="pt-3 border-t border-white/[0.06] flex justify-between text-xs text-gray-400">
+                                        <div className="pt-3 border-t border-slate-200 flex justify-between text-xs text-slate-600">
                                             <span>{p.tasks?.length || 0} Tasks</span>
                                             <span>{new Date(p.updatedAt).toLocaleDateString()}</span>
                                         </div>
@@ -1785,20 +1717,20 @@ export default function Dashboard() {
                 {activeView === 'calendar' && (
                     <div className="space-y-6">
                         <TopNavBar title="Deadlines & Calendar" subtitle="Milestone delivery dates and client approval checkpoints." />
-                        <div className="p-8 bg-[#0a0f1d] rounded-2xl border border-white/[0.08]">
-                            <h3 className="font-bold text-white text-base mb-4 flex items-center gap-2">
-                                <Calendar size={18} className="text-indigo-400" /> Upcoming Task Due Dates
+                        <div className="p-8 bg-white rounded-2xl border border-slate-200">
+                            <h3 className="font-bold text-slate-900 text-base mb-4 flex items-center gap-2">
+                                <Calendar size={18} className="text-indigo-700" /> Upcoming Task Due Dates
                             </h3>
                             {tasks.filter(t => t.dueDate).length === 0 ? (
-                                <div className="text-xs text-gray-500 text-center py-8">
+                                <div className="text-xs text-slate-600 text-center py-8">
                                     No task due dates scheduled. Set due dates on tasks to populate your timeline.
                                 </div>
                             ) : (
                                 <div className="space-y-2">
                                     {tasks.filter(t => t.dueDate).map(t => (
-                                        <div key={t.id} className="p-3 bg-white/[0.02] border border-white/[0.04] rounded-xl flex items-center justify-between text-xs">
-                                            <span className="font-medium text-white">{t.title}</span>
-                                            <span className="font-mono text-gray-400">{new Date(t.dueDate!).toLocaleDateString()}</span>
+                                        <div key={t.id} className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-xs">
+                                            <span className="font-medium text-slate-900">{t.title}</span>
+                                            <span className="font-mono text-slate-600">{new Date(t.dueDate!).toLocaleDateString()}</span>
                                         </div>
                                     ))}
                                 </div>
@@ -1812,34 +1744,34 @@ export default function Dashboard() {
                 {activeView === 'contacts' && (
                     <div className="space-y-6">
                         <TopNavBar title="Clients Directory" subtitle="All professional accounts, points of contact, and client portal links." />
-                        <div className="flex justify-between items-center bg-[#0a0f1d] p-4 rounded-2xl border border-white/[0.08]">
-                            <span className="text-xs text-gray-400">Total Clients: <strong className="text-white">{contacts.length}</strong></span>
+                        <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-slate-200">
+                            <span className="text-xs text-slate-600">Total Clients: <strong className="text-slate-900">{contacts.length}</strong></span>
                             <button
                                 onClick={() => setModalType('contact')}
-                                className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
+                                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
                             >
                                 <Plus size={14} /> Add Client
                             </button>
                         </div>
 
                         {contacts.length === 0 ? (
-                            <div className="p-12 rounded-2xl bg-[#0a0f1d] border border-dashed border-white/[0.1] text-center">
-                                <Users size={36} className="text-indigo-400 mx-auto mb-3" />
-                                <h3 className="text-base font-bold text-white mb-1">No clients found</h3>
-                                <p className="text-xs text-gray-400 max-w-sm mx-auto mb-5">
+                            <div className="p-12 rounded-2xl bg-white border border-dashed border-slate-200 text-center">
+                                <Users size={36} className="text-indigo-700 mx-auto mb-3" />
+                                <h3 className="text-base font-bold text-slate-900 mb-1">No clients found</h3>
+                                <p className="text-xs text-slate-600 max-w-sm mx-auto mb-5">
                                     Add your client contacts or convert won opportunities from your CRM.
                                 </p>
                                 <button
                                     onClick={() => setModalType('contact')}
-                                    className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-lg inline-flex items-center gap-1.5"
+                                    className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm inline-flex items-center gap-1.5"
                                 >
                                     <Plus size={16} /> Add Client
                                 </button>
                             </div>
                         ) : (
-                            <div className="bg-[#0a0f1d] border border-white/[0.08] rounded-2xl overflow-hidden">
+                            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
                                 <table className="w-full text-left text-xs">
-                                    <thead className="bg-white/[0.02] text-gray-400 uppercase font-bold border-b border-white/[0.06]">
+                                    <thead className="bg-slate-50 text-slate-600 uppercase font-bold border-b border-slate-200">
                                         <tr>
                                             <th className="p-4 pl-6">Client Name</th>
                                             <th className="p-4">Company</th>
@@ -1848,17 +1780,17 @@ export default function Dashboard() {
                                             <th className="p-4 text-right pr-6">Action</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-white/[0.04]">
+                                    <tbody className="divide-y divide-slate-200">
                                         {contacts.map((c) => (
-                                            <tr key={c.id} className="hover:bg-white/[0.02]">
-                                                <td className="p-4 pl-6 font-bold text-white">{c.name}</td>
-                                                <td className="p-4 text-gray-300">{c.company || 'N/A'}</td>
-                                                <td className="p-4 text-gray-400">{c.email}</td>
-                                                <td className="p-4 text-gray-400">{c.role || 'Client'}</td>
+                                            <tr key={c.id} className="hover:bg-slate-100">
+                                                <td className="p-4 pl-6 font-bold text-slate-900">{c.name}</td>
+                                                <td className="p-4 text-slate-600">{c.company || 'N/A'}</td>
+                                                <td className="p-4 text-slate-600">{c.email}</td>
+                                                <td className="p-4 text-slate-600">{c.role || 'Client'}</td>
                                                 <td className="p-4 text-right pr-6">
                                                     <button
                                                         onClick={() => handleDeleteContact(c.id)}
-                                                        className="text-gray-500 hover:text-red-400 p-1"
+                                                        className="text-slate-600 hover:text-red-700 p-1"
                                                         title="Delete Contact"
                                                     >
                                                         <Trash2 size={13} />
@@ -1879,10 +1811,10 @@ export default function Dashboard() {
                     ) : (
                         <div className="space-y-6">
                             <TopNavBar title="Invoices & Billing" subtitle="Company financials." />
-                            <div className="p-12 rounded-2xl bg-[#0a0f1d] border border-red-500/20 text-center space-y-3">
-                                <ShieldCheck size={40} className="text-red-400 mx-auto" />
-                                <h3 className="text-base font-bold text-white">Confidential Financials</h3>
-                                <p className="text-xs text-gray-400 max-w-sm mx-auto">
+                            <div className="p-12 rounded-2xl bg-white border border-red-500/20 text-center space-y-3">
+                                <ShieldCheck size={40} className="text-red-700 mx-auto" />
+                                <h3 className="text-base font-bold text-slate-900">Confidential Financials</h3>
+                                <p className="text-xs text-slate-600 max-w-sm mx-auto">
                                     Company invoices, billing, and financial ledgers are restricted to Company Admin only.
                                 </p>
                             </div>
@@ -1894,23 +1826,23 @@ export default function Dashboard() {
                     isCompanyAdmin ? (
                         <div className="space-y-6">
                             <TopNavBar title="Payments Ledger" subtitle="Completed and reconciled client payments." />
-                            <div className="bg-[#0a0f1d] border border-white/[0.08] rounded-2xl p-6">
-                                <h3 className="font-bold text-white text-base mb-4 flex items-center gap-2">
-                                    <CreditCard size={18} className="text-emerald-400" /> Recorded Payment History
+                            <div className="bg-white border border-slate-200 rounded-2xl p-6">
+                                <h3 className="font-bold text-slate-900 text-base mb-4 flex items-center gap-2">
+                                    <CreditCard size={18} className="text-emerald-700" /> Recorded Payment History
                                 </h3>
                                 {invoices.filter(i => i.status === 'PAID').length === 0 ? (
-                                    <div className="text-center py-8 text-gray-500 text-xs">
+                                    <div className="text-center py-8 text-slate-600 text-xs">
                                         No completed payments recorded yet. Click &apos;Record Payment&apos; on any invoice to record payment.
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
                                         {invoices.filter(i => i.status === 'PAID').map(inv => (
-                                            <div key={inv.id} className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04] flex items-center justify-between text-xs">
+                                            <div key={inv.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
                                                 <div>
-                                                    <span className="font-bold text-white">{inv.project?.name || 'Invoice Payment'}</span>
-                                                    <span className="text-gray-500 ml-2 font-mono">({inv.id.substring(0, 8)})</span>
+                                                    <span className="font-bold text-slate-900">{inv.project?.name || 'Invoice Payment'}</span>
+                                                    <span className="text-slate-600 ml-2 font-mono">({inv.id.substring(0, 8)})</span>
                                                 </div>
-                                                <span className="font-mono font-bold text-emerald-400">{formatINR(inv.amount)}</span>
+                                                <span className="font-mono font-bold text-emerald-700">{formatINR(inv.amount)}</span>
                                             </div>
                                         ))}
                                     </div>
@@ -1920,10 +1852,10 @@ export default function Dashboard() {
                     ) : (
                         <div className="space-y-6">
                             <TopNavBar title="Payments Ledger" subtitle="Company ledger." />
-                            <div className="p-12 rounded-2xl bg-[#0a0f1d] border border-red-500/20 text-center space-y-3">
-                                <ShieldCheck size={40} className="text-red-400 mx-auto" />
-                                <h3 className="text-base font-bold text-white">Confidential Financials</h3>
-                                <p className="text-xs text-gray-400 max-w-sm mx-auto">
+                            <div className="p-12 rounded-2xl bg-white border border-red-500/20 text-center space-y-3">
+                                <ShieldCheck size={40} className="text-red-700 mx-auto" />
+                                <h3 className="text-base font-bold text-slate-900">Confidential Financials</h3>
+                                <p className="text-xs text-slate-600 max-w-sm mx-auto">
                                     Company payments and ledgers are confidential and restricted to Company Admin.
                                 </p>
                             </div>
@@ -1936,15 +1868,15 @@ export default function Dashboard() {
                         return (
                             <div className="space-y-6">
                                 <TopNavBar title="Team Directory" subtitle="Employee details are confidential." />
-                                <div className="p-12 rounded-2xl bg-[#0a0f1d] border border-red-500/20 text-center space-y-3">
-                                    <ShieldCheck size={40} className="text-red-400 mx-auto" />
-                                    <h3 className="text-base font-bold text-white">Confidential Employee Information</h3>
-                                    <p className="text-xs text-gray-400 max-w-sm mx-auto">
+                                <div className="p-12 rounded-2xl bg-white border border-red-500/20 text-center space-y-3">
+                                    <ShieldCheck size={40} className="text-red-700 mx-auto" />
+                                    <h3 className="text-base font-bold text-slate-900">Confidential Employee Information</h3>
+                                    <p className="text-xs text-slate-600 max-w-sm mx-auto">
                                         Employee profiles, credentials, workloads, and performance details are restricted to Company Admin. Team members can collaborate and chat via Inter-Team Chat.
                                     </p>
                                     <button
                                         onClick={() => setActiveView('team_chat')}
-                                        className="mt-4 bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow-lg shadow-indigo-600/30 transition-all"
+                                        className="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow-sm transition-all"
                                     >
                                         <MessageSquare size={15} /> Open Inter-Team Chat
                                     </button>
@@ -1980,66 +1912,66 @@ export default function Dashboard() {
 
                             {/* Sales & Team Performance Summary Cards */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                                <div className="p-4 rounded-2xl bg-[#0a0f1d] border border-white/[0.08] relative overflow-hidden">
+                                <div className="p-4 rounded-2xl bg-white border border-slate-200 relative overflow-hidden">
                                     <div className="flex items-center justify-between mb-2">
-                                        <span className="text-xs font-semibold text-gray-400">Sales Force</span>
-                                        <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+                                        <span className="text-xs font-semibold text-slate-600">Sales Force</span>
+                                        <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-700">
                                             <Flame size={16} />
                                         </div>
                                     </div>
-                                    <div className="text-2xl font-extrabold text-white">{salesMembers.length}</div>
-                                    <div className="text-[11px] text-gray-500 mt-1">Quota-carrying reps & SDRs</div>
+                                    <div className="text-2xl font-extrabold text-slate-900">{salesMembers.length}</div>
+                                    <div className="text-[11px] text-slate-600 mt-1">Quota-carrying reps & SDRs</div>
                                 </div>
 
-                                <div className="p-4 rounded-2xl bg-[#0a0f1d] border border-white/[0.08] relative overflow-hidden">
+                                <div className="p-4 rounded-2xl bg-white border border-slate-200 relative overflow-hidden">
                                     <div className="flex items-center justify-between mb-2">
-                                        <span className="text-xs font-semibold text-gray-400">Pipeline Leads</span>
-                                        <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
+                                        <span className="text-xs font-semibold text-slate-600">Pipeline Leads</span>
+                                        <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-700">
                                             <Target size={16} />
                                         </div>
                                     </div>
-                                    <div className="text-2xl font-extrabold text-white">{totalLeads}</div>
-                                    <div className="text-[11px] text-gray-500 mt-1">Assigned sales opportunities</div>
+                                    <div className="text-2xl font-extrabold text-slate-900">{totalLeads}</div>
+                                    <div className="text-[11px] text-slate-600 mt-1">Assigned sales opportunities</div>
                                 </div>
 
-                                <div className="p-4 rounded-2xl bg-[#0a0f1d] border border-white/[0.08] relative overflow-hidden">
+                                <div className="p-4 rounded-2xl bg-white border border-slate-200 relative overflow-hidden">
                                     <div className="flex items-center justify-between mb-2">
-                                        <span className="text-xs font-semibold text-gray-400">Deals Won</span>
-                                        <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400">
+                                        <span className="text-xs font-semibold text-slate-600">Deals Won</span>
+                                        <div className="p-2 rounded-xl bg-purple-500/10 text-purple-700">
                                             <CheckCircle size={16} />
                                         </div>
                                     </div>
-                                    <div className="text-2xl font-extrabold text-white">{totalDeals}</div>
-                                    <div className="text-[11px] text-gray-500 mt-1">Closed client contracts</div>
+                                    <div className="text-2xl font-extrabold text-slate-900">{totalDeals}</div>
+                                    <div className="text-[11px] text-slate-600 mt-1">Closed client contracts</div>
                                 </div>
 
-                                <div className="p-4 rounded-2xl bg-[#0a0f1d] border border-white/[0.08] relative overflow-hidden">
+                                <div className="p-4 rounded-2xl bg-white border border-slate-200 relative overflow-hidden">
                                     <div className="flex items-center justify-between mb-2">
-                                        <span className="text-xs font-semibold text-gray-400">Sales Closed (INR)</span>
-                                        <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+                                        <span className="text-xs font-semibold text-slate-600">Sales Closed (INR)</span>
+                                        <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-700">
                                             <TrendingUp size={16} />
                                         </div>
                                     </div>
-                                    <div className="text-2xl font-extrabold text-emerald-400 font-mono">
+                                    <div className="text-2xl font-extrabold text-emerald-700 font-mono">
                                         {formatCompactINR(totalSalesRevenue)}
                                     </div>
-                                    <div className="text-[11px] text-gray-500 mt-1">Total revenue closed</div>
+                                    <div className="text-[11px] text-slate-600 mt-1">Total revenue closed</div>
                                 </div>
 
-                                <div className="p-4 rounded-2xl bg-[#0a0f1d] border border-white/[0.08] relative overflow-hidden">
+                                <div className="p-4 rounded-2xl bg-white border border-slate-200 relative overflow-hidden">
                                     <div className="flex items-center justify-between mb-2">
-                                        <span className="text-xs font-semibold text-gray-400">Active Staff</span>
-                                        <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400">
+                                        <span className="text-xs font-semibold text-slate-600">Active Staff</span>
+                                        <div className="p-2 rounded-xl bg-blue-500/10 text-blue-700">
                                             <Users size={16} />
                                         </div>
                                     </div>
-                                    <div className="text-2xl font-extrabold text-white">{activeCount} / {team.length}</div>
-                                    <div className="text-[11px] text-gray-500 mt-1">Full agency capacity</div>
+                                    <div className="text-2xl font-extrabold text-slate-900">{activeCount} / {team.length}</div>
+                                    <div className="text-[11px] text-slate-600 mt-1">Full agency capacity</div>
                                 </div>
                             </div>
 
                             {/* Filter Bar & Action Header */}
-                            <div className="bg-[#0a0f1d] p-4 rounded-2xl border border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 {/* Department Pills */}
                                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
                                     {[
@@ -2054,13 +1986,13 @@ export default function Dashboard() {
                                             onClick={() => setTeamDepartmentFilter(dept.id)}
                                             className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1.5 ${
                                                 teamDepartmentFilter === dept.id
-                                                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                                                    : 'bg-white/[0.04] text-gray-400 hover:text-white hover:bg-white/[0.08]'
+                                                    ? 'bg-blue-600 text-white shadow-md shadow-indigo-600/30'
+                                                    : 'bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                                             }`}
                                         >
                                             <span>{dept.label}</span>
                                             <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                                                teamDepartmentFilter === dept.id ? 'bg-black/30 text-white' : 'bg-white/10 text-gray-300'
+                                                teamDepartmentFilter === dept.id ? 'bg-slate-50 text-slate-900' : 'bg-slate-50 text-slate-600'
                                             }`}>
                                                 {dept.count}
                                             </span>
@@ -2076,9 +2008,9 @@ export default function Dashboard() {
                                             placeholder="Search team or sales..."
                                             value={teamSearchQuery}
                                             onChange={(e) => setTeamSearchQuery(e.target.value)}
-                                            className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-3 py-1.5 pl-8 text-xs text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 pl-8 text-xs text-slate-900 placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                                         />
-                                        <Search size={14} className="absolute left-2.5 top-2 text-gray-500" />
+                                        <Search size={14} className="absolute left-2.5 top-2 text-slate-600" />
                                     </div>
 
                                     {isCompanyAdmin && (
@@ -2096,7 +2028,7 @@ export default function Dashboard() {
                                                 });
                                                 setModalType('team');
                                             }}
-                                            className="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-indigo-600/30 transition-all shrink-0"
+                                            className="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all shrink-0"
                                         >
                                             <Plus size={14} /> Add Team Member
                                         </button>
@@ -2106,12 +2038,12 @@ export default function Dashboard() {
 
                             {/* Team Member Cards Grid */}
                             {filteredMembers.length === 0 ? (
-                                <div className="p-12 rounded-2xl bg-[#0a0f1d] border border-dashed border-white/[0.1] text-center">
-                                    <UserCheck size={36} className="text-indigo-400 mx-auto mb-3" />
-                                    <h3 className="text-base font-bold text-white mb-1">
+                                <div className="p-12 rounded-2xl bg-white border border-dashed border-slate-200 text-center">
+                                    <UserCheck size={36} className="text-indigo-700 mx-auto mb-3" />
+                                    <h3 className="text-base font-bold text-slate-900 mb-1">
                                         {teamSearchQuery ? 'No matching members found' : 'No team members in this department'}
                                     </h3>
-                                    <p className="text-xs text-gray-400 max-w-sm mx-auto mb-5">
+                                    <p className="text-xs text-slate-600 max-w-sm mx-auto mb-5">
                                         {teamSearchQuery
                                             ? 'Try adjusting your search criteria or filter.'
                                             : 'Add your sales reps, developers, and project managers to manage assignments and workload.'}
@@ -2129,7 +2061,7 @@ export default function Dashboard() {
                                             });
                                             setModalType('team');
                                         }}
-                                        className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-lg inline-flex items-center gap-1.5"
+                                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm inline-flex items-center gap-1.5"
                                     >
                                         <Plus size={16} /> Add Member
                                     </button>
@@ -2140,17 +2072,17 @@ export default function Dashboard() {
                                         const isSales = (m.department || 'SALES').toUpperCase() === 'SALES';
                                         const deptName = (m.department || 'SALES').toUpperCase();
                                         const deptBadgeStyles: Record<string, string> = {
-                                            SALES: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-                                            DEVELOPMENT: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30',
-                                            DESIGN: 'bg-purple-500/10 text-purple-400 border-purple-500/30',
-                                            OPERATIONS: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
-                                            MANAGEMENT: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
+                                            SALES: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30',
+                                            DEVELOPMENT: 'bg-indigo-500/10 text-indigo-700 border-indigo-500/30',
+                                            DESIGN: 'bg-purple-500/10 text-purple-700 border-purple-500/30',
+                                            OPERATIONS: 'bg-amber-500/10 text-amber-700 border-amber-500/30',
+                                            MANAGEMENT: 'bg-cyan-500/10 text-cyan-700 border-cyan-500/30'
                                         };
 
                                         return (
                                             <div
                                                 key={m.id}
-                                                className="p-6 rounded-2xl bg-[#0a0f1d] border border-white/[0.08] hover:border-indigo-500/40 transition-all shadow-md group flex flex-col justify-between relative overflow-hidden"
+                                                className="p-6 rounded-2xl bg-white border border-slate-200 hover:border-indigo-500/40 transition-all shadow-md group flex flex-col justify-between relative overflow-hidden"
                                             >
                                                 {/* Ambient Corner Tint */}
                                                 {isSales && (
@@ -2161,18 +2093,18 @@ export default function Dashboard() {
                                                     {/* Top Row: Avatar + Status + Edit/Delete */}
                                                     <div className="flex justify-between items-start mb-4">
                                                         <div className="flex items-center gap-3">
-                                                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600/30 to-purple-600/30 border border-indigo-500/30 text-indigo-300 font-extrabold text-base flex items-center justify-center shadow-inner">
+                                                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600/30 to-purple-600/30 border border-indigo-500/30 text-indigo-700 font-extrabold text-base flex items-center justify-center shadow-inner">
                                                                 {m.name.charAt(0).toUpperCase()}
                                                             </div>
                                                             <div>
-                                                                <h4 className="font-bold text-white text-base leading-tight group-hover:text-indigo-300 transition-colors">
+                                                                <h4 className="font-bold text-slate-900 text-base leading-tight group-hover:text-indigo-700 transition-colors">
                                                                     {m.name}
                                                                 </h4>
                                                                 <div className="flex items-center gap-2 mt-1">
                                                                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider ${deptBadgeStyles[deptName] || deptBadgeStyles.SALES}`}>
                                                                         {deptName === 'SALES' ? '🔥 SALES' : deptName}
                                                                     </span>
-                                                                    <span className="flex items-center gap-1 text-[11px] text-gray-400">
+                                                                    <span className="flex items-center gap-1 text-[11px] text-slate-600">
                                                                         <span className={`w-1.5 h-1.5 rounded-full ${
                                                                             m.status === 'ON_LEAVE' ? 'bg-gray-400' : m.status === 'INVITED' ? 'bg-amber-400' : 'bg-emerald-400 animate-pulse'
                                                                         }`} />
@@ -2188,7 +2120,7 @@ export default function Dashboard() {
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => handleEditTeamMember(m)}
-                                                                    className="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors"
+                                                                    className="text-slate-600 hover:text-slate-900 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
                                                                     title="Edit Member"
                                                                 >
                                                                     <Edit3 size={14} />
@@ -2196,7 +2128,7 @@ export default function Dashboard() {
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => handleDeleteTeamMember(m.id, m.name)}
-                                                                    className="text-gray-500 hover:text-red-400 p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors"
+                                                                    className="text-slate-600 hover:text-red-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
                                                                     title="Remove Member"
                                                                 >
                                                                     <Trash2 size={14} />
@@ -2206,8 +2138,8 @@ export default function Dashboard() {
                                                     </div>
 
                                                     {/* Role Title */}
-                                                    <div className="text-xs font-semibold text-gray-300 mb-3 flex items-center gap-1.5">
-                                                        <Briefcase size={13} className="text-indigo-400" />
+                                                    <div className="text-xs font-semibold text-slate-600 mb-3 flex items-center gap-1.5">
+                                                        <Briefcase size={13} className="text-indigo-700" />
                                                         <span>{m.role}</span>
                                                     </div>
 
@@ -2215,25 +2147,25 @@ export default function Dashboard() {
                                                     <div className="space-y-1.5 mb-4">
                                                         <a
                                                             href={`mailto:${m.email}`}
-                                                            className="flex items-center gap-2 text-xs text-gray-400 hover:text-indigo-300 transition-colors"
+                                                            className="flex items-center gap-2 text-xs text-slate-600 hover:text-indigo-700 transition-colors"
                                                         >
-                                                            <Mail size={12} className="text-gray-500 shrink-0" />
+                                                            <Mail size={12} className="text-slate-600 shrink-0" />
                                                             <span className="truncate">{m.email}</span>
                                                         </a>
                                                         {m.phone && (
-                                                            <div className="flex items-center justify-between text-xs text-gray-400">
+                                                            <div className="flex items-center justify-between text-xs text-slate-600">
                                                                 <a
                                                                     href={`tel:${m.phone}`}
-                                                                    className="flex items-center gap-2 hover:text-indigo-300 transition-colors"
+                                                                    className="flex items-center gap-2 hover:text-indigo-700 transition-colors"
                                                                 >
-                                                                    <Phone size={12} className="text-gray-500 shrink-0" />
+                                                                    <Phone size={12} className="text-slate-600 shrink-0" />
                                                                     <span>{m.phone}</span>
                                                                 </a>
                                                                 <a
                                                                     href={`https://wa.me/${m.phone.replace(/\D/g, '')}`}
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"
-                                                                    className="text-[10px] text-emerald-400 hover:underline font-semibold flex items-center gap-1"
+                                                                    className="text-[10px] text-emerald-700 hover:underline font-semibold flex items-center gap-1"
                                                                 >
                                                                     <MessageSquare size={11} /> WhatsApp
                                                                 </a>
@@ -2243,11 +2175,11 @@ export default function Dashboard() {
 
                                                     {/* Member Login Password Visible ONLY to Admin */}
                                                     {isCompanyAdmin && (
-                                                        <div className="mb-3 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-between text-xs">
+                                                        <div className="mb-3 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
                                                             <div className="flex items-center gap-1.5 min-w-0">
-                                                                <Key size={13} className="text-amber-400 shrink-0" />
-                                                                <span className="text-[10px] text-gray-400 uppercase font-semibold">Password:</span>
-                                                                <span className="font-mono text-indigo-300 font-bold text-xs truncate">
+                                                                <Key size={13} className="text-amber-700 shrink-0" />
+                                                                <span className="text-[10px] text-slate-600 uppercase font-semibold">Password:</span>
+                                                                <span className="font-mono text-indigo-700 font-bold text-xs truncate">
                                                                     {revealedPasswords[m.id] ? (m.loginPassword || 'Aalok@6290') : '••••••••'}
                                                                 </span>
                                                             </div>
@@ -2255,7 +2187,7 @@ export default function Dashboard() {
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => toggleRevealPassword(m.id)}
-                                                                    className="p-1 rounded text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                                                                    className="p-1 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
                                                                     title={revealedPasswords[m.id] ? "Hide password" : "Show password"}
                                                                 >
                                                                     {revealedPasswords[m.id] ? <EyeOff size={13} /> : <Eye size={13} />}
@@ -2267,7 +2199,7 @@ export default function Dashboard() {
                                                                         navigator.clipboard.writeText(pass);
                                                                         alert(`Copied password for ${m.name}: ${pass}`);
                                                                     }}
-                                                                    className="p-1 rounded text-gray-400 hover:text-emerald-400 hover:bg-white/10 transition-colors"
+                                                                    className="p-1 rounded text-slate-600 hover:text-emerald-700 hover:bg-slate-100 transition-colors"
                                                                     title="Copy password"
                                                                 >
                                                                     <Copy size={13} />
@@ -2280,44 +2212,44 @@ export default function Dashboard() {
                                                 {/* Performance Metric Block */}
                                                 <div>
                                                     {isSales ? (
-                                                        <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] grid grid-cols-3 gap-2 text-center mb-3">
+                                                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-3 gap-2 text-center mb-3">
                                                             <div>
-                                                                <div className="text-[10px] text-gray-500 uppercase font-semibold">Leads</div>
-                                                                <div className="text-sm font-extrabold text-white font-mono mt-0.5">{m.leadsAssigned || 0}</div>
+                                                                <div className="text-[10px] text-slate-600 uppercase font-semibold">Leads</div>
+                                                                <div className="text-sm font-extrabold text-slate-900 font-mono mt-0.5">{m.leadsAssigned || 0}</div>
                                                             </div>
                                                             <div>
-                                                                <div className="text-[10px] text-gray-500 uppercase font-semibold">Deals</div>
-                                                                <div className="text-sm font-extrabold text-purple-400 font-mono mt-0.5">{m.dealsClosed || 0}</div>
+                                                                <div className="text-[10px] text-slate-600 uppercase font-semibold">Deals</div>
+                                                                <div className="text-sm font-extrabold text-purple-700 font-mono mt-0.5">{m.dealsClosed || 0}</div>
                                                             </div>
                                                             <div>
-                                                                <div className="text-[10px] text-gray-500 uppercase font-semibold">Revenue</div>
-                                                                <div className="text-xs font-extrabold text-emerald-400 font-mono mt-0.5">
+                                                                <div className="text-[10px] text-slate-600 uppercase font-semibold">Revenue</div>
+                                                                <div className="text-xs font-extrabold text-emerald-700 font-mono mt-0.5">
                                                                     {formatCompactINR(m.revenueGenerated || 0)}
                                                                 </div>
                                                             </div>
                                                         </div>
                                                     ) : (
-                                                        <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-between text-xs mb-3">
-                                                            <div className="flex items-center gap-1.5 text-gray-400">
-                                                                <CheckSquare size={13} className="text-indigo-400" />
+                                                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs mb-3">
+                                                            <div className="flex items-center gap-1.5 text-slate-600">
+                                                                <CheckSquare size={13} className="text-indigo-700" />
                                                                 <span>{m.projectsCount || 0} Projects</span>
                                                             </div>
-                                                            <div className="flex items-center gap-1 text-amber-400 font-bold">
-                                                                <Star size={13} className="fill-amber-400 text-amber-400" />
+                                                            <div className="flex items-center gap-1 text-amber-700 font-bold">
+                                                                <Star size={13} className="fill-amber-400 text-amber-700" />
                                                                 <span>{m.rating || '5.0'}</span>
                                                             </div>
                                                         </div>
                                                     )}
 
                                                     {/* Card Footer Quick Link */}
-                                                    <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-xs text-gray-400">
+                                                    <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
                                                         <button
                                                             onClick={() => setActiveView('leads')}
-                                                            className="text-indigo-400 hover:text-indigo-300 font-semibold text-[11px] inline-flex items-center gap-1"
+                                                            className="text-indigo-700 hover:text-indigo-700 font-semibold text-[11px] inline-flex items-center gap-1"
                                                         >
                                                             <Target size={12} /> Assign to CRM Leads
                                                         </button>
-                                                        <span className="text-[10px] text-gray-500">
+                                                        <span className="text-[10px] text-slate-600">
                                                             {m.createdAt ? new Date(m.createdAt).toLocaleDateString() : 'Active'}
                                                         </span>
                                                     </div>
@@ -2348,14 +2280,14 @@ export default function Dashboard() {
                 {activeView === 'settings' && (
                     <div className="space-y-6 max-w-3xl">
                         <TopNavBar title="Settings" subtitle="Agency branding, billing, and profile." />
-                        <div className="bg-[#0a0f1d] border border-white/[0.08] rounded-2xl p-6 space-y-4">
+                        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
                             <div>
-                                <label className="text-xs text-gray-400 block mb-1">User Email</label>
-                                <input className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white" defaultValue={user?.email || ''} readOnly />
+                                <label className="text-xs text-slate-600 block mb-1">User Email</label>
+                                <input className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900" defaultValue={user?.email || ''} readOnly />
                             </div>
                             <div>
-                                <label className="text-xs text-gray-400 block mb-1">Subscription Plan</label>
-                                <input className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white" defaultValue={user?.plan || 'FREE'} readOnly />
+                                <label className="text-xs text-slate-600 block mb-1">Subscription Plan</label>
+                                <input className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900" defaultValue={user?.plan || 'FREE'} readOnly />
                             </div>
                         </div>
                     </div>
@@ -2364,17 +2296,17 @@ export default function Dashboard() {
 
             {/* Dynamic Real Action Modals */}
             {modalType && (
-                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
-                    <div className="bg-[#0a0f1d] border border-white/10 rounded-2xl w-full max-w-lg shadow-2xl relative animate-in fade-in zoom-in-95 flex flex-col max-h-[90vh] overflow-hidden">
-                        <div className="flex justify-between items-center p-5 pb-4 border-b border-white/[0.08] shrink-0">
-                            <h3 className="text-base font-bold text-white">
+                <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+                    <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg shadow-2xl relative animate-in fade-in zoom-in-95 flex flex-col max-h-[90vh] overflow-hidden">
+                        <div className="flex justify-between items-center p-5 pb-4 border-b border-slate-200 shrink-0">
+                            <h3 className="text-base font-bold text-slate-900">
                                 {modalType === 'payment'
                                     ? 'Record Client Payment'
                                     : modalType === 'team'
                                         ? (editingTeamMember ? 'Edit Staff Member' : 'Add Team Member / Sales Rep')
                                         : `Add ${modalType ? modalType.charAt(0).toUpperCase() + modalType.slice(1) : ''}`}
                             </h3>
-                            <button onClick={() => setModalType(null)} className="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/10">
+                            <button onClick={() => setModalType(null)} className="text-slate-600 hover:text-slate-900 p-1 rounded-lg hover:bg-slate-100">
                                 <X size={18} />
                             </button>
                         </div>
@@ -2384,24 +2316,24 @@ export default function Dashboard() {
                             {modalType === 'project' && (
                                 <>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Project Name *</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Project Name *</label>
                                         <input
                                             required
                                             type="text"
                                             placeholder="e.g. Website Redesign"
                                             value={formData.name || ''}
                                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Client Email</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Client Email</label>
                                         <input
                                             type="email"
                                             placeholder="client@company.com"
                                             value={formData.clientEmail || ''}
                                             onChange={(e) => setFormData({ ...formData, clientEmail: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                                         />
                                     </div>
                                 </>
@@ -2410,52 +2342,52 @@ export default function Dashboard() {
                             {modalType === 'lead' && (
                                 <>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Contact Name *</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Contact Name *</label>
                                         <input
                                             required
                                             type="text"
                                             placeholder="Contact Name"
                                             value={formData.name || ''}
                                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Company</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Company</label>
                                         <input
                                             type="text"
                                             placeholder="Company Name"
                                             value={formData.company || ''}
                                             onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Email</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Email</label>
                                         <input
                                             type="email"
                                             placeholder="contact@company.com"
                                             value={formData.email || ''}
                                             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Estimated Value (₹)</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Estimated Value (₹)</label>
                                         <input
                                             type="number"
                                             placeholder="150000"
                                             value={formData.value || ''}
                                             onChange={(e) => setFormData({ ...formData, value: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Pipeline Stage</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Pipeline Stage</label>
                                         <select
                                             value={formData.status || 'NEW'}
                                             onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                                            className="w-full bg-[#111827] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white"
+                                            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900"
                                         >
                                             <option value="NEW">NEW</option>
                                             <option value="DISCUSSION">DISCUSSION</option>
@@ -2470,45 +2402,45 @@ export default function Dashboard() {
                             {modalType === 'contact' && (
                                 <>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Client Name *</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Client Name *</label>
                                         <input
                                             required
                                             type="text"
                                             placeholder="Client Name"
                                             value={formData.name || ''}
                                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none"
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Email *</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Email *</label>
                                         <input
                                             required
                                             type="email"
                                             placeholder="name@company.com"
                                             value={formData.email || ''}
                                             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none"
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Company</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Company</label>
                                         <input
                                             type="text"
                                             placeholder="Company Name"
                                             value={formData.company || ''}
                                             onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none"
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Role / Designation</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Role / Designation</label>
                                         <input
                                             type="text"
                                             placeholder="e.g. Marketing Director"
                                             value={formData.role || ''}
                                             onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none"
                                         />
                                     </div>
                                 </>
@@ -2517,12 +2449,12 @@ export default function Dashboard() {
                             {modalType === 'task' && (
                                 <>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Project *</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Project *</label>
                                         <select
                                             required
                                             value={formData.projectId || ''}
                                             onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
-                                            className="w-full bg-[#111827] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white"
+                                            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900"
                                         >
                                             <option value="">Select Project</option>
                                             {projects.map(p => (
@@ -2531,33 +2463,33 @@ export default function Dashboard() {
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Task Title *</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Task Title *</label>
                                         <input
                                             required
                                             type="text"
                                             placeholder="Task title"
                                             value={formData.title || ''}
                                             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none"
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Assignee</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Assignee</label>
                                         <input
                                             type="text"
                                             placeholder="Assignee name"
                                             value={formData.assignee || ''}
                                             onChange={(e) => setFormData({ ...formData, assignee: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none"
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Due Date</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Due Date</label>
                                         <input
                                             type="date"
                                             value={formData.dueDate || ''}
                                             onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
-                                            className="w-full bg-[#111827] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white"
+                                            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900"
                                         />
                                     </div>
                                 </>
@@ -2566,12 +2498,12 @@ export default function Dashboard() {
                             {modalType === 'invoice' && (
                                 <>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Project *</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Project *</label>
                                         <select
                                             required
                                             value={formData.projectId || ''}
                                             onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
-                                            className="w-full bg-[#111827] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white"
+                                            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900"
                                         >
                                             <option value="">Select Project</option>
                                             {projects.map(p => (
@@ -2580,26 +2512,26 @@ export default function Dashboard() {
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Base Amount (₹) *</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Base Amount (₹) *</label>
                                         <input
                                             required
                                             type="number"
                                             placeholder="50000"
                                             value={formData.amount || ''}
                                             onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none"
                                         />
-                                        <span className="text-[10px] text-gray-500 mt-1 block">
+                                        <span className="text-[10px] text-slate-600 mt-1 block">
                                             Enter the total invoice amount agreed with your client (include any applicable tax).
                                         </span>
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Due Date</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Due Date</label>
                                         <input
                                             type="date"
                                             value={formData.dueDate || ''}
                                             onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
-                                            className="w-full bg-[#111827] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white"
+                                            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900"
                                         />
                                     </div>
                                 </>
@@ -2609,7 +2541,7 @@ export default function Dashboard() {
                                 <>
                                     {/* Department Selector */}
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1.5 font-semibold">Department *</label>
+                                        <label className="text-xs text-slate-600 block mb-1.5 font-semibold">Department *</label>
                                         <div className="grid grid-cols-3 gap-2">
                                             {[
                                                 { id: 'SALES', label: '🔥 Sales Team' },
@@ -2624,8 +2556,8 @@ export default function Dashboard() {
                                                     onClick={() => setFormData({ ...formData, department: d.id })}
                                                     className={`px-2.5 py-2 rounded-xl text-[11px] font-bold border transition-all text-center ${
                                                         (formData.department || 'SALES') === d.id
-                                                            ? 'bg-indigo-600 border-indigo-500 text-white shadow-md'
-                                                            : 'bg-white/[0.03] border-white/10 text-gray-400 hover:text-white hover:bg-white/[0.06]'
+                                                            ? 'bg-blue-600 border-indigo-500 text-white shadow-md'
+                                                            : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                                                     }`}
                                                 >
                                                     {d.label}
@@ -2635,26 +2567,26 @@ export default function Dashboard() {
                                     </div>
 
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Full Name *</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Full Name *</label>
                                         <input
                                             required
                                             type="text"
                                             placeholder="e.g. Rahul Sharma"
                                             value={formData.name || ''}
                                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Role Title *</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Role Title *</label>
                                         <input
                                             required
                                             type="text"
                                             placeholder={(formData.department || 'SALES') === 'SALES' ? 'e.g. Senior Account Executive' : 'e.g. Lead Full Stack Engineer'}
                                             value={formData.role || ''}
                                             onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                                            className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                                         />
                                         {/* Quick Role Suggestions */}
                                         <div className="flex flex-wrap gap-1 mt-1.5">
@@ -2666,7 +2598,7 @@ export default function Dashboard() {
                                                     type="button"
                                                     key={preset}
                                                     onClick={() => setFormData({ ...formData, role: preset })}
-                                                    className="text-[10px] bg-white/[0.05] hover:bg-white/[0.1] text-gray-400 hover:text-white px-2 py-0.5 rounded-lg border border-white/5 transition-colors"
+                                                    className="text-[10px] bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded-lg border border-slate-200 transition-colors"
                                                 >
                                                     + {preset}
                                                 </button>
@@ -2676,32 +2608,32 @@ export default function Dashboard() {
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         <div>
-                                            <label className="text-xs text-gray-400 block mb-1">Work Email (Login ID) *</label>
+                                            <label className="text-xs text-slate-600 block mb-1">Work Email (Login ID) *</label>
                                             <input
                                                 required
                                                 type="email"
                                                 placeholder="team@company.com"
                                                 value={formData.email || ''}
                                                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                                className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-xs text-gray-400 block mb-1">Phone / WhatsApp</label>
+                                            <label className="text-xs text-slate-600 block mb-1">Phone / WhatsApp</label>
                                             <input
                                                 type="tel"
                                                 placeholder="+91 XXXXX XXXXX"
                                                 value={formData.phone || ''}
                                                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                                                className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                                             />
                                         </div>
                                     </div>
 
                                     <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 space-y-2">
                                         <div className="flex items-center justify-between">
-                                            <label className="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
-                                                <ShieldCheck size={14} className="text-indigo-400" />
+                                            <label className="text-xs font-bold text-indigo-700 flex items-center gap-1.5">
+                                                <ShieldCheck size={14} className="text-indigo-700" />
                                                 <span>Member Login Password *</span>
                                             </label>
                                             <button
@@ -2710,7 +2642,7 @@ export default function Dashboard() {
                                                     const randomPass = 'Team@' + Math.floor(1000 + Math.random() * 9000);
                                                     setFormData({ ...formData, password: randomPass });
                                                 }}
-                                                className="text-[10px] text-indigo-300 hover:text-white bg-indigo-500/20 hover:bg-indigo-500/30 px-2 py-0.5 rounded border border-indigo-500/30 transition-colors"
+                                                className="text-[10px] text-indigo-700 hover:text-slate-900 bg-indigo-500/20 hover:bg-indigo-500/30 px-2 py-0.5 rounded border border-indigo-500/30 transition-colors"
                                             >
                                                 + Generate Password
                                             </button>
@@ -2721,48 +2653,48 @@ export default function Dashboard() {
                                             placeholder="e.g. Sales@2026!"
                                             value={formData.password || ''}
                                             onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white font-mono focus:outline-none focus:border-indigo-400"
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:border-indigo-400"
                                         />
-                                        <p className="text-[10px] text-gray-400">
-                                            Admin sets &amp; views credentials. The team member logs in at <span className="text-indigo-300 font-mono">/login</span> with this email and password.
+                                        <p className="text-[10px] text-slate-600">
+                                            Admin sets &amp; views credentials. The team member logs in at <span className="text-indigo-700 font-mono">/login</span> with this email and password.
                                         </p>
                                     </div>
 
                                     {/* Sales Performance Inputs (if Sales department) */}
                                     {(formData.department || 'SALES') === 'SALES' && (
                                         <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/15 space-y-2">
-                                            <div className="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
+                                            <div className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
                                                 <Flame size={12} /> Sales Pipeline & Quota Setup
                                             </div>
                                             <div className="grid grid-cols-3 gap-2">
                                                 <div>
-                                                    <label className="text-[10px] text-gray-400 block mb-0.5">Leads Assigned</label>
+                                                    <label className="text-[10px] text-slate-600 block mb-0.5">Leads Assigned</label>
                                                     <input
                                                         type="number"
                                                         min="0"
                                                         value={formData.leadsAssigned ?? 0}
                                                         onChange={(e) => setFormData({ ...formData, leadsAssigned: e.target.value })}
-                                                        className="w-full bg-black/40 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
                                                     />
                                                 </div>
                                                 <div>
-                                                    <label className="text-[10px] text-gray-400 block mb-0.5">Deals Closed</label>
+                                                    <label className="text-[10px] text-slate-600 block mb-0.5">Deals Closed</label>
                                                     <input
                                                         type="number"
                                                         min="0"
                                                         value={formData.dealsClosed ?? 0}
                                                         onChange={(e) => setFormData({ ...formData, dealsClosed: e.target.value })}
-                                                        className="w-full bg-black/40 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
                                                     />
                                                 </div>
                                                 <div>
-                                                    <label className="text-[10px] text-gray-400 block mb-0.5">Revenue Won (₹)</label>
+                                                    <label className="text-[10px] text-slate-600 block mb-0.5">Revenue Won (₹)</label>
                                                     <input
                                                         type="number"
                                                         min="0"
                                                         value={formData.revenueGenerated ?? 0}
                                                         onChange={(e) => setFormData({ ...formData, revenueGenerated: e.target.value })}
-                                                        className="w-full bg-black/40 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono"
+                                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono"
                                                     />
                                                 </div>
                                             </div>
@@ -2771,11 +2703,11 @@ export default function Dashboard() {
 
                                     {/* Status Selector */}
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Status</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Status</label>
                                         <select
                                             value={formData.status || 'ACTIVE'}
                                             onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                                            className="w-full bg-[#111827] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white"
+                                            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900"
                                         >
                                             <option value="ACTIVE">ACTIVE (On Duty)</option>
                                             <option value="INVITED">INVITED (Onboarding)</option>
@@ -2787,16 +2719,16 @@ export default function Dashboard() {
 
                             {modalType === 'payment' && (
                                 <>
-                                    <div className="p-3 bg-white/[0.03] rounded-xl border border-white/[0.06] text-xs">
-                                        <div className="text-gray-400">Invoice: <span className="text-white font-mono font-bold">{selectedInvoice?.id?.substring(0, 12)}</span></div>
-                                        <div className="text-gray-400 mt-1">Amount Due: <span className="text-emerald-400 font-mono font-bold">{formatINR(selectedInvoice?.amount || 0)}</span></div>
+                                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                                        <div className="text-slate-600">Invoice: <span className="text-slate-900 font-mono font-bold">{selectedInvoice?.id?.substring(0, 12)}</span></div>
+                                        <div className="text-slate-600 mt-1">Amount Due: <span className="text-emerald-700 font-mono font-bold">{formatINR(selectedInvoice?.amount || 0)}</span></div>
                                     </div>
                                     <div>
-                                        <label className="text-xs text-gray-400 block mb-1">Payment Method</label>
+                                        <label className="text-xs text-slate-600 block mb-1">Payment Method</label>
                                         <select
                                             value={formData.method || 'UPI'}
                                             onChange={(e) => setFormData({ ...formData, method: e.target.value })}
-                                            className="w-full bg-[#111827] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white"
+                                            className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900"
                                         >
                                             <option value="UPI">UPI (Google Pay / PhonePe / Paytm)</option>
                                             <option value="NEFT">Bank Transfer (NEFT / RTGS / IMPS)</option>
@@ -2810,18 +2742,18 @@ export default function Dashboard() {
                             </div>
 
                             {/* Sticky Modal Action Footer */}
-                            <div className="p-4 px-5 border-t border-white/[0.08] bg-[#070b16] flex justify-end gap-3 shrink-0 rounded-b-2xl">
+                            <div className="p-4 px-5 border-t border-slate-200 bg-white flex justify-end gap-3 shrink-0 rounded-b-2xl">
                                 <button
                                     type="button"
                                     onClick={() => setModalType(null)}
-                                    className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition-colors"
+                                    className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="px-6 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 disabled:opacity-50 transition-all active:scale-95 flex items-center gap-1.5"
+                                    className="px-6 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm disabled:opacity-50 transition-all active:scale-95 flex items-center gap-1.5"
                                 >
                                     {submitting
                                         ? 'Saving...'

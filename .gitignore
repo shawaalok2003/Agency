@@ -4,3 +4,9 @@ dist
 .DS_Store
 coverage
 .vercel
+
+# Local environment overrides and private OAuth downloads
+.env.local
+.env.*.local
+client_secret*.json
+/.private/

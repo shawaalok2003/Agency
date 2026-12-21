@@ -1,11 +1,12 @@
 'use client';
 
+import ScopeLoader from '@/app/components/ScopeLoader';
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/src/api/client';
 import {
     ArrowLeft, Plus, Lock, Upload, CheckCircle, Clock, Link as LinkIcon,
-    FileText, LayoutGrid, Code, ListTodo, Layers, DollarSign, Activity,
+    FileText, LayoutGrid, Code, ListTodo, Layers, DollarSign,
     AlertCircle, Calendar, Trash2, X, ExternalLink, ShieldCheck, CheckSquare
 } from 'lucide-react';
 import Sidebar from '@/app/components/Sidebar';
@@ -247,23 +248,14 @@ export default function ProjectDetails() {
         }
     };
 
-    if (loading) {
-        return (
-            <div className="min-h-screen bg-[#030712] text-white flex items-center justify-center">
-                <div className="animate-pulse flex items-center gap-3 text-indigo-400">
-                    <Activity className="animate-spin" size={20} />
-                    <span>Loading project workspace...</span>
-                </div>
-            </div>
-        );
-    }
+    if (loading) return <ScopeLoader label="Loading project workspace..." />;
 
     if (!project) {
         return (
-            <div className="min-h-screen bg-[#030712] text-white flex flex-col items-center justify-center p-6">
+            <div className="ss-app-light min-h-screen bg-[#F7F8FA] text-[#0F172A] flex flex-col items-center justify-center p-6">
                 <h2 className="text-xl font-bold mb-2">Project not found</h2>
-                <p className="text-gray-400 text-sm mb-6">The requested project could not be found or you do not have permission to view it.</p>
-                <Link href="/?view=projects" className="bg-indigo-600 px-4 py-2 rounded-xl text-sm font-bold text-white">
+                <p className="text-slate-600 text-sm mb-6">The requested project could not be found or you do not have permission to view it.</p>
+                <Link href="/?view=projects" className="bg-blue-600 px-4 py-2 rounded-xl text-sm font-bold text-white">
                     Return to Projects
                 </Link>
             </div>
@@ -279,7 +271,7 @@ export default function ProjectDetails() {
     const taskProgressPct = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
 
     return (
-        <div className="min-h-screen flex text-gray-100 font-sans bg-[#030712]">
+        <div className="ss-app-light min-h-screen flex text-[#0F172A] font-sans bg-[#F7F8FA]">
             {/* Consistent Global ScopeSync Sidebar */}
             <Sidebar
                 user={user}
@@ -298,44 +290,44 @@ export default function ProjectDetails() {
             />
 
             {/* Main Project Work Area */}
-            <main className="flex-1 p-6 md:p-10 overflow-y-auto">
+            <main className="flex-1 p-4 sm:p-6 xl:p-10 overflow-y-auto">
                 <div className="max-w-6xl mx-auto space-y-6">
                     {/* Project Header Bar */}
-                    <div className="bg-[#0a0f1d] border border-white/[0.08] rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div>
                             <div className="flex items-center gap-2 mb-1.5">
                                 <Link
                                     href="/?view=projects"
-                                    className="text-xs text-indigo-400 hover:text-indigo-300 font-medium inline-flex items-center gap-1"
+                                    className="text-xs text-indigo-700 hover:text-indigo-700 font-medium inline-flex items-center gap-1"
                                 >
                                     <ArrowLeft size={13} /> Projects
                                 </Link>
                                 <span className="text-gray-600">/</span>
-                                <span className="text-xs text-gray-400 font-medium">Workspace</span>
+                                <span className="text-xs text-slate-600 font-medium">Workspace</span>
                             </div>
-                            <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">{project.name}</h1>
-                            <p className="text-xs text-gray-400 mt-0.5">
-                                Client: <span className="text-gray-200 font-medium">{project.clientEmail || 'No client email assigned'}</span>
+                            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">{project.name}</h1>
+                            <p className="text-xs text-slate-600 mt-0.5">
+                                Client: <span className="text-slate-600 font-medium">{project.clientEmail || 'No client email assigned'}</span>
                             </p>
                         </div>
 
                         <div className="flex items-center gap-3 flex-wrap">
                             <button
                                 onClick={copyClientLink}
-                                className="flex items-center gap-2 px-3.5 py-2 bg-indigo-500/10 text-indigo-300 border border-indigo-500/30 rounded-xl hover:bg-indigo-500/20 text-xs font-bold transition-all shadow-sm"
+                                className="flex items-center gap-2 px-3.5 py-2 bg-indigo-500/10 text-indigo-700 border border-indigo-500/30 rounded-xl hover:bg-indigo-500/20 text-xs font-bold transition-all shadow-sm"
                             >
                                 <LinkIcon size={14} /> Copy Client Portal Link
                             </button>
                             <Link
                                 href="/portal/preview"
-                                className="flex items-center gap-1.5 px-3.5 py-2 bg-white/[0.05] hover:bg-white/[0.1] text-gray-200 border border-white/10 rounded-xl text-xs font-bold transition-all"
+                                className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-xs font-bold transition-all"
                             >
                                 <ExternalLink size={14} /> Preview Portal
                             </Link>
                             <button
                                 type="button"
                                 onClick={handleDeleteProject}
-                                className="flex items-center gap-1.5 px-3.5 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-xl text-xs font-bold transition-all shadow-sm"
+                                className="flex items-center gap-1.5 px-3.5 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-700 border border-red-500/20 rounded-xl text-xs font-bold transition-all shadow-sm"
                                 title="Delete Project"
                             >
                                 <Trash2 size={14} /> Delete Project
@@ -344,7 +336,7 @@ export default function ProjectDetails() {
                     </div>
 
                     {/* Top Tab Bar Navigation (Consistent SaaS Standard) */}
-                    <div className="flex items-center gap-1 border-b border-white/[0.08] pb-1 overflow-x-auto">
+                    <div className="flex items-center gap-1 border-b border-slate-200 pb-1 overflow-x-auto">
                         {[
                             { id: 'overview', label: 'Overview', icon: LayoutGrid },
                             { id: 'tasks', label: 'Tasks', icon: ListTodo, badge: totalTasksCount },
@@ -361,14 +353,14 @@ export default function ProjectDetails() {
                                     onClick={() => setActiveTab(tab.id as any)}
                                     className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all whitespace-nowrap ${
                                         isActive
-                                            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25'
-                                            : 'text-gray-400 hover:text-white hover:bg-white/[0.04]'
+                                            ? 'bg-blue-600 text-white shadow-md shadow-indigo-600/25'
+                                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                                     }`}
                                 >
                                     <TabIcon size={15} />
                                     <span>{tab.label}</span>
                                     {tab.badge !== undefined && tab.badge > 0 && (
-                                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${isActive ? 'bg-white/20 text-white' : 'bg-white/[0.08] text-gray-300'}`}>
+                                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${isActive ? 'bg-slate-50 text-slate-900' : 'bg-slate-50 text-slate-600'}`}>
                                             {tab.badge}
                                         </span>
                                     )}
@@ -382,45 +374,45 @@ export default function ProjectDetails() {
                         <div className="space-y-6">
                             {/* Key Operational Metric Cards */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <div className="bg-[#0a0f1d] border border-white/[0.08] p-5 rounded-2xl">
-                                    <span className="text-[10px] font-bold uppercase text-gray-400">Task Completion</span>
-                                    <div className="text-2xl font-bold text-white mt-1 mb-2 font-mono">
+                                <div className="bg-white border border-slate-200 p-5 rounded-2xl">
+                                    <span className="text-[10px] font-bold uppercase text-slate-600">Task Completion</span>
+                                    <div className="text-2xl font-bold text-slate-900 mt-1 mb-2 font-mono">
                                         {taskProgressPct}%
                                     </div>
-                                    <div className="text-xs text-gray-400 mb-3">
+                                    <div className="text-xs text-slate-600 mb-3">
                                         {completedTasksCount} / {totalTasksCount} tasks completed
                                     </div>
-                                    <div className="w-full bg-white/[0.06] h-1.5 rounded-full overflow-hidden">
+                                    <div className="w-full bg-slate-50 h-1.5 rounded-full overflow-hidden">
                                         <div className="bg-emerald-500 h-full rounded-full transition-all" style={{ width: `${taskProgressPct}%` }}></div>
                                     </div>
                                 </div>
 
-                                <div className="bg-[#0a0f1d] border border-white/[0.08] p-5 rounded-2xl">
-                                    <span className="text-[10px] font-bold uppercase text-gray-400">Contract Scope</span>
-                                    <div className="text-2xl font-bold text-white mt-1 mb-2 font-mono">
+                                <div className="bg-white border border-slate-200 p-5 rounded-2xl">
+                                    <span className="text-[10px] font-bold uppercase text-slate-600">Contract Scope</span>
+                                    <div className="text-2xl font-bold text-slate-900 mt-1 mb-2 font-mono">
                                         ₹{totalScopeValue.toLocaleString('en-IN')}
                                     </div>
-                                    <div className="text-xs text-gray-400">
+                                    <div className="text-xs text-slate-600">
                                         {project.scopes?.length || 0} locked milestones
                                     </div>
                                 </div>
 
-                                <div className="bg-[#0a0f1d] border border-white/[0.08] p-5 rounded-2xl">
-                                    <span className="text-[10px] font-bold uppercase text-gray-400">Collected (Paid)</span>
-                                    <div className="text-2xl font-bold text-emerald-400 mt-1 mb-2 font-mono">
+                                <div className="bg-white border border-slate-200 p-5 rounded-2xl">
+                                    <span className="text-[10px] font-bold uppercase text-slate-600">Collected (Paid)</span>
+                                    <div className="text-2xl font-bold text-emerald-700 mt-1 mb-2 font-mono">
                                         ₹{paidAmount.toLocaleString('en-IN')}
                                     </div>
-                                    <div className="text-xs text-gray-400">
+                                    <div className="text-xs text-slate-600">
                                         {project.invoices?.filter(i => i.status === 'PAID').length || 0} paid invoices
                                     </div>
                                 </div>
 
-                                <div className="bg-[#0a0f1d] border border-white/[0.08] p-5 rounded-2xl">
-                                    <span className="text-[10px] font-bold uppercase text-gray-400">Pending Billing</span>
-                                    <div className="text-2xl font-bold text-amber-400 mt-1 mb-2 font-mono">
+                                <div className="bg-white border border-slate-200 p-5 rounded-2xl">
+                                    <span className="text-[10px] font-bold uppercase text-slate-600">Pending Billing</span>
+                                    <div className="text-2xl font-bold text-amber-700 mt-1 mb-2 font-mono">
                                         ₹{(invoicedAmount - paidAmount).toLocaleString('en-IN')}
                                     </div>
-                                    <div className="text-xs text-gray-400">
+                                    <div className="text-xs text-slate-600">
                                         Unpaid client balances
                                     </div>
                                 </div>
@@ -428,28 +420,28 @@ export default function ProjectDetails() {
 
                             {/* Quick Actions & Recent Tasks summary */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="bg-[#0a0f1d] border border-white/[0.08] rounded-2xl p-6">
+                                <div className="bg-white border border-slate-200 rounded-2xl p-6">
                                     <div className="flex items-center justify-between mb-4">
-                                        <h3 className="font-bold text-white text-sm">Project Tasks Summary</h3>
+                                        <h3 className="font-bold text-slate-900 text-sm">Project Tasks Summary</h3>
                                         <button
                                             onClick={() => setIsTaskModalOpen(true)}
-                                            className="text-xs text-indigo-400 hover:text-indigo-300 font-bold"
+                                            className="text-xs text-indigo-700 hover:text-indigo-700 font-bold"
                                         >
                                             + Add Task
                                         </button>
                                     </div>
                                     {totalTasksCount === 0 ? (
-                                        <div className="text-center py-6 text-gray-500 text-xs">
+                                        <div className="text-center py-6 text-slate-600 text-xs">
                                             No tasks added yet for this project.
                                         </div>
                                     ) : (
                                         <div className="space-y-2">
                                             {project.tasks.slice(0, 4).map(task => (
-                                                <div key={task.id} className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04] flex items-center justify-between text-xs">
-                                                    <span className={`font-medium ${task.status === 'DONE' ? 'line-through text-gray-500' : 'text-white'}`}>
+                                                <div key={task.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                                                    <span className={`font-medium ${task.status === 'DONE' ? 'line-through text-slate-600' : 'text-slate-900'}`}>
                                                         {task.title}
                                                     </span>
-                                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded border uppercase ${task.status === 'DONE' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'}`}>
+                                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded border uppercase ${task.status === 'DONE' ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20' : 'bg-indigo-500/10 text-indigo-700 border-indigo-500/20'}`}>
                                                         {task.status}
                                                     </span>
                                                 </div>
@@ -458,21 +450,21 @@ export default function ProjectDetails() {
                                     )}
                                 </div>
 
-                                <div className="bg-[#0a0f1d] border border-white/[0.08] rounded-2xl p-6">
-                                    <h3 className="font-bold text-white text-sm mb-4">Deliverables & Approvals</h3>
+                                <div className="bg-white border border-slate-200 rounded-2xl p-6">
+                                    <h3 className="font-bold text-slate-900 text-sm mb-4">Deliverables & Approvals</h3>
                                     {project.deliverables?.length === 0 ? (
-                                        <div className="text-center py-6 text-gray-500 text-xs">
+                                        <div className="text-center py-6 text-slate-600 text-xs">
                                             No deliverables uploaded yet. Upload files in the Deliverables tab.
                                         </div>
                                     ) : (
                                         <div className="space-y-2">
                                             {project.deliverables.map(d => (
-                                                <div key={d.id} className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04] flex items-center justify-between text-xs">
+                                                <div key={d.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
                                                     <div>
-                                                        <span className="font-medium text-white">v{d.version} Deliverable Package</span>
-                                                        <div className="text-[10px] text-gray-400">{d.notes || 'Files uploaded for review'}</div>
+                                                        <span className="font-medium text-slate-900">v{d.version} Deliverable Package</span>
+                                                        <div className="text-[10px] text-slate-600">{d.notes || 'Files uploaded for review'}</div>
                                                     </div>
-                                                    <span className="text-[10px] font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
+                                                    <span className="text-[10px] font-bold text-indigo-700 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
                                                         Uploaded
                                                     </span>
                                                 </div>
@@ -487,28 +479,28 @@ export default function ProjectDetails() {
                     {/* --- TAB 2: TASKS --- */}
                     {activeTab === 'tasks' && (
                         <div className="space-y-6">
-                            <div className="flex items-center justify-between bg-[#0a0f1d] p-4 rounded-2xl border border-white/[0.08]">
-                                <div className="text-xs text-gray-400">
-                                    Total: <strong className="text-white">{totalTasksCount}</strong> • Completed: <strong className="text-emerald-400">{completedTasksCount}</strong>
+                            <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200">
+                                <div className="text-xs text-slate-600">
+                                    Total: <strong className="text-slate-900">{totalTasksCount}</strong> • Completed: <strong className="text-emerald-700">{completedTasksCount}</strong>
                                 </div>
                                 <button
                                     onClick={() => setIsTaskModalOpen(true)}
-                                    className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
+                                    className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
                                 >
                                     <Plus size={14} /> Add Task
                                 </button>
                             </div>
 
                             {totalTasksCount === 0 ? (
-                                <div className="p-12 rounded-2xl bg-[#0a0f1d] border border-dashed border-white/[0.1] text-center">
-                                    <CheckSquare size={36} className="text-indigo-400 mx-auto mb-3" />
-                                    <h3 className="text-base font-bold text-white mb-1">No tasks yet</h3>
-                                    <p className="text-xs text-gray-400 max-w-sm mx-auto mb-5">
+                                <div className="p-12 rounded-2xl bg-white border border-dashed border-slate-200 text-center">
+                                    <CheckSquare size={36} className="text-indigo-700 mx-auto mb-3" />
+                                    <h3 className="text-base font-bold text-slate-900 mb-1">No tasks yet</h3>
+                                    <p className="text-xs text-slate-600 max-w-sm mx-auto mb-5">
                                         Add tasks to organize deliverables and calculate project health automatically.
                                     </p>
                                     <button
                                         onClick={() => setIsTaskModalOpen(true)}
-                                        className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-lg inline-flex items-center gap-1.5"
+                                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm inline-flex items-center gap-1.5"
                                     >
                                         <Plus size={16} /> Create Task
                                     </button>
@@ -520,24 +512,24 @@ export default function ProjectDetails() {
                                         return (
                                             <div
                                                 key={task.id}
-                                                className="p-4 rounded-xl bg-[#0a0f1d] border border-white/[0.08] flex items-center justify-between gap-4 hover:border-white/[0.15] transition-all"
+                                                className="p-4 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-4 hover:border-slate-200 transition-all"
                                             >
                                                 <div className="flex items-center gap-3">
                                                     <button
                                                         onClick={() => handleToggleTaskStatus(task)}
                                                         className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${
                                                             isDone
-                                                                ? 'bg-emerald-600 border-emerald-500 text-white'
+                                                                ? 'bg-emerald-700 border-emerald-700 text-white'
                                                                 : 'border-gray-600 hover:border-indigo-400'
                                                         }`}
                                                     >
                                                         {isDone && <CheckCircle size={14} />}
                                                     </button>
                                                     <div>
-                                                        <div className={`text-sm font-semibold ${isDone ? 'line-through text-gray-500' : 'text-white'}`}>
+                                                        <div className={`text-sm font-semibold ${isDone ? 'line-through text-slate-600' : 'text-slate-900'}`}>
                                                             {task.title}
                                                         </div>
-                                                        <div className="text-xs text-gray-400">
+                                                        <div className="text-xs text-slate-600">
                                                             Assigned: {task.assignee || 'Unassigned'}
                                                             {task.dueDate && ` • Due ${new Date(task.dueDate).toLocaleDateString()}`}
                                                         </div>
@@ -547,14 +539,14 @@ export default function ProjectDetails() {
                                                 <div className="flex items-center gap-3">
                                                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded border uppercase ${
                                                         isDone
-                                                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                                                            : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
+                                                            ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20'
+                                                            : 'bg-indigo-500/10 text-indigo-700 border-indigo-500/20'
                                                     }`}>
                                                         {task.status}
                                                     </span>
                                                     <button
                                                         onClick={() => handleDeleteTask(task.id)}
-                                                        className="text-gray-600 hover:text-red-400 p-1"
+                                                        className="text-gray-600 hover:text-red-700 p-1"
                                                         title="Delete Task"
                                                     >
                                                         <Trash2 size={13} />
@@ -571,9 +563,9 @@ export default function ProjectDetails() {
                     {/* --- TAB 3: DELIVERABLES --- */}
                     {activeTab === 'deliverables' && (
                         <div className="space-y-6">
-                            <div className="bg-[#0a0f1d] border border-white/[0.08] rounded-2xl p-6">
-                                <h3 className="text-sm font-bold text-white mb-2">Upload Deliverable for Client Approval</h3>
-                                <p className="text-xs text-gray-400 mb-4">Upload finished assets to the client portal for sign-off.</p>
+                            <div className="bg-white border border-slate-200 rounded-2xl p-6">
+                                <h3 className="text-sm font-bold text-slate-900 mb-2">Upload Deliverable for Client Approval</h3>
+                                <p className="text-xs text-slate-600 mb-4">Upload finished assets to the client portal for sign-off.</p>
                                 <form onSubmit={handleUploadDeliverable} className="space-y-3">
                                     <input
                                         required
@@ -581,18 +573,18 @@ export default function ProjectDetails() {
                                         placeholder="Deliverable File URL (Figma, Google Drive, ZIP link)..."
                                         value={newDeliverableUrl}
                                         onChange={(e) => setNewDeliverableUrl(e.target.value)}
-                                        className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                                     />
                                     <input
                                         type="text"
                                         placeholder="Notes for client review..."
                                         value={newDeliverableNotes}
                                         onChange={(e) => setNewDeliverableNotes(e.target.value)}
-                                        className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                                     />
                                     <button
                                         type="submit"
-                                        className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-md"
+                                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-md"
                                     >
                                         Upload Deliverable
                                     </button>
@@ -601,15 +593,15 @@ export default function ProjectDetails() {
 
                             <div className="space-y-3">
                                 {project.deliverables?.map(d => (
-                                    <div key={d.id} className="p-4 rounded-xl bg-[#0a0f1d] border border-white/[0.08] flex items-center justify-between">
+                                    <div key={d.id} className="p-4 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
                                         <div>
-                                            <div className="font-bold text-white text-sm">v{d.version} Deliverable</div>
-                                            <a href={d.fileUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-400 hover:underline">
+                                            <div className="font-bold text-slate-900 text-sm">v{d.version} Deliverable</div>
+                                            <a href={d.fileUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-700 hover:underline">
                                                 {d.fileUrl}
                                             </a>
-                                            {d.notes && <div className="text-xs text-gray-400 mt-1">{d.notes}</div>}
+                                            {d.notes && <div className="text-xs text-slate-600 mt-1">{d.notes}</div>}
                                         </div>
-                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 border border-emerald-500/20">
                                             Ready for Review
                                         </span>
                                     </div>
@@ -621,15 +613,15 @@ export default function ProjectDetails() {
                     {/* --- TAB 4: SCOPE OF WORK --- */}
                     {activeTab === 'scope' && (
                         <div className="space-y-6">
-                            <div className="bg-[#0a0f1d] border border-white/[0.08] rounded-2xl p-6">
-                                <h3 className="text-sm font-bold text-white mb-2">Add Scope Milestone</h3>
+                            <div className="bg-white border border-slate-200 rounded-2xl p-6">
+                                <h3 className="text-sm font-bold text-slate-900 mb-2">Add Scope Milestone</h3>
                                 <form onSubmit={handleAddScope} className="space-y-3">
                                     <textarea
                                         required
                                         placeholder="Describe scope deliverables, terms, and technical boundaries..."
                                         value={newScopeContent}
                                         onChange={(e) => setNewScopeContent(e.target.value)}
-                                        className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl p-3 text-xs text-white h-24 focus:outline-none"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 h-24 focus:outline-none"
                                     />
                                     <input
                                         required
@@ -637,11 +629,11 @@ export default function ProjectDetails() {
                                         placeholder="Price in INR (₹)..."
                                         value={newScopePrice}
                                         onChange={(e) => setNewScopePrice(e.target.value)}
-                                        className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2 text-xs text-white focus:outline-none"
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs text-slate-900 focus:outline-none"
                                     />
                                     <button
                                         type="submit"
-                                        className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs"
+                                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs"
                                     >
                                         Save Scope
                                     </button>
@@ -650,14 +642,14 @@ export default function ProjectDetails() {
 
                             <div className="space-y-3">
                                 {project.scopes?.map(s => (
-                                    <div key={s.id} className="p-4 rounded-xl bg-[#0a0f1d] border border-white/[0.08] flex items-center justify-between">
+                                    <div key={s.id} className="p-4 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
                                         <div>
-                                            <div className="text-xs text-gray-400 uppercase font-bold">Scope v{s.version}</div>
-                                            <div className="text-sm text-white mt-1">{s.content}</div>
+                                            <div className="text-xs text-slate-600 uppercase font-bold">Scope v{s.version}</div>
+                                            <div className="text-sm text-slate-900 mt-1">{s.content}</div>
                                         </div>
                                         <div className="text-right">
-                                            <div className="font-mono font-bold text-emerald-400 text-base">₹{Number(s.price).toLocaleString('en-IN')}</div>
-                                            <span className="text-[10px] text-gray-500">{s.isLocked ? 'Locked' : 'Draft'}</span>
+                                            <div className="font-mono font-bold text-emerald-700 text-base">₹{Number(s.price).toLocaleString('en-IN')}</div>
+                                            <span className="text-[10px] text-slate-600">{s.isLocked ? 'Locked' : 'Draft'}</span>
                                         </div>
                                     </div>
                                 ))}
@@ -668,8 +660,8 @@ export default function ProjectDetails() {
                     {/* --- TAB 5: INVOICES --- */}
                     {activeTab === 'invoices' && (
                         <div className="space-y-6">
-                            <div className="bg-[#0a0f1d] border border-white/[0.08] rounded-2xl p-6">
-                                <h3 className="text-sm font-bold text-white mb-2">Create Project Invoice</h3>
+                            <div className="bg-white border border-slate-200 rounded-2xl p-6">
+                                <h3 className="text-sm font-bold text-slate-900 mb-2">Create Project Invoice</h3>
                                 <form onSubmit={handleCreateInvoice} className="flex gap-3">
                                     <input
                                         required
@@ -677,11 +669,11 @@ export default function ProjectDetails() {
                                         placeholder="Amount in INR (₹)..."
                                         value={newInvoiceAmount}
                                         onChange={(e) => setNewInvoiceAmount(e.target.value)}
-                                        className="flex-1 bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                                        className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none"
                                     />
                                     <button
                                         type="submit"
-                                        className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs"
+                                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs"
                                     >
                                         Generate Invoice
                                     </button>
@@ -690,20 +682,20 @@ export default function ProjectDetails() {
 
                             <div className="space-y-3">
                                 {project.invoices?.length === 0 ? (
-                                    <div className="p-8 text-center text-gray-500 text-xs bg-[#0a0f1d] rounded-2xl border border-dashed border-white/[0.08]">
+                                    <div className="p-8 text-center text-slate-600 text-xs bg-white rounded-2xl border border-dashed border-slate-200">
                                         No invoices generated for this project yet.
                                     </div>
                                 ) : (
                                     project.invoices.map(inv => (
-                                        <div key={inv.id} className="p-4 rounded-xl bg-[#0a0f1d] border border-white/[0.08] flex items-center justify-between">
+                                        <div key={inv.id} className="p-4 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
                                             <div>
-                                                <div className="font-mono font-bold text-white text-sm">{inv.id.substring(0, 12)}</div>
-                                                <div className="text-xs text-gray-400">Created: {new Date(inv.createdAt).toLocaleDateString()}</div>
+                                                <div className="font-mono font-bold text-slate-900 text-sm">{inv.id.substring(0, 12)}</div>
+                                                <div className="text-xs text-slate-600">Created: {new Date(inv.createdAt).toLocaleDateString()}</div>
                                             </div>
                                             <div className="text-right">
-                                                <div className="font-mono font-bold text-white text-sm">₹{Number(inv.amount).toLocaleString('en-IN')}</div>
+                                                <div className="font-mono font-bold text-slate-900 text-sm">₹{Number(inv.amount).toLocaleString('en-IN')}</div>
                                                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded border uppercase ${
-                                                    inv.status === 'PAID' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                                                    inv.status === 'PAID' ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20' : 'bg-amber-500/10 text-amber-700 border-amber-500/20'
                                                 }`}>
                                                     {inv.status}
                                                 </span>
@@ -717,15 +709,15 @@ export default function ProjectDetails() {
 
                     {/* --- TAB 6: CODE & GITHUB --- */}
                     {activeTab === 'code' && (
-                        <div className="p-8 rounded-2xl bg-[#0a0f1d] border border-white/[0.08] text-center space-y-3">
-                            <Code size={32} className="text-indigo-400 mx-auto" />
-                            <h3 className="font-bold text-white text-base">GitHub &amp; Code Repositories</h3>
-                            <p className="text-xs text-gray-400 max-w-sm mx-auto">
+                        <div className="p-8 rounded-2xl bg-white border border-slate-200 text-center space-y-3">
+                            <Code size={32} className="text-indigo-700 mx-auto" />
+                            <h3 className="font-bold text-slate-900 text-base">GitHub &amp; Code Repositories</h3>
+                            <p className="text-xs text-slate-600 max-w-sm mx-auto">
                                 Connect your agency GitHub organization to automatically sync commit logs, pull requests, and deployment branches.
                             </p>
                             <button
                                 onClick={() => alert('GitHub Integration: Enter repo credentials in Settings > Integrations.')}
-                                className="bg-white/[0.05] hover:bg-white/[0.1] text-white px-4 py-2 rounded-xl text-xs font-bold border border-white/10"
+                                className="bg-slate-50 hover:bg-slate-100 text-slate-900 px-4 py-2 rounded-xl text-xs font-bold border border-slate-200"
                             >
                                 Connect Repository
                             </button>
@@ -736,46 +728,46 @@ export default function ProjectDetails() {
 
             {/* Task Creation Modal */}
             {isTaskModalOpen && (
-                <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-[#0a0f1d] border border-white/10 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
-                        <div className="flex justify-between items-center mb-5 pb-3 border-b border-white/[0.08]">
-                            <h3 className="text-base font-bold text-white">Add Project Task</h3>
-                            <button onClick={() => setIsTaskModalOpen(false)} className="text-gray-400 hover:text-white">
+                <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+                        <div className="flex justify-between items-center mb-5 pb-3 border-b border-slate-200">
+                            <h3 className="text-base font-bold text-slate-900">Add Project Task</h3>
+                            <button onClick={() => setIsTaskModalOpen(false)} className="text-slate-600 hover:text-slate-900">
                                 <X size={18} />
                             </button>
                         </div>
 
                         <form onSubmit={handleCreateTask} className="space-y-4">
                             <div>
-                                <label className="text-xs text-gray-400 block mb-1">Task Title *</label>
+                                <label className="text-xs text-slate-600 block mb-1">Task Title *</label>
                                 <input
                                     required
                                     type="text"
                                     placeholder="e.g. Implement Navigation & Auth"
                                     value={taskFormData.title}
                                     onChange={(e) => setTaskFormData({ ...taskFormData, title: e.target.value })}
-                                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
                                 />
                             </div>
 
                             <div>
-                                <label className="text-xs text-gray-400 block mb-1">Assignee</label>
+                                <label className="text-xs text-slate-600 block mb-1">Assignee</label>
                                 <input
                                     type="text"
                                     placeholder="e.g. Rahul Sharma"
                                     value={taskFormData.assignee}
                                     onChange={(e) => setTaskFormData({ ...taskFormData, assignee: e.target.value })}
-                                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none"
                                 />
                             </div>
 
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="text-xs text-gray-400 block mb-1">Status</label>
+                                    <label className="text-xs text-slate-600 block mb-1">Status</label>
                                     <select
                                         value={taskFormData.status}
                                         onChange={(e) => setTaskFormData({ ...taskFormData, status: e.target.value })}
-                                        className="w-full bg-[#111827] border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-white"
+                                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900"
                                     >
                                         <option value="TODO">To Do</option>
                                         <option value="IN_PROGRESS">In Progress</option>
@@ -783,11 +775,11 @@ export default function ProjectDetails() {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="text-xs text-gray-400 block mb-1">Priority</label>
+                                    <label className="text-xs text-slate-600 block mb-1">Priority</label>
                                     <select
                                         value={taskFormData.priority}
                                         onChange={(e) => setTaskFormData({ ...taskFormData, priority: e.target.value as any })}
-                                        className="w-full bg-[#111827] border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-white"
+                                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900"
                                     >
                                         <option value="LOW">Low</option>
                                         <option value="MEDIUM">Medium</option>
@@ -797,12 +789,12 @@ export default function ProjectDetails() {
                             </div>
 
                             <div>
-                                <label className="text-xs text-gray-400 block mb-1">Due Date</label>
+                                <label className="text-xs text-slate-600 block mb-1">Due Date</label>
                                 <input
                                     type="date"
                                     value={taskFormData.dueDate}
                                     onChange={(e) => setTaskFormData({ ...taskFormData, dueDate: e.target.value })}
-                                    className="w-full bg-[#111827] border border-white/[0.1] rounded-xl px-4 py-2 text-xs text-white"
+                                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-xs text-slate-900"
                                 />
                             </div>
 
@@ -810,13 +802,13 @@ export default function ProjectDetails() {
                                 <button
                                     type="button"
                                     onClick={() => setIsTaskModalOpen(false)}
-                                    className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white"
+                                    className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/30"
+                                    className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-indigo-600/30"
                                 >
                                     Add Task
                                 </button>
