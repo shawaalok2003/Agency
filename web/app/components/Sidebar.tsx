@@ -9,7 +9,7 @@ import {
   Users, PanelsTopLeft, Receipt, CreditCard,
   TrendingUp, UserCheck, Clock, Settings,
   MessageSquare, ClipboardList, Menu, X, LogOut,
-  BookOpen, Sparkles, PanelLeftClose, PanelLeftOpen, FileSignature, BarChart3, LayoutTemplate, Kanban
+  BookOpen, Sparkles, PanelLeftClose, PanelLeftOpen, FileSignature, BarChart3, LayoutTemplate, Kanban, PlayCircle
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -115,6 +115,8 @@ export default function Sidebar({
         items: [
           { id: 'settings', label: 'Settings', icon: Settings },
           { id: 'onboarding', label: 'Setup guide', icon: Sparkles },
+          { id: 'guide', label: 'Feature guide', icon: BookOpen },
+          { id: 'demos', label: 'Video guides', icon: PlayCircle },
           { id: 'docs', label: 'Docs', icon: BookOpen },
         ],
       },
@@ -209,6 +211,14 @@ export default function Sidebar({
     }
     if (id === 'docs') {
       router.push('/docs');
+      return;
+    }
+    if (id === 'demos') {
+      router.push('/demos');
+      return;
+    }
+    if (id === 'guide') {
+      router.push('/guide');
       return;
     }
     if (pathname !== '/') {

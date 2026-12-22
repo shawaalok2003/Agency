@@ -36,6 +36,8 @@ export default function PublicFooter() {
             </h3>
             <ul className="mt-4 space-y-2.5 text-[14px] text-[#64748B]">
               <li><Link href="/#product" className="transition-colors hover:text-[#0F172A]">Interactive Demo</Link></li>
+              <li><Link href="/demos" className="transition-colors hover:text-[#0F172A]">Video Guides</Link></li>
+              <li><Link href="/guide" className="transition-colors hover:text-[#0F172A]">Feature Guide</Link></li>
               <li><Link href="/features" className="transition-colors hover:text-[#0F172A]">Features</Link></li>
               <li><Link href="/workflow" className="transition-colors hover:text-[#0F172A]">Solutions &amp; Workflow</Link></li>
               <li><Link href="/pricing" className="transition-colors hover:text-[#0F172A]">Pricing</Link></li>

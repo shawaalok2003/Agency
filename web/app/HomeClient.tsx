@@ -696,13 +696,13 @@ export default function Dashboard({ initialHasSession = false }: { initialHasSes
 
     // --- Top Navigation Header ---
     const TopNavBar = ({ title, subtitle }: { title: string; subtitle?: string }) => (
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-5 border-b border-slate-200">
-            <div>
+        <header className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6 pb-5 border-b border-slate-200">
+            <div className="min-w-0">
                 <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">{title}</h1>
-                {subtitle && <p className="text-xs md:text-sm text-slate-600 mt-0.5">{subtitle}</p>}
+                {subtitle && <p className="text-xs md:text-sm text-slate-600 mt-1">{subtitle}</p>}
             </div>
 
-            <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5 flex-wrap shrink-0">
                 {/* One-Click Attendance Duty Check-In Tracker */}
                 <CheckInWidget compact user={user} />
 
@@ -2318,7 +2318,7 @@ export default function Dashboard({ initialHasSession = false }: { initialHasSes
                     <div className="space-y-5">
                         <TopNavBar
                             title="Project Templates"
-                            subtitle="Save reusable project blueprints and spin up projects with pre-populated tasks and Scope v1."
+                            subtitle="Reusable blueprints with starter tasks and Scope v1 deliverables."
                         />
                         <ProjectTemplatesView currency={billingCurrency || 'INR'} onCreated={refreshAllData} />
                     </div>

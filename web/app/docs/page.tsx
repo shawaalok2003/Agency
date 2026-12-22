@@ -85,6 +85,27 @@ export default function DocsPage() {
           </p>
         </div>
 
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-5 py-4">
+          <div>
+            <p className="text-[14px] font-semibold text-[#0F172A]">Prefer watching a quick walkthrough?</p>
+            <p className="text-[13px] text-[#475569]">Browse all 8 short video guides covering Agency, Client Portal, Sales, Proposals, Scope, Tasks, Delivery, and Team.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/guide"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-white px-4 text-[13px] font-medium text-[#0F172A] transition-colors hover:text-[#2563EB]"
+            >
+              Read full guide
+            </Link>
+            <Link
+              href="/demos"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#1D4ED8]"
+            >
+              Watch video guides <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+
         <nav aria-label="Documentation sections" className="mt-8 flex flex-wrap gap-2">
           {DOC_SECTIONS.map((s) => (
             <a

@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { href: '/#product', label: 'Product' },
   { href: '/features', label: 'Features' },
   { href: '/workflow', label: 'Solutions' },
+  { href: '/demos', label: 'Demos' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/docs', label: 'Docs' },
 ];
