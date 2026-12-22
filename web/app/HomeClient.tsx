@@ -244,7 +244,7 @@ export default function Dashboard({ initialHasSession = false }: { initialHasSes
 
     const checkAuthAndFetch = async () => {
         const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-        if (!token) {
+        if (!token && !initialHasSession) {
             setShowLanding(true);
             setLoading(false);
             return;
@@ -254,6 +254,7 @@ export default function Dashboard({ initialHasSession = false }: { initialHasSes
             const userRes = await api.get('/auth/me');
             const currentUser = userRes.data;
             setUser(currentUser);
+            setShowLanding(false);
 
             const role = (currentUser?.role || 'OWNER').toUpperCase();
             const dept = (currentUser?.department || (role === 'SALES' ? 'SALES' : (role === 'DEVELOPER' ? 'DEVELOPMENT' : 'MANAGEMENT'))).toUpperCase();
