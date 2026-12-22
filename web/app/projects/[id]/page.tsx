@@ -7,9 +7,14 @@ import { api } from '@/src/api/client';
 import {
     ArrowLeft, Plus, Lock, Upload, CheckCircle, Clock, Link as LinkIcon,
     FileText, LayoutGrid, Code, ListTodo, Layers, DollarSign,
-    AlertCircle, Calendar, Trash2, X, ExternalLink, ShieldCheck, CheckSquare
+    AlertCircle, Calendar, Trash2, X, ExternalLink, ShieldCheck, CheckSquare, Download
 } from 'lucide-react';
 import Sidebar from '@/app/components/Sidebar';
+import ScopeV2Panel from '@/app/components/ScopeV2Panel';
+import DeliverableUploadForm from '@/app/components/DeliverableUploadModal';
+import TimeMarginPanel from '@/app/components/TimeMarginPanel';
+import { invoiceDeliveryMessage } from '@/src/utils/invoiceDelivery';
+import { formatFileSize, formatMoney } from '@/src/utils/currency';
 import Link from 'next/link';
 
 // --- Interfaces ---
@@ -27,18 +32,24 @@ interface Scope {
     price: string | number;
     isLocked: boolean;
     createdAt: string;
+    items?: any[];
+    approvals?: any[];
 }
 
 interface Deliverable {
     id: string;
     version: number;
     fileUrl: string;
+    mimeType?: string | null;
+    fileSize?: number | null;
     notes?: string;
     createdAt: string;
     approvals: ApprovalAuditLog[];
 }
 
 interface Invoice {
+    currency?: string | null;
+    invoiceNumber?: string | null;
     id: string;
     amount: string | number;
     status: 'DRAFT' | 'SENT' | 'PAID' | 'OVERDUE';
@@ -62,7 +73,11 @@ interface Project {
     name: string;
     clientEmail: string;
     clientAccessParam: string;
+    clientTokenExpiresAt?: string | null;
+    clientTokenRevokedAt?: string | null;
+    clientRequireOtp?: boolean;
     scopes: Scope[];
+    changeRequests?: any[];
     deliverables: Deliverable[];
     invoices: Invoice[];
     status: 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
@@ -77,7 +92,7 @@ export default function ProjectDetails() {
     const [project, setProject] = useState<Project | null>(null);
     const [user, setUser] = useState<any>(null);
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState<'overview' | 'tasks' | 'deliverables' | 'scope' | 'invoices' | 'code'>('overview');
+    const [activeTab, setActiveTab] = useState<'overview' | 'tasks' | 'deliverables' | 'scope' | 'time' | 'invoices' | 'code'>('overview');
 
     // Forms & Modals
     const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
@@ -93,10 +108,17 @@ export default function ProjectDetails() {
     const [newScopePrice, setNewScopePrice] = useState('');
     const [newDeliverableUrl, setNewDeliverableUrl] = useState('');
     const [newDeliverableNotes, setNewDeliverableNotes] = useState('');
+    const [creatingInvoice, setCreatingInvoice] = useState(false);
     const [newInvoiceAmount, setNewInvoiceAmount] = useState('');
+    const [workspaceCurrency, setWorkspaceCurrency] = useState('USD');
 
     useEffect(() => {
         fetchProject();
+        api.get('/workspace/settings')
+            .then(({ data }) => {
+                if (data?.currency) setWorkspaceCurrency(data.currency);
+            })
+            .catch(() => {});
     }, [params.id]);
 
     const fetchProject = async () => {
@@ -214,17 +236,36 @@ export default function ProjectDetails() {
     // Add Invoice
     const handleCreateInvoice = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!project || !newInvoiceAmount) return;
+        if (!project || !newInvoiceAmount || creatingInvoice) return;
+        setCreatingInvoice(true);
         try {
-            await api.post('/invoices', {
+            const { data } = await api.post('/invoices', {
                 projectId: project.id,
                 amount: parseFloat(newInvoiceAmount),
-                status: 'SENT'
+                status: project.clientEmail ? 'SENT' : 'DRAFT'
             });
+            if (project.clientEmail) alert(invoiceDeliveryMessage(data.emailStatus, data.project.clientEmail));
             setNewInvoiceAmount('');
             await fetchProject();
-        } catch (err) {
-            alert('Failed to generate invoice');
+        } catch (err: any) {
+            alert(err.response?.data?.error || 'Failed to generate invoice');
+        } finally {
+            setCreatingInvoice(false);
+        }
+    };
+
+    const handleExportCalendar = async () => {
+        if (!project) return;
+        try {
+            const res = await api.get(`/projects/${project.id}/calendar.ics`, { responseType: 'blob' });
+            const href = URL.createObjectURL(res.data);
+            const a = document.createElement('a');
+            a.href = href;
+            a.download = `${project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'project'}.ics`;
+            a.click();
+            URL.revokeObjectURL(href);
+        } catch {
+            alert('Could not export project calendar (.ics).');
         }
     };
 
@@ -318,6 +359,14 @@ export default function ProjectDetails() {
                             >
                                 <LinkIcon size={14} /> Copy Client Portal Link
                             </button>
+                            <button
+                                type="button"
+                                onClick={handleExportCalendar}
+                                className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-xs font-bold transition-all"
+                                title="Export tasks & deadlines to Google Calendar / Outlook (.ics)"
+                            >
+                                <Download size={14} /> Export .ics
+                            </button>
                             <Link
                                 href="/portal/preview"
                                 className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-xs font-bold transition-all"
@@ -342,6 +391,7 @@ export default function ProjectDetails() {
                             { id: 'tasks', label: 'Tasks', icon: ListTodo, badge: totalTasksCount },
                             { id: 'deliverables', label: 'Deliverables', icon: Layers, badge: project.deliverables?.length || 0 },
                             { id: 'scope', label: 'Scope of Work', icon: FileText, badge: project.scopes?.length || 0 },
+                            { id: 'time', label: 'Time & Margin', icon: Clock },
                             { id: 'invoices', label: 'Invoices', icon: DollarSign, badge: project.invoices?.length || 0 },
                             { id: 'code', label: 'Code & Specs', icon: Code },
                         ].map((tab) => {
@@ -563,45 +613,22 @@ export default function ProjectDetails() {
                     {/* --- TAB 3: DELIVERABLES --- */}
                     {activeTab === 'deliverables' && (
                         <div className="space-y-6">
-                            <div className="bg-white border border-slate-200 rounded-2xl p-6">
-                                <h3 className="text-sm font-bold text-slate-900 mb-2">Upload Deliverable for Client Approval</h3>
-                                <p className="text-xs text-slate-600 mb-4">Upload finished assets to the client portal for sign-off.</p>
-                                <form onSubmit={handleUploadDeliverable} className="space-y-3">
-                                    <input
-                                        required
-                                        type="url"
-                                        placeholder="Deliverable File URL (Figma, Google Drive, ZIP link)..."
-                                        value={newDeliverableUrl}
-                                        onChange={(e) => setNewDeliverableUrl(e.target.value)}
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Notes for client review..."
-                                        value={newDeliverableNotes}
-                                        onChange={(e) => setNewDeliverableNotes(e.target.value)}
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
-                                    />
-                                    <button
-                                        type="submit"
-                                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-md"
-                                    >
-                                        Upload Deliverable
-                                    </button>
-                                </form>
-                            </div>
+                            <DeliverableUploadForm projectId={project.id} onUploaded={fetchProject} />
 
                             <div className="space-y-3">
                                 {project.deliverables?.map(d => (
-                                    <div key={d.id} className="p-4 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
-                                        <div>
-                                            <div className="font-bold text-slate-900 text-sm">v{d.version} Deliverable</div>
-                                            <a href={d.fileUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-700 hover:underline">
+                                    <div key={d.id} className="p-4 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-4">
+                                        <div className="min-w-0">
+                                            <div className="font-bold text-slate-900 text-sm">
+                                                v{d.version} Deliverable
+                                                {d.fileSize ? <span className="ml-2 text-xs font-normal text-slate-500">({formatFileSize(d.fileSize)})</span> : null}
+                                            </div>
+                                            <a href={d.fileUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline truncate block max-w-md">
                                                 {d.fileUrl}
                                             </a>
                                             {d.notes && <div className="text-xs text-slate-600 mt-1">{d.notes}</div>}
                                         </div>
-                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 border border-emerald-500/20">
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                                             Ready for Review
                                         </span>
                                     </div>
@@ -610,51 +637,24 @@ export default function ProjectDetails() {
                         </div>
                     )}
 
-                    {/* --- TAB 4: SCOPE OF WORK --- */}
+                    {/* --- TAB 4: SCOPE OF WORK (v2) --- */}
                     {activeTab === 'scope' && (
-                        <div className="space-y-6">
-                            <div className="bg-white border border-slate-200 rounded-2xl p-6">
-                                <h3 className="text-sm font-bold text-slate-900 mb-2">Add Scope Milestone</h3>
-                                <form onSubmit={handleAddScope} className="space-y-3">
-                                    <textarea
-                                        required
-                                        placeholder="Describe scope deliverables, terms, and technical boundaries..."
-                                        value={newScopeContent}
-                                        onChange={(e) => setNewScopeContent(e.target.value)}
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 h-24 focus:outline-none"
-                                    />
-                                    <input
-                                        required
-                                        type="number"
-                                        placeholder="Price in INR (₹)..."
-                                        value={newScopePrice}
-                                        onChange={(e) => setNewScopePrice(e.target.value)}
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs text-slate-900 focus:outline-none"
-                                    />
-                                    <button
-                                        type="submit"
-                                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs"
-                                    >
-                                        Save Scope
-                                    </button>
-                                </form>
-                            </div>
+                        <ScopeV2Panel
+                            projectId={project.id}
+                            clientAccessParam={project.clientAccessParam}
+                            clientTokenExpiresAt={project.clientTokenExpiresAt}
+                            clientTokenRevokedAt={project.clientTokenRevokedAt}
+                            clientRequireOtp={project.clientRequireOtp}
+                            scopes={project.scopes || []}
+                            changeRequests={project.changeRequests || []}
+                            currency={workspaceCurrency}
+                            onRefresh={fetchProject}
+                        />
+                    )}
 
-                            <div className="space-y-3">
-                                {project.scopes?.map(s => (
-                                    <div key={s.id} className="p-4 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
-                                        <div>
-                                            <div className="text-xs text-slate-600 uppercase font-bold">Scope v{s.version}</div>
-                                            <div className="text-sm text-slate-900 mt-1">{s.content}</div>
-                                        </div>
-                                        <div className="text-right">
-                                            <div className="font-mono font-bold text-emerald-700 text-base">₹{Number(s.price).toLocaleString('en-IN')}</div>
-                                            <span className="text-[10px] text-slate-600">{s.isLocked ? 'Locked' : 'Draft'}</span>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
+                    {/* --- TAB: TIME & MARGIN --- */}
+                    {activeTab === 'time' && (
+                        <TimeMarginPanel projectId={project.id} currency={workspaceCurrency} />
                     )}
 
                     {/* --- TAB 5: INVOICES --- */}
@@ -662,20 +662,21 @@ export default function ProjectDetails() {
                         <div className="space-y-6">
                             <div className="bg-white border border-slate-200 rounded-2xl p-6">
                                 <h3 className="text-sm font-bold text-slate-900 mb-2">Create Project Invoice</h3>
+                                <p className="mb-3 text-xs text-slate-600">{project.clientEmail ? 'Publish to the portal and email ' + project.clientEmail : 'No client email assigned. Save as a private draft.'}</p>
                                 <form onSubmit={handleCreateInvoice} className="flex gap-3">
                                     <input
                                         required
                                         type="number"
-                                        placeholder="Amount in INR (₹)..."
+                                        min="0.01" step="0.01" placeholder={'Amount in ' + workspaceCurrency}
                                         value={newInvoiceAmount}
                                         onChange={(e) => setNewInvoiceAmount(e.target.value)}
                                         className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none"
                                     />
                                     <button
-                                        type="submit"
+                                        disabled={creatingInvoice} type="submit"
                                         className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs"
                                     >
-                                        Generate Invoice
+                                        {creatingInvoice ? 'Saving?' : project.clientEmail ? 'Create & email' : 'Save draft'}
                                     </button>
                                 </form>
                             </div>
@@ -689,11 +690,11 @@ export default function ProjectDetails() {
                                     project.invoices.map(inv => (
                                         <div key={inv.id} className="p-4 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
                                             <div>
-                                                <div className="font-mono font-bold text-slate-900 text-sm">{inv.id.substring(0, 12)}</div>
+                                                <div className="font-mono font-bold text-slate-900 text-sm">{inv.invoiceNumber || inv.id.slice(0, 8)}</div>
                                                 <div className="text-xs text-slate-600">Created: {new Date(inv.createdAt).toLocaleDateString()}</div>
                                             </div>
                                             <div className="text-right">
-                                                <div className="font-mono font-bold text-slate-900 text-sm">₹{Number(inv.amount).toLocaleString('en-IN')}</div>
+                                                <div className="font-mono font-bold text-slate-900 text-sm">{formatMoney(inv.amount, inv.currency || workspaceCurrency)}</div>
                                                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded border uppercase ${
                                                     inv.status === 'PAID' ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20' : 'bg-amber-500/10 text-amber-700 border-amber-500/20'
                                                 }`}>

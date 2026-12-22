@@ -13,6 +13,7 @@ export default function robots(): MetadataRoute.Robots {
           '/onboarding',
           '/projects/',
           '/client/',
+          '/proposal/',
           '/portal/',
           '/portfolio',
         ],

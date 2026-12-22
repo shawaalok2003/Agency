@@ -11,7 +11,8 @@
     "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w web\"",
     "dev:google": "concurrently \"npm run dev -w server\" \"npm run dev -w web -- --port 3100\"",
     "install-all": "npm install",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "npm test -w server && npm run typecheck -w web",
+    "test:e2e": "npm run test:e2e -w web"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

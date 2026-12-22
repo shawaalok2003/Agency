@@ -29,45 +29,192 @@ model User {
   dailyReports       DailyReport[]
 }
 
+model WorkspaceSetting {
+  id             String   @id @default(uuid())
+  companyName    String   @unique
+  displayName    String?
+  logoUrl        String?
+  brandColor     String   @default("#2563EB")
+  currency       String   @default("USD")
+  taxLabel       String   @default("Tax")
+  taxRate        Decimal  @default(0.00) @db.Decimal(5, 2)
+  invoicePrefix  String   @default("INV")
+  nextInvoiceSeq Int      @default(1)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
 model Project {
-  id                String        @id @default(uuid())
-  name              String
-  clientEmail       String?
-  clientAccessParam String        @unique @default(uuid())
-  userId            String
-  companyName       String?
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
-  status            ProjectStatus @default(ACTIVE)
-  deliverables      Deliverable[]
-  invoices          Invoice[]
-  user              User          @relation(fields: [userId], references: [id])
-  scopes            Scope[]
-  tasks             Task[]
+  id                   String               @id @default(uuid())
+  name                 String
+  clientEmail          String?
+  clientAccessParam    String               @unique @default(uuid())
+  clientTokenExpiresAt DateTime?
+  clientTokenRevokedAt DateTime?
+  clientRequireOtp     Boolean              @default(false)
+  userId               String
+  companyName          String?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  status               ProjectStatus        @default(ACTIVE)
+  deliverables         Deliverable[]
+  invoices             Invoice[]
+  user                 User                 @relation(fields: [userId], references: [id])
+  scopes               Scope[]
+  changeRequests       ScopeChangeRequest[]
+  timeEntries          TimeEntry[]
+  tasks                Task[]
+
+  @@index([companyName])
+  @@index([userId])
+}
+
+model Proposal {
+  id               String    @id @default(uuid())
+  companyName      String
+  leadId           String?
+  title            String
+  clientName       String
+  clientEmail      String
+  summary          String
+  deliverablesJson String    @default("[]")
+  exclusionsJson   String    @default("[]")
+  totalAmount      Decimal   @default(0.00) @db.Decimal(12, 2)
+  depositPercent   Int       @default(50)
+  currency         String    @default("USD")
+  status           String    @default("DRAFT") // DRAFT | SENT | ACCEPTED | DECLINED
+  accessToken      String    @unique @default(uuid())
+  approverName     String?
+  approverEmail    String?
+  signatureText    String?
+  signedAt         DateTime?
+  projectId        String?
+  scopeId          String?
+  invoiceId        String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([companyName, createdAt])
+}
+
+model TimeEntry {
+  id              String    @id @default(uuid())
+  companyName     String
+  projectId       String
+  taskId          String?
+  userId          String
+  userName        String
+  description     String?
+  startedAt       DateTime  @default(now())
+  endedAt         DateTime?
+  durationSeconds Int       @default(0)
+  hourlyRate      Decimal   @default(0.00) @db.Decimal(10, 2)
+  billable        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  project         Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([userId, endedAt])
+}
+
+model WebhookEndpoint {
+  id              String    @id @default(uuid())
+  companyName     String
+  label           String    @default("Webhook")
+  url             String
+  events          String    @default("ALL")
+  secret          String
+  active          Boolean   @default(true)
+  lastStatus      Int?
+  lastTriggeredAt DateTime?
+  createdAt       DateTime  @default(now())
 
   @@index([companyName])
 }
 
 model Scope {
-  id        String   @id @default(uuid())
-  projectId String
-  version   Int      @default(1)
-  content   String
-  price     Decimal  @default(0.00) @db.Decimal(10, 2)
-  isLocked  Boolean  @default(false)
-  createdAt DateTime @default(now())
-  project   Project  @relation(fields: [projectId], references: [id])
+  id             String               @id @default(uuid())
+  projectId      String
+  version        Int                  @default(1)
+  content        String
+  price          Decimal              @default(0.00) @db.Decimal(10, 2)
+  isLocked       Boolean              @default(false)
+  createdAt      DateTime             @default(now())
+  project        Project              @relation(fields: [projectId], references: [id])
+  items          ScopeItem[]
+  approvals      ScopeApproval[]
+  changeRequests ScopeChangeRequest[]
+
+  @@index([projectId, version])
+}
+
+model ScopeItem {
+  id          String    @id @default(uuid())
+  scopeId     String
+  kind        String    @default("DELIVERABLE") // DELIVERABLE | EXCLUSION | ASSUMPTION
+  title       String
+  description String?
+  milestone   String?
+  dueDate     DateTime?
+  cost        Decimal   @default(0.00) @db.Decimal(12, 2)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  scope       Scope     @relation(fields: [scopeId], references: [id], onDelete: Cascade)
+
+  @@index([scopeId, sortOrder])
+}
+
+model ScopeApproval {
+  id            String   @id @default(uuid())
+  scopeId       String
+  version       Int
+  approverName  String
+  approverEmail String?
+  signatureText String
+  ipAddress     String?
+  userAgent     String?
+  approvedAt    DateTime @default(now())
+  scope         Scope    @relation(fields: [scopeId], references: [id], onDelete: Cascade)
+
+  @@index([scopeId, approvedAt])
+}
+
+model ScopeChangeRequest {
+  id                 String    @id @default(uuid())
+  projectId          String
+  baseScopeId        String?
+  title              String
+  description        String
+  costImpact         Decimal   @default(0.00) @db.Decimal(12, 2)
+  scheduleImpactDays Int       @default(0)
+  status             String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  requestedBy        String
+  approverName       String?
+  approverEmail      String?
+  signatureText      String?
+  decidedAt          DateTime?
+  invoiceId          String?
+  createdAt          DateTime  @default(now())
+  project            Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  baseScope          Scope?    @relation(fields: [baseScopeId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
 }
 
 model Deliverable {
-  id        String             @id @default(uuid())
-  projectId String
-  version   Int
-  fileUrl   String
-  notes     String?
-  createdAt DateTime           @default(now())
-  approvals ApprovalAuditLog[]
-  project   Project            @relation(fields: [projectId], references: [id])
+  id         String             @id @default(uuid())
+  projectId  String
+  version    Int
+  fileUrl    String
+  mimeType   String?
+  fileSize   Int?
+  storageKey String?
+  notes      String?
+  createdAt  DateTime           @default(now())
+  approvals  ApprovalAuditLog[]
+  project    Project            @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, version])
 }
 
 model ApprovalAuditLog {
@@ -80,11 +227,17 @@ model ApprovalAuditLog {
   userAgent     String?
   createdAt     DateTime    @default(now())
   deliverable   Deliverable @relation(fields: [deliverableId], references: [id])
+
+  @@index([deliverableId, createdAt])
 }
 
 model Invoice {
   id                String        @id @default(uuid())
   projectId         String
+  invoiceNumber     String?
+  currency          String?
+  taxLabel          String?
+  taxRate           Decimal?      @db.Decimal(5, 2)
   amount            Decimal
   status            InvoiceStatus @default(DRAFT)
   stripePaymentLink String?
@@ -94,6 +247,8 @@ model Invoice {
   updatedAt         DateTime      @updatedAt
   project           Project       @relation(fields: [projectId], references: [id])
   payments          Payment[]
+
+  @@index([projectId, status])
 }
 
 model Payment {
@@ -104,6 +259,8 @@ model Payment {
   status        String
   createdAt     DateTime @default(now())
   invoice       Invoice  @relation(fields: [invoiceId], references: [id])
+
+  @@index([invoiceId, transactionId])
 }
 
 model Lead {
@@ -272,7 +429,7 @@ model CheckIn {
   userEmail   String
   department  String    @default("SALES")
   companyName String
-  status      String    @default("CHECKED_IN") // CHECKED_IN, CHECKED_OUT
+  status      String    @default("CHECKED_IN")
   checkInAt   DateTime  @default(now())
   checkOutAt  DateTime?
   notes       String?

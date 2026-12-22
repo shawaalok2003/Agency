@@ -78,6 +78,19 @@ npm run dev
 
 *(If `RESEND_API_KEY` is not set, the server falls back to SMTP when configured.)*
 
+## Local checks
+
+From the repository root, run `npm test` to type-check the server and web app and run the offline security tests.
+
+For the public page and signup tests, start `npm run dev` and run the following in a second PowerShell window with Google Chrome installed.
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = "chrome"
+npm run test:e2e
+```
+
+With Playwright's bundled Chromium installed, omit the channel setting. Set `PLAYWRIGHT_BASE_URL` if the web app uses a different address from `http://127.0.0.1:3000`.
+
 ## Features Implemented
 
 - **Authentication**: JWT email/password auth, Google Sign-In (`POST /auth/google`), and Resend-powered OTP emails (`POST /auth/send-otp`).

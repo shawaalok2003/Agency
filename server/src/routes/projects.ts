@@ -15,6 +15,12 @@ const updateProjectSchema = z.object({
     status: z.enum(['ACTIVE', 'COMPLETED', 'ARCHIVED']).optional(),
 });
 
+const portalSettingsSchema = z.object({
+    clientTokenExpiresAt: z.string().optional().nullable(),
+    revoked: z.boolean().optional(),
+    clientRequireOtp: z.boolean().optional(),
+});
+
 export async function projectRoutes(server: FastifyInstance) {
     server.post('/projects', { preHandler: [authenticate] }, async (request, reply) => {
         const result = createProjectSchema.safeParse(request.body);
@@ -23,7 +29,7 @@ export async function projectRoutes(server: FastifyInstance) {
         }
 
         const ctx = getTenantContext((request as any).user);
-        const project = await prisma.project.create({
+        return prisma.project.create({
             data: {
                 name: result.data.name,
                 clientEmail: result.data.clientEmail || null,
@@ -31,42 +37,28 @@ export async function projectRoutes(server: FastifyInstance) {
                 companyName: ctx.tenantKey,
             },
         });
-
-        return project;
     });
 
     server.get('/projects', { preHandler: [authenticate] }, async (request) => {
         const ctx = getTenantContext((request as any).user);
-        const projects = await prisma.project.findMany({
+        return prisma.project.findMany({
             where: {
-                OR: [
-                    { companyName: ctx.tenantKey },
-                    { userId: ctx.userId },
-                ],
+                OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }],
             },
             orderBy: { updatedAt: 'desc' },
             include: {
-                invoices: {
-                    include: { payments: true },
-                },
-                tasks: {
-                    include: { subtasks: true },
-                    orderBy: { createdAt: 'desc' },
-                },
+                invoices: { include: { payments: true } },
+                tasks: { include: { subtasks: true }, orderBy: { createdAt: 'desc' } },
                 deliverables: {
                     include: { approvals: { orderBy: { createdAt: 'desc' } } },
                     orderBy: { version: 'desc' },
                 },
-                scopes: {
-                    orderBy: { version: 'desc' },
-                    take: 1,
-                },
+                scopes: { orderBy: { version: 'desc' }, take: 1 },
                 _count: {
-                    select: { deliverables: true, invoices: true, tasks: true },
+                    select: { deliverables: true, invoices: true, tasks: true, changeRequests: true },
                 },
             },
         });
-        return projects;
     });
 
     server.get('/projects/:id', { preHandler: [authenticate] }, async (request, reply) => {
@@ -76,13 +68,17 @@ export async function projectRoutes(server: FastifyInstance) {
         const project = await prisma.project.findFirst({
             where: {
                 id,
-                OR: [
-                    { companyName: ctx.tenantKey },
-                    { userId: ctx.userId },
-                ],
+                OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }],
             },
             include: {
-                scopes: { orderBy: { version: 'desc' } },
+                scopes: {
+                    orderBy: { version: 'desc' },
+                    include: {
+                        items: { orderBy: { sortOrder: 'asc' } },
+                        approvals: { orderBy: { approvedAt: 'desc' } },
+                    },
+                },
+                changeRequests: { orderBy: { createdAt: 'desc' } },
                 deliverables: {
                     include: { approvals: { orderBy: { createdAt: 'desc' } } },
                     orderBy: { version: 'desc' },
@@ -98,10 +94,7 @@ export async function projectRoutes(server: FastifyInstance) {
             },
         });
 
-        if (!project) {
-            return reply.code(404).send({ error: 'Project not found' });
-        }
-
+        if (!project) return reply.code(404).send({ error: 'Project not found' });
         return project;
     });
 
@@ -115,19 +108,11 @@ export async function projectRoutes(server: FastifyInstance) {
         }
 
         const existing = await prisma.project.findFirst({
-            where: {
-                id,
-                OR: [
-                    { companyName: ctx.tenantKey },
-                    { userId: ctx.userId },
-                ],
-            },
+            where: { id, OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }] },
         });
-        if (!existing) {
-            return reply.code(404).send({ error: 'Project not found' });
-        }
+        if (!existing) return reply.code(404).send({ error: 'Project not found' });
 
-        const project = await prisma.project.update({
+        return prisma.project.update({
             where: { id },
             data: {
                 ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
@@ -135,8 +120,56 @@ export async function projectRoutes(server: FastifyInstance) {
                 ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
             },
         });
+    });
 
-        return project;
+    // Update Client Portal Security Controls (expiry date, revoke/restore, email OTP gate)
+    server.patch('/projects/:id/portal-settings', { preHandler: [authenticate] }, async (request, reply) => {
+        const { id } = request.params as { id: string };
+        const ctx = getTenantContext((request as any).user);
+        if (!ctx.isAdmin) {
+            return reply.code(403).send({ error: 'Only workspace admins can manage client portal security.' });
+        }
+
+        const parsed = portalSettingsSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid portal settings' });
+        }
+
+        const existing = await prisma.project.findFirst({
+            where: { id, OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }] },
+        });
+        if (!existing) return reply.code(404).send({ error: 'Project not found' });
+
+        const parsedExpiry = parsed.data.clientTokenExpiresAt === null
+            ? null
+            : parsed.data.clientTokenExpiresAt
+                ? new Date(parsed.data.clientTokenExpiresAt)
+                : undefined;
+
+        const updated = await prisma.project.update({
+            where: { id },
+            data: {
+                ...(parsedExpiry !== undefined && (parsedExpiry === null || !Number.isNaN(parsedExpiry.getTime()))
+                    ? { clientTokenExpiresAt: parsedExpiry }
+                    : {}),
+                ...(parsed.data.revoked !== undefined
+                    ? { clientTokenRevokedAt: parsed.data.revoked ? new Date() : null }
+                    : {}),
+                ...(parsed.data.clientRequireOtp !== undefined
+                    ? { clientRequireOtp: parsed.data.clientRequireOtp }
+                    : {}),
+            },
+            select: {
+                id: true,
+                name: true,
+                clientAccessParam: true,
+                clientTokenExpiresAt: true,
+                clientTokenRevokedAt: true,
+                clientRequireOtp: true,
+            },
+        });
+
+        return updated;
     });
 
     // Rotate (revoke old & regenerate) client portal magic-link token
@@ -148,22 +181,21 @@ export async function projectRoutes(server: FastifyInstance) {
         }
 
         const existing = await prisma.project.findFirst({
-            where: {
-                id,
-                OR: [
-                    { companyName: ctx.tenantKey },
-                    { userId: ctx.userId },
-                ],
-            },
+            where: { id, OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }] },
         });
-        if (!existing) {
-            return reply.code(404).send({ error: 'Project not found' });
-        }
+        if (!existing) return reply.code(404).send({ error: 'Project not found' });
 
         const updated = await prisma.project.update({
             where: { id },
-            data: { clientAccessParam: crypto.randomUUID() },
-            select: { id: true, name: true, clientAccessParam: true },
+            data: { clientAccessParam: crypto.randomUUID(), clientTokenRevokedAt: null },
+            select: {
+                id: true,
+                name: true,
+                clientAccessParam: true,
+                clientTokenExpiresAt: true,
+                clientTokenRevokedAt: true,
+                clientRequireOtp: true,
+            },
         });
         return { success: true, project: updated, message: 'Previous client portal link has been revoked.' };
     });
@@ -172,7 +204,6 @@ export async function projectRoutes(server: FastifyInstance) {
         const { id } = request.params as { id: string };
         const ctx = getTenantContext((request as any).user);
 
-        // Strict tenant-scoped ownership check (never let an OWNER delete another tenant's project)
         const project = await prisma.project.findFirst({
             where: ctx.isAdmin
                 ? { id, OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }] }
@@ -204,6 +235,7 @@ export async function projectRoutes(server: FastifyInstance) {
                 await tx.invoice.deleteMany({ where: { id: { in: invoiceIds } } });
             }
 
+            await tx.scopeChangeRequest.deleteMany({ where: { projectId: id } });
             await tx.scope.deleteMany({ where: { projectId: id } });
             await tx.project.delete({ where: { id } });
         });

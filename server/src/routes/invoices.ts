@@ -1,7 +1,9 @@
+import type { Invoice, Payment, Project } from '@prisma/client';
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../index';
 import { authenticate, getTenantContext } from '../utils/auth';
+import { allocateNextInvoiceNumber } from '../utils/workspace';
 import { sendProcessUpdateEmail } from '../services/emailService';
 import { getWebUrl } from '../utils/config';
 
@@ -40,6 +42,47 @@ const computeInvoiceBalance = (invoice: { amount: any; payments?: Array<{ amount
     const balance = Math.max(0, Number((total - paid).toFixed(2)));
     return { total, paid: Number(paid.toFixed(2)), balance };
 };
+
+function deliveryError(project: Project) {
+    if (!z.string().email().safeParse(project.clientEmail).success) return 'Add a valid client email to the project first.';
+    if (project.clientTokenRevokedAt || (project.clientTokenExpiresAt && project.clientTokenExpiresAt <= new Date())) {
+        return 'Renew the client portal link before sending an invoice.';
+    }
+}
+
+async function notifyClient(project: Project, invoice: Invoice & { payments: Payment[] }) {
+    try {
+        const web = new URL(getWebUrl());
+        const actionUrl = web.protocol === 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(web.hostname)
+            ? getWebUrl() + '/client/access/' + encodeURIComponent(project.clientAccessParam) + '#invoice-' + invoice.id
+            : undefined;
+        const currency = invoice.currency || (await prisma.workspaceSetting.findUnique({
+            where: { companyName: project.companyName || 'ws-' + project.userId },
+        }))?.currency || 'USD';
+        const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency, currencyDisplay: 'code' });
+        const { total, paid, balance } = computeInvoiceBalance(invoice);
+        const due = invoice.dueDate?.toLocaleDateString('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }) || 'Upon receipt';
+        const result = await sendProcessUpdateEmail({
+            to: project.clientEmail!,
+            category: 'INVOICE',
+            title: 'Invoice ' + (invoice.invoiceNumber || invoice.id.slice(0, 8)) + ' for ' + project.name,
+            projectName: project.name,
+            description: 'Balance due: ' + money.format(balance) + '. Due date: ' + due + '.',
+            metaDetails: [
+                { label: 'Invoice total', value: money.format(total) },
+                { label: 'Paid', value: money.format(paid) },
+                { label: 'Balance due', value: money.format(balance) },
+                { label: 'Due date', value: due },
+            ],
+            actionText: 'View invoice in client portal',
+            actionUrl,
+        });
+        if (!result.success || result.provider === 'simulated') return 'failed';
+        return actionUrl ? 'accepted' : 'accepted_without_link';
+    } catch {
+        return 'failed';
+    }
+}
 
 export async function invoiceRoutes(server: FastifyInstance) {
     // GET ALL INVOICES (Admin Only, scoped to workspace)
@@ -84,38 +127,51 @@ export async function invoiceRoutes(server: FastifyInstance) {
             return reply.code(404).send({ error: 'Project not found' });
         }
 
+        if (status === 'SENT') {
+            const error = deliveryError(project);
+            if (error) return reply.code(400).send({ error });
+        }
         const parsedDueDate = dueDate ? new Date(dueDate) : undefined;
-        const invoice = await prisma.invoice.create({
-            data: {
-                projectId,
-                amount,
-                status: status || 'DRAFT',
-                dueDate: parsedDueDate && !Number.isNaN(parsedDueDate.getTime()) ? parsedDueDate : undefined,
-                stripePaymentLink: stripePaymentLink || null,
-            },
-            include: {
-                project: { select: { id: true, name: true, clientEmail: true } },
-                payments: true,
-            },
+        const invoice = await prisma.$transaction(async (tx) => {
+            const allocated = await allocateNextInvoiceNumber(tx, ctx.tenantKey);
+            return tx.invoice.create({
+                data: {
+                    projectId,
+                    invoiceNumber: allocated.invoiceNumber,
+                    currency: allocated.currency,
+                    taxLabel: allocated.taxLabel,
+                    taxRate: allocated.taxRate,
+                    amount,
+                    status: status || 'DRAFT',
+                    dueDate: parsedDueDate && !Number.isNaN(parsedDueDate.getTime()) ? parsedDueDate : undefined,
+                    stripePaymentLink: stripePaymentLink || null,
+                },
+                include: {
+                    project: { select: { id: true, name: true, clientEmail: true } },
+                    payments: true,
+                },
+            });
         });
 
-        if (invoice.status === 'SENT' && project.clientEmail) {
-            sendProcessUpdateEmail({
-                to: project.clientEmail,
-                category: 'INVOICE',
-                title: `New Invoice for ${project.name}: ${Number(invoice.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
-                description: `A new invoice is available for review on project "${project.name}".`,
-                projectName: project.name,
-                metaDetails: [
-                    { label: 'Amount Due', value: Number(invoice.amount).toLocaleString('en-US', { minimumFractionDigits: 2 }) },
-                    { label: 'Due Date', value: invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'Upon Receipt' },
-                ],
-                actionText: 'Review Invoice in Client Portal',
-                actionUrl: `${getWebUrl()}/client/access/${project.clientAccessParam}`,
-            }).catch((err) => console.error('[Client Invoice Email Error]', err));
-        }
+        const emailStatus = invoice.status === 'SENT' ? await notifyClient(project, invoice) : undefined;
+        return { ...invoice, ...computeInvoiceBalance(invoice), emailStatus };
+    });
 
-        return { ...invoice, ...computeInvoiceBalance(invoice) };
+    server.post('/invoices/:id/send', { preHandler: [authenticate] }, async (request, reply) => {
+        const ctx = getTenantContext((request as any).user);
+        if (!ctx.isAdmin) return reply.code(403).send({ error: 'Admin access required' });
+        const { id } = request.params as { id: string };
+        const where = { id, project: tenantProjectWhere(ctx) };
+        const invoice = await prisma.invoice.findFirst({ where, include: { project: true, payments: true } });
+        if (!invoice) return reply.code(404).send({ error: 'Invoice not found' });
+        if (invoice.status === 'PAID') return reply.code(409).send({ error: 'Invoice already paid.' });
+        const error = deliveryError(invoice.project);
+        if (error) return reply.code(400).send({ error });
+        if (invoice.status === 'DRAFT') {
+            const published = await prisma.invoice.updateMany({ where: { ...where, status: 'DRAFT' }, data: { status: 'SENT' } });
+            if (!published.count) return reply.code(409).send({ error: 'Invoice changed. Refresh and try again.' });
+        }
+        return { emailStatus: await notifyClient(invoice.project, invoice) };
     });
 
     // UPDATE INVOICE (Admin Only, tenant verified)

@@ -9,7 +9,7 @@ import {
   Users, ExternalLink, Receipt, CreditCard,
   TrendingUp, UserCheck, Clock, Settings,
   MessageSquare, ClipboardList, Menu, X, LogOut,
-  BookOpen, Sparkles, PanelLeftClose, PanelLeftOpen
+  BookOpen, Sparkles, PanelLeftClose, PanelLeftOpen, FileSignature
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -83,6 +83,7 @@ export default function Sidebar({
         items: [
           { id: 'sales_dashboard', label: 'Sales overview', icon: TrendingUp },
           { id: 'leads', label: 'Pipeline', icon: Target, badge: counts.leads },
+          { id: 'proposals', label: 'Proposals', icon: FileSignature },
           { id: 'contacts', label: 'Clients', icon: Users },
           { id: 'approvals', label: 'Approvals', icon: Clock, badge: counts.approvals },
           { id: 'portal_preview', label: 'Client portal', icon: ExternalLink, tag: 'Live' },
@@ -145,6 +146,7 @@ export default function Sidebar({
         title: 'CRM & Clients',
         items: [
           { id: 'leads', label: 'Pipeline', icon: Target, badge: counts.leads },
+          { id: 'proposals', label: 'Proposals', icon: FileSignature },
           { id: 'contacts', label: 'Clients', icon: Users },
           { id: 'approvals', label: 'Approvals', icon: Clock, badge: counts.approvals },
         ],
@@ -240,7 +242,7 @@ export default function Sidebar({
 
       {/* Collapsible Attio-Style Light Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#E2E8F0] bg-white transition-all duration-200 ease-out md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#E2E8F0] bg-white transition-all duration-200 ease-out md:sticky md:top-0 md:h-screen md:shrink-0 md:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         } ${collapsed ? 'w-[68px]' : 'w-60'}`}
       >

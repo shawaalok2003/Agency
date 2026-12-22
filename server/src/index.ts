@@ -17,6 +17,11 @@ import { invoiceRoutes } from './routes/invoices';
 import { dailyReportRoutes } from './routes/dailyReports';
 import { messageRoutes } from './routes/messages';
 import { checkInRoutes } from './routes/checkins';
+import { workspaceRoutes } from './routes/workspace';
+import { uploadRoutes } from './routes/uploads';
+import { proposalRoutes } from './routes/proposals';
+import { timeEntryRoutes } from './routes/timeEntries';
+import { integrationRoutes } from './routes/integrations';
 import { sendOtpEmail } from './services/emailService';
 import { authenticate, getTenantContext } from './utils/auth';
 
@@ -107,6 +112,11 @@ const buildServer = async () => {
     server.register(dailyReportRoutes);
     server.register(messageRoutes);
     server.register(checkInRoutes);
+    server.register(workspaceRoutes);
+    server.register(uploadRoutes);
+    server.register(proposalRoutes);
+    server.register(timeEntryRoutes);
+    server.register(integrationRoutes);
 
     server.get('/health', async () => {
         return { status: 'ok', service: 'scopesync-api' };

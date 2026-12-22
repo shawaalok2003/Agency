@@ -1,5 +1,7 @@
 'use client';
 
+import { invoiceDeliveryMessage } from '@/src/utils/invoiceDelivery';
+import { formatMoney } from '@/src/utils/currency';
 import ScopeLoader from '@/app/components/ScopeLoader';
 import React, { useEffect, useState, useMemo } from 'react';
 import Image from 'next/image';
@@ -26,6 +28,9 @@ import AttendanceView from '@/app/components/AttendanceView';
 import TechDashboardView from '@/app/components/TechDashboardView';
 import LeadershipDashboardView from '@/app/components/LeadershipDashboardView';
 import ClientApprovalsView from '@/app/components/ClientApprovalsView';
+import WorkspaceSettingsView from '@/app/components/WorkspaceSettingsView';
+import ProposalsView from '@/app/components/ProposalsView';
+import IntegrationsPanel from '@/app/components/IntegrationsPanel';
 
 // --- Interfaces ---
 interface Scope {
@@ -43,6 +48,8 @@ interface Payment {
 }
 
 interface Invoice {
+    currency?: string | null;
+    invoiceNumber?: string | null;
     id: string;
     projectId: string;
     amount: number | string;
@@ -198,6 +205,10 @@ export default function Dashboard() {
     const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
     const [formData, setFormData] = useState<any>({});
     const [submitting, setSubmitting] = useState(false);
+    const [billingCurrency, setBillingCurrency] = useState('');
+    const [sendingInvoice, setSendingInvoice] = useState('');
+    const invoiceEmail = projects.find(p => p.id === formData.projectId)?.clientEmail;
+    const sendOnCreate = Boolean(invoiceEmail && !formData.saveDraft);
     const [invoiceFilter, setInvoiceFilter] = useState<string>('ALL');
     const [teamDepartmentFilter, setTeamDepartmentFilter] = useState<string>('ALL');
     const [teamSearchQuery, setTeamSearchQuery] = useState('');
@@ -273,13 +284,14 @@ export default function Dashboard() {
 
     const refreshAllData = async () => {
         try {
-            const [projRes, leadRes, contRes, taskRes, invRes, teamRes] = await Promise.all([
+            const [projRes, leadRes, contRes, taskRes, invRes, teamRes, settingsRes] = await Promise.all([
                 api.get('/projects').catch(() => ({ data: [] })),
                 api.get('/leads').catch(() => ({ data: [] })),
                 api.get('/contacts').catch(() => ({ data: [] })),
                 api.get('/tasks').catch(() => ({ data: [] })),
                 api.get('/invoices').catch(() => ({ data: [] })),
-                api.get('/team').catch(() => ({ data: [] }))
+                api.get('/team').catch(() => ({ data: [] })),
+                api.get('/workspace/settings').catch(() => ({ data: null }))
             ]);
 
             setProjects(projRes.data || []);
@@ -288,6 +300,7 @@ export default function Dashboard() {
             setTasks(taskRes.data || []);
             setInvoices(invRes.data || []);
             setTeam(teamRes.data || []);
+            setBillingCurrency(settingsRes.data?.currency || '');
         } finally {
             setLoading(false);
         }
@@ -480,6 +493,22 @@ export default function Dashboard() {
         }
     };
 
+    const sendInvoice = async (inv: Invoice) => {
+        const email = inv.project?.clientEmail;
+        if (!email || sendingInvoice || !confirm('Email invoice ' + (inv.invoiceNumber || inv.id.slice(0, 8)) +
+            ' for ' + formatMoney(inv.balance ?? inv.amount, inv.currency || billingCurrency) + ' to ' + email + '?')) return;
+        setSendingInvoice(inv.id);
+        try {
+            const { data } = await api.post('/invoices/' + inv.id + '/send');
+            alert(invoiceDeliveryMessage(data.emailStatus, email));
+        } catch (err: any) {
+            alert(err.response?.data?.error || 'Email could not be confirmed. Check the invoice before retrying.');
+        } finally {
+            setSendingInvoice('');
+            refreshAllData();
+        }
+    };
+
     // Delete invoice
     const handleDeleteInvoice = async (invoiceId: string) => {
         if (confirm('Delete this invoice?')) {
@@ -605,12 +634,14 @@ export default function Dashboard() {
                     dueDate: formData.dueDate || undefined
                 });
             } else if (modalType === 'invoice') {
-                await api.post('/invoices', {
+                const { data } = await api.post('/invoices', {
                     projectId: formData.projectId,
                     amount: parseFloat(formData.amount),
-                    status: formData.status || 'DRAFT',
+                    status: sendOnCreate ? 'SENT' : 'DRAFT',
                     dueDate: formData.dueDate || undefined
                 });
+                setInvoiceFilter('ALL');
+                if (sendOnCreate) alert(invoiceDeliveryMessage(data.emailStatus, data.project.clientEmail));
             } else if (modalType === 'team') {
                 const payload = {
                     name: formData.name,
@@ -764,7 +795,7 @@ export default function Dashboard() {
             { id: 'act-lead', label: 'Add Sales Lead', action: () => { setModalType('lead'); setIsCommandPaletteOpen(false); }, icon: Target },
             { id: 'act-client', label: 'Add Client Contact', action: () => { setModalType('contact'); setIsCommandPaletteOpen(false); }, icon: Users },
             { id: 'act-task', label: 'Create Project Task', action: () => { setModalType('task'); setIsCommandPaletteOpen(false); }, icon: CheckSquare },
-            { id: 'act-inv', label: 'Create Invoice', action: () => { setModalType('invoice'); setIsCommandPaletteOpen(false); }, icon: FileText },
+            { id: 'act-inv', label: 'Create Invoice', action: () => { setFormData({}); setModalType('invoice'); setIsCommandPaletteOpen(false); }, icon: FileText },
             { id: 'act-portal', label: 'Open Client Portal Preview', action: () => { router.push('/portal/preview'); setIsCommandPaletteOpen(false); }, icon: ExternalLink },
             { id: 'act-sett', label: 'Open Settings', action: () => { setActiveView('settings'); setIsCommandPaletteOpen(false); }, icon: Command }
         ].filter(a => a.label.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -1315,7 +1346,7 @@ export default function Dashboard() {
                                 alert('Please create at least one Project first to generate an invoice.');
                                 return;
                             }
-                            setModalType('invoice');
+                            setFormData({}); setModalType('invoice');
                         }}
                         className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
                     >
@@ -1336,7 +1367,7 @@ export default function Dashboard() {
                                     alert('Please create a project first.');
                                     return;
                                 }
-                                setModalType('invoice');
+                                setFormData({}); setModalType('invoice');
                             }}
                             className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm inline-flex items-center gap-1.5"
                         >
@@ -1379,12 +1410,12 @@ export default function Dashboard() {
 
                                         return (
                                             <tr key={inv.id} className="hover:bg-slate-100 transition-colors">
-                                                <td className="p-4 pl-6 font-mono font-bold text-slate-900">{inv.id.substring(0, 12)}</td>
+                                                <td className="p-4 pl-6 font-mono font-bold text-slate-900">{inv.invoiceNumber || inv.id.slice(0, 8)}</td>
                                                 <td className="p-4 text-slate-600 font-medium">{inv.project?.name || 'Project'}</td>
                                                 <td className="p-4 text-slate-600">{inv.project?.clientEmail || 'N/A'}</td>
-                                                <td className="p-4 font-mono text-slate-600">{formatINR(baseAmt)}</td>
-                                                <td className="p-4 font-mono text-emerald-700">{formatINR(paidAmt)}</td>
-                                                <td className="p-4 font-mono font-bold text-slate-900">{formatINR(balanceAmt)}</td>
+                                                <td className="p-4 font-mono text-slate-600">{formatMoney(baseAmt, inv.currency || billingCurrency)}</td>
+                                                <td className="p-4 font-mono text-emerald-700">{formatMoney(paidAmt, inv.currency || billingCurrency)}</td>
+                                                <td className="p-4 font-mono font-bold text-slate-900">{formatMoney(balanceAmt, inv.currency || billingCurrency)}</td>
                                                 <td className="p-4 text-slate-600">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : 'N/A'}</td>
                                                 <td className="p-4">
                                                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold border uppercase ${statusBadge}`}>
@@ -1393,6 +1424,14 @@ export default function Dashboard() {
                                                 </td>
                                                 <td className="p-4 text-right pr-6">
                                                     <div className="flex items-center justify-end gap-2">
+                                                        {inv.status !== 'PAID' && (
+                                                            <button type="button" disabled={!inv.project?.clientEmail || !!sendingInvoice}
+                                                                title={inv.project?.clientEmail || 'Add a client email to the project first'}
+                                                                onClick={() => sendInvoice(inv)}
+                                                                className="whitespace-nowrap rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50">
+                                                                {sendingInvoice === inv.id ? 'Sending?' : inv.status === 'DRAFT' ? 'Send to client' : 'Resend email'}
+                                                            </button>
+                                                        )}
                                                         {inv.status !== 'PAID' && (
                                                             <button
                                                                 onClick={() => {
@@ -2277,19 +2316,14 @@ export default function Dashboard() {
                     </div>
                 )}
 
+                {activeView === 'proposals' && (
+                    <ProposalsView leads={leads} />
+                )}
+
                 {activeView === 'settings' && (
-                    <div className="space-y-6 max-w-3xl">
-                        <TopNavBar title="Settings" subtitle="Agency branding, billing, and profile." />
-                        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-                            <div>
-                                <label className="text-xs text-slate-600 block mb-1">User Email</label>
-                                <input className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900" defaultValue={user?.email || ''} readOnly />
-                            </div>
-                            <div>
-                                <label className="text-xs text-slate-600 block mb-1">Subscription Plan</label>
-                                <input className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900" defaultValue={user?.plan || 'FREE'} readOnly />
-                            </div>
-                        </div>
+                    <div className="space-y-6">
+                        <WorkspaceSettingsView />
+                        <IntegrationsPanel />
                     </div>
                 )}
             </main>
@@ -2512,8 +2546,8 @@ export default function Dashboard() {
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="text-xs text-slate-600 block mb-1">Base Amount (₹) *</label>
-                                        <input
+                                        <label className="text-xs text-slate-600 block mb-1">Invoice total ({billingCurrency || 'workspace currency'}) *</label>
+                                        <input min="0.01" step="0.01"
                                             required
                                             type="number"
                                             placeholder="50000"
@@ -2534,6 +2568,17 @@ export default function Dashboard() {
                                             className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900"
                                         />
                                     </div>
+                                    {formData.projectId && (
+                                        <div className="rounded-xl bg-blue-50 p-3 text-xs text-blue-900">
+                                            {invoiceEmail ? (
+                                                <label className="flex items-start gap-2 break-all">
+                                                    <input type="checkbox" checked={sendOnCreate}
+                                                        onChange={e => setFormData({ ...formData, saveDraft: !e.target.checked })} />
+                                                    Publish to the client portal and email {invoiceEmail}
+                                                </label>
+                                            ) : 'No client email assigned. This invoice will stay private as a draft.'}
+                                        </div>
+                                    )}
                                 </>
                             )}
 
@@ -2757,6 +2802,7 @@ export default function Dashboard() {
                                 >
                                     {submitting
                                         ? 'Saving...'
+                                        : modalType === 'invoice' ? (sendOnCreate ? 'Create & email' : 'Save draft')
                                         : modalType === 'team'
                                             ? (editingTeamMember ? 'Update Member' : (formData.department === 'SALES' ? 'Add Sales Rep' : 'Add Team Member'))
                                             : 'Save'}
