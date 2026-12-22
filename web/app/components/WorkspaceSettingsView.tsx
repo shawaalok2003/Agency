@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { api } from '@/src/api/client';
-import { SUPPORTED_CURRENCIES, formatMoney } from '@/src/utils/currency';
+import { SUPPORTED_CURRENCIES, currencyLabel, formatMoney } from '@/src/utils/currency';
 import { Building2, CheckCircle2, Cloud, Hash, Palette, Percent, Save } from 'lucide-react';
 
 interface WorkspaceSettings {
@@ -232,7 +232,7 @@ export default function WorkspaceSettingsView({
             >
               {SUPPORTED_CURRENCIES.map((c) => (
                 <option key={c} value={c}>
-                  {c} &mdash; sample: {formatMoney(14500, c)}
+                  {currencyLabel(c)} &mdash; {formatMoney(14500, c)}
                 </option>
               ))}
             </select>

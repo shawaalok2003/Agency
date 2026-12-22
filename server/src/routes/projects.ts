@@ -7,6 +7,7 @@ import { authenticate, getTenantContext } from '../utils/auth';
 const createProjectSchema = z.object({
     name: z.string().trim().min(1, 'Project name is required').max(160),
     clientEmail: z.string().email('Valid client email is required').optional().or(z.literal('')),
+    tasks: z.array(z.string().trim().min(1).max(200)).max(100).optional(),
 });
 
 const updateProjectSchema = z.object({
@@ -35,6 +36,10 @@ export async function projectRoutes(server: FastifyInstance) {
                 clientEmail: result.data.clientEmail || null,
                 userId: ctx.userId,
                 companyName: ctx.tenantKey,
+                // A nested write rolls back the project if any initial task fails.
+                ...(result.data.tasks?.length ? {
+                    tasks: { create: result.data.tasks.map(title => ({ title })) },
+                } : {}),
             },
         });
     });

@@ -7,7 +7,7 @@ import {
     ExternalLink, AlertCircle, CheckCircle, ChevronRight, Filter
 } from 'lucide-react';
 import { api } from '@/src/api/client';
-import { formatINR, formatCompactINR } from '@/app/page';
+import { formatINR, formatCompactINR } from '@/src/utils/currency';
 import CheckInWidget from './CheckInWidget';
 
 interface SalesDashboardProps {

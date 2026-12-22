@@ -6,10 +6,10 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutGrid, Briefcase, CheckSquare, Calendar, Target,
-  Users, ExternalLink, Receipt, CreditCard,
+  Users, PanelsTopLeft, Receipt, CreditCard,
   TrendingUp, UserCheck, Clock, Settings,
   MessageSquare, ClipboardList, Menu, X, LogOut,
-  BookOpen, Sparkles, PanelLeftClose, PanelLeftOpen, FileSignature
+  BookOpen, Sparkles, PanelLeftClose, PanelLeftOpen, FileSignature, BarChart3, LayoutTemplate, Kanban
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -74,8 +74,10 @@ export default function Sidebar({
         items: [
           { id: 'dashboard', label: 'Overview', icon: LayoutGrid },
           { id: 'projects', label: 'Projects', icon: Briefcase, badge: counts.projects },
+          { id: 'templates', label: 'Templates', icon: LayoutTemplate },
           { id: 'tasks', label: 'Tasks', icon: CheckSquare, badge: counts.tasks },
           { id: 'calendar', label: 'Calendar', icon: Calendar },
+          { id: 'ai_studio', label: 'AI Studio', icon: Sparkles, tag: 'New' },
         ],
       },
       {
@@ -83,10 +85,11 @@ export default function Sidebar({
         items: [
           { id: 'sales_dashboard', label: 'Sales overview', icon: TrendingUp },
           { id: 'leads', label: 'Pipeline', icon: Target, badge: counts.leads },
+          { id: 'crm_board', label: 'Deal Board', icon: Kanban },
           { id: 'proposals', label: 'Proposals', icon: FileSignature },
           { id: 'contacts', label: 'Clients', icon: Users },
           { id: 'approvals', label: 'Approvals', icon: Clock, badge: counts.approvals },
-          { id: 'portal_preview', label: 'Client portal', icon: ExternalLink, tag: 'Live' },
+          { id: 'portal_preview', label: 'Client portal', icon: PanelsTopLeft, tag: 'Live' },
         ],
       },
       {
@@ -94,12 +97,14 @@ export default function Sidebar({
         items: [
           { id: 'finance', label: 'Invoices', icon: Receipt, badge: counts.invoices },
           { id: 'payments', label: 'Payments', icon: CreditCard },
+          { id: 'reports', label: 'Reports', icon: BarChart3 },
         ],
       },
       {
         title: 'Team',
         items: [
           { id: 'team', label: 'Members', icon: UserCheck, badge: counts.team },
+          { id: 'team_ops', label: 'Workload & Leave', icon: Users },
           { id: 'attendance', label: 'Attendance', icon: Clock },
           { id: 'daily_reports_feed', label: 'Daily reports', icon: ClipboardList },
           { id: 'team_chat', label: 'Team chat', icon: MessageSquare },
@@ -138,14 +143,17 @@ export default function Sidebar({
         items: [
           { id: 'leadership_dashboard', label: 'Overview', icon: LayoutGrid },
           { id: 'projects', label: 'Projects', icon: Briefcase, badge: counts.projects },
+          { id: 'templates', label: 'Templates', icon: LayoutTemplate },
           { id: 'tasks', label: 'Tasks', icon: CheckSquare, badge: counts.tasks },
           { id: 'calendar', label: 'Calendar', icon: Calendar },
+          { id: 'ai_studio', label: 'AI Studio', icon: Sparkles, tag: 'New' },
         ],
       },
       {
         title: 'CRM & Clients',
         items: [
           { id: 'leads', label: 'Pipeline', icon: Target, badge: counts.leads },
+          { id: 'crm_board', label: 'Deal Board', icon: Kanban },
           { id: 'proposals', label: 'Proposals', icon: FileSignature },
           { id: 'contacts', label: 'Clients', icon: Users },
           { id: 'approvals', label: 'Approvals', icon: Clock, badge: counts.approvals },
@@ -195,10 +203,6 @@ export default function Sidebar({
 
   const handleSelectView = (id: string) => {
     setIsOpen(false);
-    if (id === 'portal_preview') {
-      router.push('/portal/preview');
-      return;
-    }
     if (id === 'onboarding') {
       router.push('/onboarding');
       return;

@@ -10,13 +10,17 @@ async function run() {
     server.register(invoiceRoutes);
     server.register(deliverableRoutes);
     const project = { id: 'p', companyName: 'studio', name: 'Website', clientEmail: 'client@example.test', clientAccessParam: 'test-project' };
-    const settings = { invoicePrefix: 'INV', nextInvoiceSeq: 2, currency: 'INR' };
+    const settings = { invoicePrefix: 'INV', nextInvoiceSeq: 2, currency: 'USD' };
     let invoice: any;
     const messages: any[] = [];
     process.env.WEB_URL = 'https://portal.example.test';
     process.env.RESEND_API_KEY = 'test-only';
-    process.env.SMTP_USER = process.env.EMAIL_USER = '';
-    global.fetch = async (_, options) => {
+    process.env.RESEND_FROM = 'ScopeSync <billing@example.test>';
+    process.env.RESEND_REPLY_TO = 'support@example.test';
+    global.fetch = async (url, options) => {
+        assert.equal(url, 'https://api.resend.com/emails');
+        assert.equal(options?.method, 'POST');
+        assert.equal(new Headers(options?.headers).get('Authorization'), 'Bearer test-only');
         messages.push(JSON.parse(String(options?.body)));
         return new Response(JSON.stringify({ id: 'test' }), { status: messages.length === 2 ? 500 : 200 });
     };
@@ -42,15 +46,18 @@ async function run() {
         headers: { authorization: 'Bearer ' + signToken({ id: 'u', email: 'owner@example.test', role, companyName }) },
     });
     const portal = async () => (await server.inject('/client/access/test-project')).json().invoices;
-    const input = { projectId: 'p', amount: 1000, dueDate: '2026-12-25' };
+    const input = { currency: 'INR', projectId: 'p', amount: 1000, dueDate: '2026-12-25' };
     const send = '/invoices/inv1/send';
-    assert.equal((await post('/invoices', input)).statusCode, 200);
+    assert.equal((await post('/invoices', { ...input, currency: 'XYZ' })).statusCode, 400);
+    assert.equal((await post('/invoices', input)).json().currency, 'INR');
     assert.deepEqual(await portal(), []);
     assert.equal((await post(send, {}, 'TEAM_MEMBER')).statusCode, 403);
     assert.equal((await post(send, {}, 'OWNER', 'other')).statusCode, 404);
     assert.equal(messages.length, 0);
     assert.equal((await post(send, {})).json().emailStatus, 'accepted');
     assert.equal((await portal())[0].status, 'SENT');
+    assert.equal(messages[0].from, process.env.RESEND_FROM);
+    assert.equal(messages[0].reply_to, process.env.RESEND_REPLY_TO);
     assert.deepEqual(messages[0].to, [project.clientEmail]);
     assert.match(messages[0].html, /https:\/\/portal.example.test\/client\/access\/test-project#invoice-inv1/);
     assert.match(messages[0].text, /25 Dec 2026/);
@@ -60,6 +67,8 @@ async function run() {
     process.env.WEB_URL = 'http://localhost:3000';
     assert.equal((await post(send, {})).json().emailStatus, 'accepted_without_link');
     assert.ok(!messages[2].html.includes('localhost'));
+    delete process.env.RESEND_API_KEY;
+    assert.equal((await post(send, {})).json().emailStatus, 'failed');
     project.clientEmail = '';
     assert.equal((await post('/invoices', { ...input, status: 'SENT' })).statusCode, 400);
     assert.equal(messages.length, 3);

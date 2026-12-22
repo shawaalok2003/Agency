@@ -5,9 +5,10 @@
   "scripts": {
     "dev": "ts-node src/index.ts",
     "build": "tsc",
+    "test:resend": "ts-node src/scripts/test_resend.ts",
     "start": "node dist/index.js",
     "postinstall": "prisma generate",
-    "test": "tsc --noEmit && ts-node tests/security_checks.ts && ts-node tests/invoice_delivery.ts"
+    "test": "tsc --noEmit && ts-node tests/security_checks.ts && ts-node tests/invoice_delivery.ts && ts-node tests/chat_project.ts"
   },
   "keywords": [],
   "author": "",

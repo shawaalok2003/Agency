@@ -74,9 +74,23 @@ npm run dev
    - `RESEND_API_KEY="re_..."`
    - `RESEND_FROM="ScopeSync by Buildstead Studio <noreply@mail.scopesync.buildsteadstudio.com>"`
    - `RESEND_REPLY_TO="buildsteadstudio@gmail.com"`
-3. Test email delivery via `GET /api/test-email?to=<your-email>`.
+3. Run `npm run test:resend -w server` from the repository root to send a test to Resend's simulated delivery address. Check the message ID in the Resend dashboard. Acceptance does not confirm inbox delivery.
+4. Restart the API after changing the environment. ScopeSync uses Resend exclusively and reports failed submissions without retrying over SMTP.
 
-*(If `RESEND_API_KEY` is not set, the server falls back to SMTP when configured.)*
+## Create projects from Team chat
+
+Paste the contents of [ScopeSync-roadmap.txt](ScopeSync-roadmap.txt) into Team chat, or use a short brief like this one.
+
+```text
+/project Cafe website
+Client email: contact@example.com
+- Design the homepage
+- Check the mobile menu
+```
+
+Press Enter or select Preview. Use Shift+Enter for line breaks. Edit the brief and review the workspace preview before selecting Create project. The client email is optional. Each remaining line becomes a to-do task. A project can start with up to 100 tasks, with 200 characters per title.
+
+You can also use Project from text or choose Create project under an existing message. The project is visible to workspace members even when the original message was private. Creating it sends no chat message or client email.
 
 ## Local checks
 

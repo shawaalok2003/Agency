@@ -8,7 +8,7 @@ import {
     Filter, RefreshCw, Send, ShieldCheck
 } from 'lucide-react';
 import { api } from '@/src/api/client';
-import { formatINR } from '@/app/page';
+import { formatINR } from '@/src/utils/currency';
 
 interface DailyReportsAdminFeedProps {
     user: any;

@@ -10,7 +10,6 @@ const ALLOWED_MIME_TYPES = new Set([
     'image/jpeg',
     'image/webp',
     'image/gif',
-    'image/svg+xml',
     'application/pdf',
     'video/mp4',
     'application/zip',
@@ -59,7 +58,7 @@ export async function uploadRoutes(server: FastifyInstance) {
         }
 
         if (!ALLOWED_MIME_TYPES.has(parsed.data.contentType.toLowerCase())) {
-            return reply.code(400).send({ error: 'Unsupported file type. Upload PNG, JPG, WebP, GIF, SVG, PDF, MP4, or ZIP.' });
+            return reply.code(400).send({ error: 'Unsupported file type. Upload PNG, JPG, WebP, GIF, PDF, MP4, or ZIP.' });
         }
 
         const project = await prisma.project.findFirst({

@@ -15,6 +15,7 @@ const createLeadSchema = z.object({
     assignedToEmail: z.string().email().optional().or(z.literal('')).nullable(),
     assignedToName: z.string().trim().max(120).optional().nullable(),
     priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
+    followUpAt: z.string().optional().nullable(),
     notes: z.string().max(5000).optional().nullable(),
 });
 
@@ -68,11 +69,22 @@ export async function leadRoutes(server: FastifyInstance) {
                 assignedToEmail,
                 assignedToName,
                 priority: result.data.priority || 'MEDIUM',
+                followUpAt: result.data.followUpAt ? new Date(result.data.followUpAt) : null,
                 notes: result.data.notes || null,
                 ownerId: ctx.userId,
                 companyName: ctx.tenantKey,
             },
         });
+
+        prisma.leadActivity.create({
+            data: {
+                leadId: lead.id,
+                companyName: ctx.tenantKey,
+                type: 'CREATED',
+                message: `Lead created in stage ${lead.status}.`,
+                actorName: ctx.name || ctx.email,
+            },
+        }).catch(() => {});
 
         if (assignedToEmail) {
             prisma.teamMember.updateMany({
@@ -116,6 +128,18 @@ export async function leadRoutes(server: FastifyInstance) {
             where: { id },
             data: { status: parsed.data.status },
         });
+
+        if (parsed.data.status !== existing.status) {
+            prisma.leadActivity.create({
+                data: {
+                    leadId: id,
+                    companyName: ctx.tenantKey,
+                    type: 'STAGE',
+                    message: `Moved from ${existing.status} → ${parsed.data.status}.`,
+                    actorName: ctx.name || ctx.email,
+                },
+            }).catch(() => {});
+        }
 
         // Only increment won stats when transitioning into WON for the first time
         if (parsed.data.status === 'WON' && existing.status !== 'WON' && lead.assignedToEmail) {

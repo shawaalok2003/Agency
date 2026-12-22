@@ -31,3 +31,51 @@ export const formatFileSize = (bytes?: number | null): string => {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
+
+export function formatINR(amount: number | string, currency = 'INR'): string {
+  return formatMoney(amount, currency);
+}
+
+export function formatCompactMoney(amount: number | string, currency = 'USD'): string {
+  const num = typeof amount === 'string' ? parseFloat(amount) || 0 : amount;
+  const code = (currency || 'USD').toUpperCase();
+  const locale = LOCALE_MAP[code] || 'en-US';
+  if (code === 'INR') {
+    if (num >= 10000000) return `₹${(num / 10000000).toFixed(2)}Cr`;
+    if (num >= 100000) return `₹${(num / 100000).toFixed(2)}L`;
+    if (num >= 1000) return `₹${(num / 1000).toFixed(1)}K`;
+    return formatMoney(num, 'INR');
+  }
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: code,
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(Number.isFinite(num) ? num : 0);
+  } catch {
+    return formatMoney(num, code);
+  }
+}
+
+export function formatCompactINR(amount: number | string, currency = 'INR'): string {
+  return formatCompactMoney(amount, currency);
+}
+
+export const currencyLabel = (code: string) =>
+  code === 'INR' ? 'INR - Indian rupee (₹)' : code;
+
+export function invoiceTotals(
+  invoices: { amount: number | string; currency?: string | null; status: string; balance?: number }[],
+  fallback: string,
+  paid: boolean,
+) {
+  const totals = new Map<string, number>();
+  for (const invoice of invoices) {
+    if ((invoice.status === 'PAID') !== paid) continue;
+    const code = invoice.currency || fallback;
+    const amount = paid ? invoice.amount : invoice.balance ?? invoice.amount;
+    totals.set(code, (totals.get(code) || 0) + Number(amount));
+  }
+  return Array.from(totals, ([code, value]) => formatMoney(value, code)).join(' / ') || formatMoney(0, fallback);
+}

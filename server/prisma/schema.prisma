@@ -40,6 +40,9 @@ model WorkspaceSetting {
   taxRate        Decimal  @default(0.00) @db.Decimal(5, 2)
   invoicePrefix  String   @default("INV")
   nextInvoiceSeq Int      @default(1)
+  gstin          String?
+  upiId          String?
+  upiPayeeName   String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 }
@@ -52,6 +55,9 @@ model Project {
   clientTokenExpiresAt DateTime?
   clientTokenRevokedAt DateTime?
   clientRequireOtp     Boolean              @default(false)
+  githubRepo           String?
+  startDate            DateTime?
+  targetEndDate        DateTime?
   userId               String
   companyName          String?
   createdAt            DateTime             @default(now())
@@ -238,6 +244,9 @@ model Invoice {
   currency          String?
   taxLabel          String?
   taxRate           Decimal?      @db.Decimal(5, 2)
+  taxMode           String        @default("NONE") // NONE | CGST_SGST | IGST
+  clientGstin       String?
+  hsnSacCode        String?
   amount            Decimal
   status            InvoiceStatus @default(DRAFT)
   stripePaymentLink String?
@@ -274,14 +283,75 @@ model Lead {
   assignedToEmail  String?
   assignedToName   String?
   notes            String?
-  priority         String?    @default("MEDIUM")
+  priority         String?        @default("MEDIUM")
+  followUpAt       DateTime?
   ownerId          String
   companyName      String?
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
-  owner            User       @relation(fields: [ownerId], references: [id])
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  owner            User           @relation(fields: [ownerId], references: [id])
+  activities       LeadActivity[]
 
   @@index([companyName])
+  @@index([followUpAt])
+}
+
+model LeadActivity {
+  id          String   @id @default(uuid())
+  leadId      String
+  companyName String
+  type        String   @default("NOTE") // CREATED | STAGE | NOTE | FOLLOWUP | WON
+  message     String
+  actorName   String
+  createdAt   DateTime @default(now())
+  lead        Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+}
+
+model ProjectTemplate {
+  id                    String   @id @default(uuid())
+  companyName           String
+  name                  String
+  description           String?
+  defaultTasksJson      String   @default("[]")
+  defaultScopeItemsJson String   @default("[]")
+  defaultPrice          Decimal  @default(0.00) @db.Decimal(12, 2)
+  createdAt             DateTime @default(now())
+
+  @@index([companyName])
+}
+
+model LeaveRequest {
+  id          String   @id @default(uuid())
+  companyName String
+  userId      String
+  userName    String
+  userEmail   String
+  startDate   DateTime
+  endDate     DateTime
+  reason      String
+  status      String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  reviewedBy  String?
+  createdAt   DateTime @default(now())
+
+  @@index([companyName, status])
+  @@index([userId, startDate])
+}
+
+model RecurringInvoice {
+  id          String    @id @default(uuid())
+  companyName String
+  projectId   String
+  amount      Decimal   @db.Decimal(12, 2)
+  currency    String    @default("INR")
+  interval    String    @default("MONTHLY") // WEEKLY | MONTHLY | QUARTERLY
+  nextRunAt   DateTime
+  lastRunAt   DateTime?
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  @@index([companyName, active, nextRunAt])
 }
 
 model Contact {
@@ -318,16 +388,34 @@ model TeamMember {
 }
 
 model Task {
-  id        String    @id @default(uuid())
-  projectId String
-  title     String
-  status    String    @default("TODO")
-  assignee  String?
-  dueDate   DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  subtasks  Subtask[]
-  project   Project   @relation(fields: [projectId], references: [id])
+  id              String        @id @default(uuid())
+  projectId       String
+  title           String
+  status          String        @default("TODO")
+  priority        String        @default("MEDIUM")
+  assignee        String?
+  startDate       DateTime?
+  dueDate         DateTime?
+  dependsOnTaskId String?
+  recurrence      String        @default("NONE") // NONE | DAILY | WEEKLY | MONTHLY
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  subtasks        Subtask[]
+  comments        TaskComment[]
+  project         Project       @relation(fields: [projectId], references: [id])
+}
+
+model TaskComment {
+  id          String   @id @default(uuid())
+  taskId      String
+  companyName String
+  authorName  String
+  authorEmail String
+  content     String
+  createdAt   DateTime @default(now())
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
 }
 
 model Subtask {

@@ -22,6 +22,8 @@ import { uploadRoutes } from './routes/uploads';
 import { proposalRoutes } from './routes/proposals';
 import { timeEntryRoutes } from './routes/timeEntries';
 import { integrationRoutes } from './routes/integrations';
+import { agencyOpsRoutes } from './routes/agencyOps';
+import { aiRoutes } from './routes/ai';
 import { sendOtpEmail } from './services/emailService';
 import { authenticate, getTenantContext } from './utils/auth';
 
@@ -117,6 +119,8 @@ const buildServer = async () => {
     server.register(proposalRoutes);
     server.register(timeEntryRoutes);
     server.register(integrationRoutes);
+    server.register(agencyOpsRoutes);
+    server.register(aiRoutes);
 
     server.get('/health', async () => {
         return { status: 'ok', service: 'scopesync-api' };
@@ -133,7 +137,7 @@ const buildServer = async () => {
             return reply.code(400).send({ error: 'Provide a valid ?to=email parameter' });
         }
         const res = await sendOtpEmail(to.trim().toLowerCase(), '000000', 'ScopeSync email configuration test');
-        return res;
+        return reply.code(res.success ? 200 : 502).send(res);
     });
 
     return server;

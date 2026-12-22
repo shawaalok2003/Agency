@@ -11,11 +11,17 @@ const auth_1 = require("../utils/auth");
 const createProjectSchema = zod_1.z.object({
     name: zod_1.z.string().trim().min(1, 'Project name is required').max(160),
     clientEmail: zod_1.z.string().email('Valid client email is required').optional().or(zod_1.z.literal('')),
+    tasks: zod_1.z.array(zod_1.z.string().trim().min(1).max(200)).max(100).optional(),
 });
 const updateProjectSchema = zod_1.z.object({
     name: zod_1.z.string().trim().min(1).max(160).optional(),
     clientEmail: zod_1.z.string().email().optional().or(zod_1.z.literal('')),
     status: zod_1.z.enum(['ACTIVE', 'COMPLETED', 'ARCHIVED']).optional(),
+});
+const portalSettingsSchema = zod_1.z.object({
+    clientTokenExpiresAt: zod_1.z.string().optional().nullable(),
+    revoked: zod_1.z.boolean().optional(),
+    clientRequireOtp: zod_1.z.boolean().optional(),
 });
 async function projectRoutes(server) {
     server.post('/projects', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
@@ -24,48 +30,39 @@ async function projectRoutes(server) {
             return reply.code(400).send({ error: result.error.errors[0]?.message || 'Invalid project data' });
         }
         const ctx = (0, auth_1.getTenantContext)(request.user);
-        const project = await index_1.prisma.project.create({
+        return index_1.prisma.project.create({
             data: {
                 name: result.data.name,
                 clientEmail: result.data.clientEmail || null,
                 userId: ctx.userId,
                 companyName: ctx.tenantKey,
+                // A nested write rolls back the project if any initial task fails.
+                ...(result.data.tasks?.length ? {
+                    tasks: { create: result.data.tasks.map(title => ({ title })) },
+                } : {}),
             },
         });
-        return project;
     });
     server.get('/projects', { preHandler: [auth_1.authenticate] }, async (request) => {
         const ctx = (0, auth_1.getTenantContext)(request.user);
-        const projects = await index_1.prisma.project.findMany({
+        return index_1.prisma.project.findMany({
             where: {
-                OR: [
-                    { companyName: ctx.tenantKey },
-                    { userId: ctx.userId },
-                ],
+                OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }],
             },
             orderBy: { updatedAt: 'desc' },
             include: {
-                invoices: {
-                    include: { payments: true },
-                },
-                tasks: {
-                    include: { subtasks: true },
-                    orderBy: { createdAt: 'desc' },
-                },
+                invoices: { include: { payments: true } },
+                tasks: { include: { subtasks: true }, orderBy: { createdAt: 'desc' } },
                 deliverables: {
                     include: { approvals: { orderBy: { createdAt: 'desc' } } },
                     orderBy: { version: 'desc' },
                 },
-                scopes: {
-                    orderBy: { version: 'desc' },
-                    take: 1,
-                },
+                scopes: { orderBy: { version: 'desc' }, take: 1 },
                 _count: {
-                    select: { deliverables: true, invoices: true, tasks: true },
+                    select: { deliverables: true, invoices: true, tasks: true, changeRequests: true },
                 },
             },
         });
-        return projects;
     });
     server.get('/projects/:id', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
         const { id } = request.params;
@@ -73,13 +70,17 @@ async function projectRoutes(server) {
         const project = await index_1.prisma.project.findFirst({
             where: {
                 id,
-                OR: [
-                    { companyName: ctx.tenantKey },
-                    { userId: ctx.userId },
-                ],
+                OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }],
             },
             include: {
-                scopes: { orderBy: { version: 'desc' } },
+                scopes: {
+                    orderBy: { version: 'desc' },
+                    include: {
+                        items: { orderBy: { sortOrder: 'asc' } },
+                        approvals: { orderBy: { approvedAt: 'desc' } },
+                    },
+                },
+                changeRequests: { orderBy: { createdAt: 'desc' } },
                 deliverables: {
                     include: { approvals: { orderBy: { createdAt: 'desc' } } },
                     orderBy: { version: 'desc' },
@@ -94,9 +95,8 @@ async function projectRoutes(server) {
                 },
             },
         });
-        if (!project) {
+        if (!project)
             return reply.code(404).send({ error: 'Project not found' });
-        }
         return project;
     });
     server.patch('/projects/:id', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
@@ -107,18 +107,11 @@ async function projectRoutes(server) {
             return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid update payload' });
         }
         const existing = await index_1.prisma.project.findFirst({
-            where: {
-                id,
-                OR: [
-                    { companyName: ctx.tenantKey },
-                    { userId: ctx.userId },
-                ],
-            },
+            where: { id, OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }] },
         });
-        if (!existing) {
+        if (!existing)
             return reply.code(404).send({ error: 'Project not found' });
-        }
-        const project = await index_1.prisma.project.update({
+        return index_1.prisma.project.update({
             where: { id },
             data: {
                 ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
@@ -126,7 +119,51 @@ async function projectRoutes(server) {
                 ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
             },
         });
-        return project;
+    });
+    // Update Client Portal Security Controls (expiry date, revoke/restore, email OTP gate)
+    server.patch('/projects/:id/portal-settings', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
+        const { id } = request.params;
+        const ctx = (0, auth_1.getTenantContext)(request.user);
+        if (!ctx.isAdmin) {
+            return reply.code(403).send({ error: 'Only workspace admins can manage client portal security.' });
+        }
+        const parsed = portalSettingsSchema.safeParse(request.body);
+        if (!parsed.success) {
+            return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid portal settings' });
+        }
+        const existing = await index_1.prisma.project.findFirst({
+            where: { id, OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }] },
+        });
+        if (!existing)
+            return reply.code(404).send({ error: 'Project not found' });
+        const parsedExpiry = parsed.data.clientTokenExpiresAt === null
+            ? null
+            : parsed.data.clientTokenExpiresAt
+                ? new Date(parsed.data.clientTokenExpiresAt)
+                : undefined;
+        const updated = await index_1.prisma.project.update({
+            where: { id },
+            data: {
+                ...(parsedExpiry !== undefined && (parsedExpiry === null || !Number.isNaN(parsedExpiry.getTime()))
+                    ? { clientTokenExpiresAt: parsedExpiry }
+                    : {}),
+                ...(parsed.data.revoked !== undefined
+                    ? { clientTokenRevokedAt: parsed.data.revoked ? new Date() : null }
+                    : {}),
+                ...(parsed.data.clientRequireOtp !== undefined
+                    ? { clientRequireOtp: parsed.data.clientRequireOtp }
+                    : {}),
+            },
+            select: {
+                id: true,
+                name: true,
+                clientAccessParam: true,
+                clientTokenExpiresAt: true,
+                clientTokenRevokedAt: true,
+                clientRequireOtp: true,
+            },
+        });
+        return updated;
     });
     // Rotate (revoke old & regenerate) client portal magic-link token
     server.post('/projects/:id/client-token/rotate', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
@@ -136,28 +173,27 @@ async function projectRoutes(server) {
             return reply.code(403).send({ error: 'Only workspace admins can rotate client portal links.' });
         }
         const existing = await index_1.prisma.project.findFirst({
-            where: {
-                id,
-                OR: [
-                    { companyName: ctx.tenantKey },
-                    { userId: ctx.userId },
-                ],
-            },
+            where: { id, OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }] },
         });
-        if (!existing) {
+        if (!existing)
             return reply.code(404).send({ error: 'Project not found' });
-        }
         const updated = await index_1.prisma.project.update({
             where: { id },
-            data: { clientAccessParam: crypto_1.default.randomUUID() },
-            select: { id: true, name: true, clientAccessParam: true },
+            data: { clientAccessParam: crypto_1.default.randomUUID(), clientTokenRevokedAt: null },
+            select: {
+                id: true,
+                name: true,
+                clientAccessParam: true,
+                clientTokenExpiresAt: true,
+                clientTokenRevokedAt: true,
+                clientRequireOtp: true,
+            },
         });
         return { success: true, project: updated, message: 'Previous client portal link has been revoked.' };
     });
     server.delete('/projects/:id', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
         const { id } = request.params;
         const ctx = (0, auth_1.getTenantContext)(request.user);
-        // Strict tenant-scoped ownership check (never let an OWNER delete another tenant's project)
         const project = await index_1.prisma.project.findFirst({
             where: ctx.isAdmin
                 ? { id, OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }] }
@@ -185,6 +221,7 @@ async function projectRoutes(server) {
                 await tx.payment.deleteMany({ where: { invoiceId: { in: invoiceIds } } });
                 await tx.invoice.deleteMany({ where: { id: { in: invoiceIds } } });
             }
+            await tx.scopeChangeRequest.deleteMany({ where: { projectId: id } });
             await tx.scope.deleteMany({ where: { projectId: id } });
             await tx.project.delete({ where: { id } });
         });

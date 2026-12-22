@@ -8,7 +8,7 @@ import {
     Calendar, AlertCircle
 } from 'lucide-react';
 import CheckInWidget from './CheckInWidget';
-import { formatINR } from '../page';
+import { formatINR } from '@/src/utils/currency';
 
 interface LeadershipDashboardViewProps {
     user: any;

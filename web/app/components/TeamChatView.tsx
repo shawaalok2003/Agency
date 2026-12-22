@@ -1,18 +1,21 @@
 'use client';
 
+import Link from 'next/link';
+import ChatProjectDialog, { projectCommand } from './ChatProjectDialog';
 import ScopeLoader from '@/app/components/ScopeLoader';
 import React, { useState, useEffect, useRef } from 'react';
 import {
     MessageSquare, Send, Hash, Users, User, ShieldCheck,
-    Clock, RefreshCw, Paperclip, CheckCheck, Smile, Trash2
+    FolderPlus, X, Trash2, Clock, RefreshCw, Paperclip, CheckCheck, Smile
 } from 'lucide-react';
 import { api } from '@/src/api/client';
 
 interface TeamChatViewProps {
     user: any;
+    onProjectCreated: () => Promise<void>;
 }
 
-export default function TeamChatView({ user }: TeamChatViewProps) {
+export default function TeamChatView({ user, onProjectCreated }: TeamChatViewProps) {
     const [channels, setChannels] = useState([
         { id: 'general', name: 'general-announcements', department: 'ALL', desc: 'Company-wide updates & team wins' },
         { id: 'sales', name: 'sales-pipeline', department: 'SALES', desc: 'Deal closures, leads & targets' },
@@ -30,6 +33,9 @@ export default function TeamChatView({ user }: TeamChatViewProps) {
     const [messages, setMessages] = useState<any[]>([]);
     const [initialLoad, setInitialLoad] = useState(true);
     const [messageInput, setMessageInput] = useState('');
+    const [draft, setDraft] = useState<{ brief: string; fromComposer: boolean } | null>(null);
+    const [created, setCreated] = useState<{ id: string; name: string; count: number } | null>(null);
+    const isProject = projectCommand.test(messageInput);
     const [sending, setSending] = useState(false);
     const messagesContainerRef = useRef<HTMLDivElement>(null);
 
@@ -93,6 +99,10 @@ export default function TeamChatView({ user }: TeamChatViewProps) {
     const handleSendMessage = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!messageInput.trim() || sending) return;
+        if (isProject) {
+            setDraft({ brief: messageInput, fromComposer: true });
+            return;
+        }
 
         setSending(true);
         try {
@@ -124,6 +134,16 @@ export default function TeamChatView({ user }: TeamChatViewProps) {
 
     return (
         <div className="space-y-4">
+            {draft && (
+                <ChatProjectDialog brief={draft.brief} onClose={() => setDraft(null)}
+                    onCreated={(project, count) => {
+                        if (draft.fromComposer) setMessageInput('');
+                        setDraft(null);
+                        setCreated({ id: project.id, name: project.name, count });
+                        void onProjectCreated();
+                    }}
+                />
+            )}
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 pb-3 border-b border-slate-200">
                 <div>
@@ -134,12 +154,23 @@ export default function TeamChatView({ user }: TeamChatViewProps) {
                         Connected workspace for {user?.companyName || user?.email?.split('@')[0]} • Cross-department chat &amp; direct messages.
                     </p>
                 </div>
+                <button type="button" onClick={() => setDraft({ brief: messageInput, fromComposer: true })}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+                    <FolderPlus size={16} /> Project from text
+                </button>
             </div>
+            {created && (
+                <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+                    <span className="min-w-0 flex-1 break-words">{created.name} created with {created.count} {created.count === 1 ? 'task' : 'tasks'}.</span>
+                    <Link className="font-semibold underline" href={'/projects/' + created.id}>Open project</Link>
+                    <button aria-label="Dismiss project confirmation" onClick={() => setCreated(null)}><X size={15} /></button>
+                </div>
+            )}
 
             {/* Main Chat Interface */}
             <div className="h-[calc(100vh-170px)] min-h-[480px] max-h-[660px] bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col md:flex-row shadow-2xl">
                 {/* Left Channels / Direct Message Sidebar */}
-                <div className="w-full md:w-72 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0">
+                <div className="w-full max-h-36 md:max-h-none md:w-72 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0">
                     <div className="p-4 space-y-6 overflow-y-auto">
                         {/* Company Badge */}
                         <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
@@ -247,7 +278,7 @@ export default function TeamChatView({ user }: TeamChatViewProps) {
                     </div>
 
                     {/* Current User Footnote */}
-                    <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center gap-2 text-xs">
+                    <div className="p-3 bg-slate-50 border-t border-slate-200 hidden md:flex items-center gap-2 text-xs">
                         <div className="w-7 h-7 rounded-lg bg-indigo-600/20 text-indigo-700 flex items-center justify-center font-bold text-xs">
                             {(user?.name || user?.email || 'A').charAt(0).toUpperCase()}
                         </div>
@@ -259,7 +290,7 @@ export default function TeamChatView({ user }: TeamChatViewProps) {
                 </div>
 
                 {/* Right Chat Conversation Box */}
-                <div className="flex-1 flex flex-col justify-between bg-white">
+                <div className="min-h-0 min-w-0 flex-1 flex flex-col justify-between bg-white">
                     {/* Channel / Conversation Header */}
                     <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                         <div className="flex items-center gap-2.5">
@@ -343,7 +374,7 @@ export default function TeamChatView({ user }: TeamChatViewProps) {
                                             </div>
 
                                             <div
-                                                className={`p-3.5 rounded-2xl text-xs leading-relaxed ${
+                                                className={`whitespace-pre-wrap break-words p-3.5 rounded-2xl text-xs leading-relaxed ${
                                                     isSelf
                                                         ? 'bg-blue-600 text-white rounded-tr-none shadow-md shadow-indigo-600/20'
                                                         : 'bg-slate-50 border border-slate-200 text-slate-600 rounded-tl-none'
@@ -351,6 +382,10 @@ export default function TeamChatView({ user }: TeamChatViewProps) {
                                             >
                                                 {msg.content}
                                             </div>
+                                            <button type="button" onClick={() => setDraft({ brief: msg.content, fromComposer: false })}
+                                                className="inline-flex items-center gap-1 px-1 py-1 text-[11px] font-medium text-blue-700 hover:underline">
+                                                <FolderPlus size={13} /> Create project
+                                            </button>
                                         </div>
                                     </div>
                                 );
@@ -361,8 +396,15 @@ export default function TeamChatView({ user }: TeamChatViewProps) {
                     {/* Chat Input Composer */}
                     <form onSubmit={handleSendMessage} className="p-4 bg-slate-50 border-t border-slate-200">
                         <div className="flex items-center gap-2">
-                            <input
-                                type="text"
+                            <textarea
+                                aria-label="Chat message or project command"
+                                rows={Math.min(5, messageInput.split('\n').length)}
+                                onKeyDown={event => {
+                                    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                                        event.preventDefault();
+                                        event.currentTarget.form?.requestSubmit();
+                                    }
+                                }}
                                 placeholder={
                                     activeDirectUser
                                         ? `Message ${activeDirectUser.name || activeDirectUser.email}...`
@@ -370,7 +412,7 @@ export default function TeamChatView({ user }: TeamChatViewProps) {
                                 }
                                 value={messageInput}
                                 onChange={(e) => setMessageInput(e.target.value)}
-                                className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs text-slate-900 placeholder-gray-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                                className="min-w-0 flex-1 resize-none bg-white border border-slate-200 rounded-xl px-4 py-3 text-xs text-slate-900 placeholder-gray-500 focus:outline-none focus:border-indigo-500 transition-colors"
                             />
 
                             <button
@@ -378,10 +420,12 @@ export default function TeamChatView({ user }: TeamChatViewProps) {
                                 disabled={!messageInput.trim() || sending}
                                 className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-md disabled:opacity-40 flex items-center gap-1.5"
                             >
-                                <Send size={14} />
-                                <span className="hidden sm:inline">Send</span>
+                                {isProject ? <><FolderPlus size={14} /> Preview</> : <><Send size={14} /><span className="sr-only sm:not-sr-only">Send</span></>}
                             </button>
                         </div>
+                        <p className="mt-2 text-[11px] text-slate-600">
+                            {isProject ? 'Enter previews the project. Shift+Enter adds a task line.' : 'Type /project followed by a name to create a project. Shift+Enter adds a new line.'}
+                        </p>
                     </form>
                 </div>
             </div>

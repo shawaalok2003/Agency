@@ -1,13 +1,59 @@
 import crypto from 'crypto';
+import dns from 'dns/promises';
+import net from 'net';
 import { prisma } from '../index';
 
-const isPrivateHost = (hostname: string): boolean => {
-    const h = hostname.toLowerCase();
-    if (h === 'localhost' || h === '127.0.0.1' || h === '::1' || h.endsWith('.local')) return true;
-    if (/^10\./.test(h) || /^192\.168\./.test(h) || /^169\.254\./.test(h)) return true;
-    const match172 = h.match(/^172\.(\d+)\./);
-    if (match172 && Number(match172[1]) >= 16 && Number(match172[1]) <= 31) return true;
+const isPrivateIpv4 = (ip: string): boolean => {
+    const parts = ip.split('.').map(Number);
+    if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // Carrier-grade NAT
     return false;
+};
+
+export const isPrivateHost = (hostname: string): boolean => {
+    const h = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (
+        h === 'localhost' ||
+        h === 'metadata.google.internal' ||
+        h === '0.0.0.0' ||
+        h === '::1' ||
+        h === '::' ||
+        h.endsWith('.local') ||
+        h.endsWith('.internal')
+    ) {
+        return true;
+    }
+    // Block numeric/hex obfuscated IPv4 hostnames (e.g. 2130706433 or 0x7f000001)
+    if (/^(0x[0-9a-f]+|\d+)$/i.test(h)) return true;
+    // Unwrap IPv6-mapped IPv4 addresses (e.g. ::ffff:127.0.0.1)
+    if (h.startsWith('::ffff:')) {
+        const mapped = h.slice(7);
+        if (net.isIPv4(mapped)) return isPrivateIpv4(mapped);
+        return true;
+    }
+    if (net.isIPv6(h)) {
+        if (h.startsWith('fe80:') || h.startsWith('fc') || h.startsWith('fd')) return true;
+        return false;
+    }
+    if (net.isIPv4(h)) return isPrivateIpv4(h);
+    return false;
+};
+
+const resolvesToSafeIp = async (rawUrl: string): Promise<boolean> => {
+    try {
+        const parsed = new URL(rawUrl);
+        if (isPrivateHost(parsed.hostname)) return false;
+        const records = await dns.lookup(parsed.hostname, { all: true });
+        if (!records.length) return false;
+        return records.every((rec) => !isPrivateHost(rec.address));
+    } catch {
+        return false;
+    }
 };
 
 export const isSafeWebhookUrl = (rawUrl: string): boolean => {
@@ -52,6 +98,7 @@ export const dispatchWorkspaceWebhook = async (
                 .filter((ep) => ep.events === 'ALL' || ep.events.split(',').map((e) => e.trim()).includes(event))
                 .map(async (ep) => {
                     if (!isSafeWebhookUrl(ep.url)) return;
+                    if (!(await resolvesToSafeIp(ep.url))) return;
 
                     const isSlack = ep.url.includes('hooks.slack.com');
                     const bodyObj = isSlack
@@ -71,6 +118,7 @@ export const dispatchWorkspaceWebhook = async (
                     try {
                         const res = await fetch(ep.url, {
                             method: 'POST',
+                            redirect: 'manual',
                             headers: {
                                 'Content-Type': 'application/json',
                                 'X-ScopeSync-Event': event,

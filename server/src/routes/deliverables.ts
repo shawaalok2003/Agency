@@ -218,7 +218,6 @@ export async function deliverableRoutes(server: FastifyInstance) {
         return {
             success: true,
             maskedEmail,
-            ...(process.env.NODE_ENV !== 'production' && (delivery as any).simulated ? { devOtp: otp } : {}),
         };
     });
 

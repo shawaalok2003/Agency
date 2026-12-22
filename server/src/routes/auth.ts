@@ -87,12 +87,10 @@ export async function authRoutes(server: FastifyInstance) {
             return reply.code(502).send({ error: 'Unable to send verification email right now.' });
         }
 
-        const isProd = process.env.NODE_ENV === 'production';
         return {
             success: true,
             message: 'Verification code sent.',
-            provider: (delivery as any).provider || 'simulated',
-            ...(!isProd && (delivery as any).simulated ? { devOtp: otp } : {}),
+            provider: delivery.provider,
         };
     });
 
@@ -131,7 +129,6 @@ export async function authRoutes(server: FastifyInstance) {
         const normalizedEmail = parsed.data.email.toLowerCase().trim();
         const user = await prisma.user.findUnique({ where: { email: normalizedEmail }, select: { id: true, email: true } });
 
-        let devOtp: string | undefined;
         if (user) {
             const key = `reset:${normalizedEmail}`;
             const otp = crypto.randomInt(100000, 1000000).toString();
@@ -144,16 +141,12 @@ export async function authRoutes(server: FastifyInstance) {
             });
 
             const resetUrl = `${getWebUrl()}/forgot-password?email=${encodeURIComponent(normalizedEmail)}`;
-            const delivery = await sendPasswordResetEmail(normalizedEmail, otp, resetUrl);
-            if (process.env.NODE_ENV !== 'production' && (delivery as any).simulated) {
-                devOtp = otp;
-            }
+            await sendPasswordResetEmail(normalizedEmail, otp, resetUrl);
         }
 
         return {
             success: true,
             message: 'If an account exists for that email, a password reset code has been sent.',
-            ...(devOtp ? { devOtp } : {}),
         };
     });
 

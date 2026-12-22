@@ -13,8 +13,10 @@ import Sidebar from '@/app/components/Sidebar';
 import ScopeV2Panel from '@/app/components/ScopeV2Panel';
 import DeliverableUploadForm from '@/app/components/DeliverableUploadModal';
 import TimeMarginPanel from '@/app/components/TimeMarginPanel';
+import ProjectBoardGantt from '@/app/components/ProjectBoardGantt';
 import { invoiceDeliveryMessage } from '@/src/utils/invoiceDelivery';
-import { formatFileSize, formatMoney } from '@/src/utils/currency';
+import InvoiceCurrency from '@/app/components/InvoiceCurrency';
+import { formatFileSize, formatMoney, invoiceTotals } from '@/src/utils/currency';
 import Link from 'next/link';
 
 // --- Interfaces ---
@@ -76,6 +78,7 @@ interface Project {
     clientTokenExpiresAt?: string | null;
     clientTokenRevokedAt?: string | null;
     clientRequireOtp?: boolean;
+    githubRepo?: string | null;
     scopes: Scope[];
     changeRequests?: any[];
     deliverables: Deliverable[];
@@ -92,7 +95,7 @@ export default function ProjectDetails() {
     const [project, setProject] = useState<Project | null>(null);
     const [user, setUser] = useState<any>(null);
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState<'overview' | 'tasks' | 'deliverables' | 'scope' | 'time' | 'invoices' | 'code'>('overview');
+    const [activeTab, setActiveTab] = useState<'overview' | 'tasks' | 'board' | 'deliverables' | 'scope' | 'time' | 'invoices' | 'code'>('overview');
 
     // Forms & Modals
     const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
@@ -109,6 +112,7 @@ export default function ProjectDetails() {
     const [newDeliverableUrl, setNewDeliverableUrl] = useState('');
     const [newDeliverableNotes, setNewDeliverableNotes] = useState('');
     const [creatingInvoice, setCreatingInvoice] = useState(false);
+    const [invoiceCurrency, setInvoiceCurrency] = useState('');
     const [newInvoiceAmount, setNewInvoiceAmount] = useState('');
     const [workspaceCurrency, setWorkspaceCurrency] = useState('USD');
 
@@ -242,10 +246,12 @@ export default function ProjectDetails() {
             const { data } = await api.post('/invoices', {
                 projectId: project.id,
                 amount: parseFloat(newInvoiceAmount),
+                currency: invoiceCurrency || workspaceCurrency,
                 status: project.clientEmail ? 'SENT' : 'DRAFT'
             });
             if (project.clientEmail) alert(invoiceDeliveryMessage(data.emailStatus, data.project.clientEmail));
             setNewInvoiceAmount('');
+            setInvoiceCurrency('');
             await fetchProject();
         } catch (err: any) {
             alert(err.response?.data?.error || 'Failed to generate invoice');
@@ -305,8 +311,6 @@ export default function ProjectDetails() {
 
     // Calculations based strictly on real project data
     const totalScopeValue = project.scopes?.reduce((sum, s) => sum + (parseFloat(s.price.toString()) || 0), 0) || 0;
-    const invoicedAmount = project.invoices?.reduce((sum, i) => sum + (parseFloat(i.amount.toString()) || 0), 0) || 0;
-    const paidAmount = project.invoices?.filter(i => i.status === 'PAID').reduce((sum, i) => sum + (parseFloat(i.amount.toString()) || 0), 0) || 0;
     const completedTasksCount = project.tasks?.filter(t => t.status === 'DONE').length || 0;
     const totalTasksCount = project.tasks?.length || 0;
     const taskProgressPct = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
@@ -368,7 +372,7 @@ export default function ProjectDetails() {
                                 <Download size={14} /> Export .ics
                             </button>
                             <Link
-                                href="/portal/preview"
+                                href={'/?view=portal_preview&project=' + encodeURIComponent(project.id)}
                                 className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-xs font-bold transition-all"
                             >
                                 <ExternalLink size={14} /> Preview Portal
@@ -389,6 +393,7 @@ export default function ProjectDetails() {
                         {[
                             { id: 'overview', label: 'Overview', icon: LayoutGrid },
                             { id: 'tasks', label: 'Tasks', icon: ListTodo, badge: totalTasksCount },
+                            { id: 'board', label: 'Board & Gantt', icon: Calendar },
                             { id: 'deliverables', label: 'Deliverables', icon: Layers, badge: project.deliverables?.length || 0 },
                             { id: 'scope', label: 'Scope of Work', icon: FileText, badge: project.scopes?.length || 0 },
                             { id: 'time', label: 'Time & Margin', icon: Clock },
@@ -440,7 +445,7 @@ export default function ProjectDetails() {
                                 <div className="bg-white border border-slate-200 p-5 rounded-2xl">
                                     <span className="text-[10px] font-bold uppercase text-slate-600">Contract Scope</span>
                                     <div className="text-2xl font-bold text-slate-900 mt-1 mb-2 font-mono">
-                                        ₹{totalScopeValue.toLocaleString('en-IN')}
+                                        {formatMoney(totalScopeValue, workspaceCurrency)}
                                     </div>
                                     <div className="text-xs text-slate-600">
                                         {project.scopes?.length || 0} locked milestones
@@ -450,7 +455,7 @@ export default function ProjectDetails() {
                                 <div className="bg-white border border-slate-200 p-5 rounded-2xl">
                                     <span className="text-[10px] font-bold uppercase text-slate-600">Collected (Paid)</span>
                                     <div className="text-2xl font-bold text-emerald-700 mt-1 mb-2 font-mono">
-                                        ₹{paidAmount.toLocaleString('en-IN')}
+                                        {invoiceTotals(project.invoices, workspaceCurrency, true)}
                                     </div>
                                     <div className="text-xs text-slate-600">
                                         {project.invoices?.filter(i => i.status === 'PAID').length || 0} paid invoices
@@ -460,7 +465,7 @@ export default function ProjectDetails() {
                                 <div className="bg-white border border-slate-200 p-5 rounded-2xl">
                                     <span className="text-[10px] font-bold uppercase text-slate-600">Pending Billing</span>
                                     <div className="text-2xl font-bold text-amber-700 mt-1 mb-2 font-mono">
-                                        ₹{(invoicedAmount - paidAmount).toLocaleString('en-IN')}
+                                        {invoiceTotals(project.invoices, workspaceCurrency, false)}
                                     </div>
                                     <div className="text-xs text-slate-600">
                                         Unpaid client balances
@@ -657,17 +662,28 @@ export default function ProjectDetails() {
                         <TimeMarginPanel projectId={project.id} currency={workspaceCurrency} />
                     )}
 
+                    {/* --- TAB: BOARD, GANTT & GITHUB --- */}
+                    {activeTab === 'board' && (
+                        <ProjectBoardGantt
+                            projectId={project.id}
+                            initialGithubRepo={project.githubRepo}
+                            tasks={project.tasks || []}
+                            onRefresh={fetchProject}
+                        />
+                    )}
+
                     {/* --- TAB 5: INVOICES --- */}
                     {activeTab === 'invoices' && (
                         <div className="space-y-6">
                             <div className="bg-white border border-slate-200 rounded-2xl p-6">
                                 <h3 className="text-sm font-bold text-slate-900 mb-2">Create Project Invoice</h3>
                                 <p className="mb-3 text-xs text-slate-600">{project.clientEmail ? 'Publish to the portal and email ' + project.clientEmail : 'No client email assigned. Save as a private draft.'}</p>
-                                <form onSubmit={handleCreateInvoice} className="flex gap-3">
+                                <form onSubmit={handleCreateInvoice} className="flex flex-wrap gap-3">
+                                    <InvoiceCurrency value={invoiceCurrency || workspaceCurrency} onChange={setInvoiceCurrency} />
                                     <input
                                         required
                                         type="number"
-                                        min="0.01" step="0.01" placeholder={'Amount in ' + workspaceCurrency}
+                                        min="0.01" step="0.01" placeholder={'Amount in ' + (invoiceCurrency || workspaceCurrency)}
                                         value={newInvoiceAmount}
                                         onChange={(e) => setNewInvoiceAmount(e.target.value)}
                                         className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none"
@@ -676,7 +692,7 @@ export default function ProjectDetails() {
                                         disabled={creatingInvoice} type="submit"
                                         className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs"
                                     >
-                                        {creatingInvoice ? 'Saving?' : project.clientEmail ? 'Create & email' : 'Save draft'}
+                                        {creatingInvoice ? 'Saving...' : project.clientEmail ? 'Create & email' : 'Save draft'}
                                     </button>
                                 </form>
                             </div>

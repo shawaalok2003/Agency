@@ -3,11 +3,12 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../index';
 import { authenticate, getTenantContext } from '../utils/auth';
-import { allocateNextInvoiceNumber } from '../utils/workspace';
+import { allocateNextInvoiceNumber, SUPPORTED_CURRENCIES } from '../utils/workspace';
 import { sendProcessUpdateEmail } from '../services/emailService';
 import { getWebUrl } from '../utils/config';
 
 const createInvoiceSchema = z.object({
+    currency: z.enum(SUPPORTED_CURRENCIES).optional(),
     projectId: z.string().min(1, 'projectId is required'),
     amount: z.coerce.number().positive('Amount must be greater than 0').max(100000000),
     status: z.enum(['DRAFT', 'SENT', 'PAID', 'OVERDUE']).optional(),
@@ -77,7 +78,7 @@ async function notifyClient(project: Project, invoice: Invoice & { payments: Pay
             actionText: 'View invoice in client portal',
             actionUrl,
         });
-        if (!result.success || result.provider === 'simulated') return 'failed';
+        if (!result.success) return 'failed';
         return actionUrl ? 'accepted' : 'accepted_without_link';
     } catch {
         return 'failed';
@@ -138,7 +139,7 @@ export async function invoiceRoutes(server: FastifyInstance) {
                 data: {
                     projectId,
                     invoiceNumber: allocated.invoiceNumber,
-                    currency: allocated.currency,
+                    currency: result.data.currency ?? allocated.currency,
                     taxLabel: allocated.taxLabel,
                     taxRate: allocated.taxRate,
                     amount,

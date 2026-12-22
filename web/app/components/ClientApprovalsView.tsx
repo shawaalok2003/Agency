@@ -9,6 +9,7 @@ import {
     AlertTriangle, Sparkles, Folder
 } from 'lucide-react';
 import { api } from '@/src/api/client';
+import { safeHref } from '@/src/utils/safeUrl';
 
 export interface ApprovalRecord {
     id: string;
@@ -496,7 +497,7 @@ export default function ClientApprovalsView({
                                         <div>
                                             <span className="text-slate-600 uppercase tracking-wider text-[10px] font-bold block mb-1">Deliverable Asset</span>
                                             <a
-                                                href={deliverable.fileUrl}
+                                                href={safeHref(deliverable.fileUrl) || '#'}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 className="inline-flex items-center justify-between w-full p-2.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-700 hover:text-indigo-700 text-xs font-semibold transition-all group/btn"

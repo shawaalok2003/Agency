@@ -8,7 +8,7 @@ import {
     FileText, User, RefreshCw, Paperclip
 } from 'lucide-react';
 import { api } from '@/src/api/client';
-import { formatINR } from '@/app/page';
+import { formatINR } from '@/src/utils/currency';
 
 interface DailyTrackerProps {
     user: any;

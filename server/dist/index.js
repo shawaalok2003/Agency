@@ -21,6 +21,13 @@ const invoices_1 = require("./routes/invoices");
 const dailyReports_1 = require("./routes/dailyReports");
 const messages_1 = require("./routes/messages");
 const checkins_1 = require("./routes/checkins");
+const workspace_1 = require("./routes/workspace");
+const uploads_1 = require("./routes/uploads");
+const proposals_1 = require("./routes/proposals");
+const timeEntries_1 = require("./routes/timeEntries");
+const integrations_1 = require("./routes/integrations");
+const agencyOps_1 = require("./routes/agencyOps");
+const ai_1 = require("./routes/ai");
 const emailService_1 = require("./services/emailService");
 const auth_2 = require("./utils/auth");
 const getAllowedOrigins = () => {
@@ -108,6 +115,13 @@ const buildServer = async () => {
     server.register(dailyReports_1.dailyReportRoutes);
     server.register(messages_1.messageRoutes);
     server.register(checkins_1.checkInRoutes);
+    server.register(workspace_1.workspaceRoutes);
+    server.register(uploads_1.uploadRoutes);
+    server.register(proposals_1.proposalRoutes);
+    server.register(timeEntries_1.timeEntryRoutes);
+    server.register(integrations_1.integrationRoutes);
+    server.register(agencyOps_1.agencyOpsRoutes);
+    server.register(ai_1.aiRoutes);
     server.get('/health', async () => {
         return { status: 'ok', service: 'scopesync-api' };
     });
@@ -122,7 +136,7 @@ const buildServer = async () => {
             return reply.code(400).send({ error: 'Provide a valid ?to=email parameter' });
         }
         const res = await (0, emailService_1.sendOtpEmail)(to.trim().toLowerCase(), '000000', 'ScopeSync email configuration test');
-        return res;
+        return reply.code(res.success ? 200 : 502).send(res);
     });
     return server;
 };

@@ -13,6 +13,9 @@ const updateSettingsSchema = z.object({
     taxLabel: z.string().trim().min(1).max(30).optional(),
     taxRate: z.coerce.number().min(0).max(50).optional(),
     invoicePrefix: z.string().trim().regex(/^[A-Za-z0-9-]{1,10}$/, 'Prefix must be 1-10 letters, numbers, or dashes').optional(),
+    gstin: z.string().trim().max(20).optional().or(z.literal('')).nullable(),
+    upiId: z.string().trim().max(100).optional().or(z.literal('')).nullable(),
+    upiPayeeName: z.string().trim().max(100).optional().or(z.literal('')).nullable(),
 });
 
 export async function workspaceRoutes(server: FastifyInstance) {
@@ -62,6 +65,9 @@ export async function workspaceRoutes(server: FastifyInstance) {
                 ...(data.taxLabel !== undefined ? { taxLabel: data.taxLabel } : {}),
                 ...(data.taxRate !== undefined ? { taxRate: data.taxRate } : {}),
                 ...(data.invoicePrefix !== undefined ? { invoicePrefix: data.invoicePrefix.toUpperCase() } : {}),
+                ...(data.gstin !== undefined ? { gstin: data.gstin || null } : {}),
+                ...(data.upiId !== undefined ? { upiId: data.upiId || null } : {}),
+                ...(data.upiPayeeName !== undefined ? { upiPayeeName: data.upiPayeeName || null } : {}),
             },
         });
 

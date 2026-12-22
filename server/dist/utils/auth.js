@@ -10,6 +10,9 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 const resolveJwtSecret = () => {
     const secret = process.env.JWT_SECRET?.trim();
     if (secret && secret.length >= 16) {
+        if (secret.length < 32) {
+            console.warn('[Security Warning] JWT_SECRET is shorter than 32 characters. Rotate to a 32-byte random hex string.');
+        }
         return secret;
     }
     if (IS_PROD) {

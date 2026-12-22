@@ -1,5 +1,3 @@
-import nodemailer from 'nodemailer';
-
 const escapeHtml = (input: string): string =>
     String(input || '')
         .replace(/&/g, '&amp;')
@@ -7,42 +5,6 @@ const escapeHtml = (input: string): string =>
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
-
-const getSmtpConfig = () => {
-    const host = (process.env.SMTP_HOST || process.env.EMAIL_HOST || 'smtp.gmail.com').trim();
-    const port = parseInt(process.env.SMTP_PORT || process.env.EMAIL_PORT || '587', 10);
-    const user = (process.env.SMTP_USER || process.env.EMAIL_USER || '').trim();
-    const pass = (process.env.SMTP_PASS || process.env.EMAIL_PASS || '').trim();
-    const from = process.env.EMAIL_FROM?.trim() || (user ? `ScopeSync by Buildstead Studio <${user}>` : '');
-    const isConfigured = Boolean(user && pass && pass !== 'your-16-character-app-password' && pass !== 'your_16_character_app_password');
-
-    return { host, port, user, pass, from, isConfigured };
-};
-
-const getResendConfig = () => {
-    const apiKey = process.env.RESEND_API_KEY?.trim() || '';
-    const from = process.env.RESEND_FROM?.trim() || 'ScopeSync by Buildstead Studio <onboarding@resend.dev>';
-    const replyTo = process.env.RESEND_REPLY_TO?.trim() || undefined;
-    return { apiKey, from, replyTo, isConfigured: Boolean(apiKey) };
-};
-
-function createTransporter(portNumber: number) {
-    const config = getSmtpConfig();
-    return nodemailer.createTransport({
-        host: config.host,
-        port: portNumber,
-        secure: portNumber === 465,
-        requireTLS: portNumber === 587,
-        auth: {
-            user: config.user,
-            pass: config.pass,
-        },
-        family: 4,
-        connectionTimeout: 10000,
-        greetingTimeout: 10000,
-        socketTimeout: 15000,
-    } as any);
-}
 
 interface OutboundEmail {
     to: string;
@@ -52,84 +14,43 @@ interface OutboundEmail {
     replyTo?: string;
 }
 
-async function sendViaResend(payload: OutboundEmail) {
-    const resend = getResendConfig();
-    if (!resend.isConfigured) {
-        return null;
-    }
+async function deliverEmail(payload: OutboundEmail) {
+    const apiKey = process.env.RESEND_API_KEY?.trim();
+    const from = process.env.RESEND_FROM?.trim();
+    const replyTo = payload.replyTo || process.env.RESEND_REPLY_TO?.trim();
+    const fail = (error: string) => {
+        console.warn('[Resend]', error);
+        return { success: false, provider: 'resend', error } as const;
+    };
+    if (!apiKey || apiKey === 're_your_resend_api_key_here') return fail('RESEND_API_KEY is missing.');
+    if (!from) return fail('RESEND_FROM is missing.');
 
     try {
-        const body: Record<string, any> = {
-            from: resend.from,
-            to: [payload.to],
-            subject: payload.subject,
-            text: payload.text,
-            html: payload.html,
-        };
-        const resolvedReplyTo = payload.replyTo || resend.replyTo;
-        if (resolvedReplyTo) {
-            body.reply_to = resolvedReplyTo;
-        }
-
-        const res = await fetch('https://api.resend.com/emails', {
+        const response = await fetch('https://api.resend.com/emails', {
             method: 'POST',
+            signal: AbortSignal.timeout(15000),
             headers: {
-                Authorization: `Bearer ${resend.apiKey}`,
+                Authorization: 'Bearer ' + apiKey,
                 'Content-Type': 'application/json',
+                'User-Agent': 'ScopeSync/1.0',
             },
-            body: JSON.stringify(body),
+            body: JSON.stringify({
+                from,
+                to: [payload.to],
+                subject: payload.subject,
+                text: payload.text,
+                html: payload.html,
+                reply_to: replyTo || undefined,
+            }),
         });
-        const data: any = await res.json();
-        if (res.ok) {
-            console.log(`[Resend] Email delivered to ${payload.to}. MessageId: ${data.id}`);
-            return { success: true, messageId: data.id, provider: 'resend' as const };
-        }
-        console.warn(`[Resend] Request failed:`, data?.name || data?.message || res.status);
-        return { success: false, error: data?.message || 'Resend API request failed', provider: 'resend' as const };
-    } catch (resendErr: any) {
-        console.warn(`[Resend] Network error:`, resendErr.message);
-        return { success: false, error: resendErr.message, provider: 'resend' as const };
+        if (!response.ok) return fail('Resend rejected the request (HTTP ' + response.status + ').');
+        const data = await response.json() as { id?: string };
+        if (!data || typeof data.id !== 'string' || !data.id.trim()) return fail('Missing Resend message ID.');
+        console.info('[Resend] Accepted message', data.id);
+        return { success: true, provider: 'resend', messageId: data.id } as const;
+    } catch {
+        return fail('Could not confirm acceptance by Resend.');
     }
-}
-
-async function deliverEmail(payload: OutboundEmail) {
-    // 1. Primary: Resend HTTPS API (Port 443)
-    const resendResult = await sendViaResend(payload);
-    if (resendResult?.success) {
-        return resendResult;
-    }
-
-    // 2. Optional Fallback: SMTP via environment variables (no hardcoded credentials)
-    const config = getSmtpConfig();
-    if (config.isConfigured) {
-        const mailOptions = {
-            from: config.from,
-            replyTo: payload.replyTo || config.user,
-            to: payload.to,
-            subject: payload.subject,
-            text: payload.text,
-            html: payload.html,
-        };
-
-        try {
-            const info = await createTransporter(587).sendMail(mailOptions);
-            console.log(`[SMTP 587] Email delivered to ${payload.to}. MessageId: ${info.messageId}`);
-            return { success: true, messageId: info.messageId, provider: 'smtp' as const };
-        } catch (err587: any) {
-            try {
-                const info = await createTransporter(465).sendMail(mailOptions);
-                console.log(`[SMTP 465] Email delivered to ${payload.to}. MessageId: ${info.messageId}`);
-                return { success: true, messageId: info.messageId, provider: 'smtp' as const };
-            } catch (err465: any) {
-                console.error(`[SMTP] Delivery failed on ports 587 and 465:`, err465.message);
-                return { success: false, error: `Email delivery failed: ${err465.message}` };
-            }
-        }
-    }
-
-    // 3. Development simulation when no email provider is configured
-    console.log(`[ScopeSync Email Simulation] To: ${payload.to} | Subject: ${payload.subject}`);
-    return { success: true, simulated: true, provider: 'simulated' as const };
 }
 
 function emailTemplateWrapper(contentHtml: string, previewText: string = ''): string {

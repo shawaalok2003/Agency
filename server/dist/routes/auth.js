@@ -70,12 +70,10 @@ async function authRoutes(server) {
         if (!delivery.success) {
             return reply.code(502).send({ error: 'Unable to send verification email right now.' });
         }
-        const isProd = process.env.NODE_ENV === 'production';
         return {
             success: true,
             message: 'Verification code sent.',
-            provider: delivery.provider || 'simulated',
-            ...(!isProd && delivery.simulated ? { devOtp: otp } : {}),
+            provider: delivery.provider,
         };
     });
     // 1b. Verify email OTP
@@ -108,7 +106,6 @@ async function authRoutes(server) {
         }
         const normalizedEmail = parsed.data.email.toLowerCase().trim();
         const user = await index_1.prisma.user.findUnique({ where: { email: normalizedEmail }, select: { id: true, email: true } });
-        let devOtp;
         if (user) {
             const key = `reset:${normalizedEmail}`;
             const otp = crypto_1.default.randomInt(100000, 1000000).toString();
@@ -119,15 +116,11 @@ async function authRoutes(server) {
                 data: { email: key, otp: hashed, expiresAt },
             });
             const resetUrl = `${(0, config_1.getWebUrl)()}/forgot-password?email=${encodeURIComponent(normalizedEmail)}`;
-            const delivery = await (0, emailService_1.sendPasswordResetEmail)(normalizedEmail, otp, resetUrl);
-            if (process.env.NODE_ENV !== 'production' && delivery.simulated) {
-                devOtp = otp;
-            }
+            await (0, emailService_1.sendPasswordResetEmail)(normalizedEmail, otp, resetUrl);
         }
         return {
             success: true,
             message: 'If an account exists for that email, a password reset code has been sent.',
-            ...(devOtp ? { devOtp } : {}),
         };
     });
     // 1d. Reset Password with 6-digit recovery code

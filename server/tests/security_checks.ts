@@ -11,6 +11,7 @@ import {
     verifyToken,
     parseCookies,
 } from '../src/utils/auth';
+import { csvEscape, isPrivateHost, isSafeWebhookUrl } from '../src/utils/webhooks';
 
 const runSecurityUnitTests = () => {
     let passed = 0;
@@ -97,6 +98,28 @@ const runSecurityUnitTests = () => {
     test('parseCookies extracts scopesync_token cleanly', () => {
         const parsed = parseCookies('foo=bar; scopesync_token=abc%2Edef%2Eghi; theme=dark');
         assert.strictEqual(parsed.scopesync_token, 'abc.def.ghi');
+    });
+
+    test('isPrivateHost blocks loopback, metadata, mapped IPv6, and obfuscated IPs', () => {
+        for (const host of ['localhost', '127.0.0.1', '0.0.0.0', '169.254.169.254', '10.0.0.1', '192.168.1.1', '172.16.0.5', '::1', '::ffff:127.0.0.1', 'fe80::1', 'metadata.google.internal', '2130706433', '0x7f000001']) {
+            assert.strictEqual(isPrivateHost(host), true, `Expected private host to be blocked: ${host}`);
+        }
+        assert.strictEqual(isPrivateHost('hooks.slack.com'), false);
+    });
+
+    test('isSafeWebhookUrl blocks private SSRF targets and allows public HTTPS', () => {
+        assert.strictEqual(isSafeWebhookUrl('http://127.0.0.1:4000/internal'), false);
+        assert.strictEqual(isSafeWebhookUrl('http://169.254.169.254/latest/meta-data'), false);
+        assert.strictEqual(isSafeWebhookUrl('https://[::ffff:127.0.0.1]/hook'), false);
+        assert.strictEqual(isSafeWebhookUrl('javascript:alert(1)'), false);
+        assert.strictEqual(isSafeWebhookUrl('https://hooks.slack.com/services/T00/B00/XXX'), true);
+    });
+
+    test('csvEscape neutralizes Excel/Sheets formula injection', () => {
+        assert.strictEqual(csvEscape('=SUM(A1:A2)'), "'=SUM(A1:A2)");
+        assert.strictEqual(csvEscape('+cmd|calc'), "'+cmd|calc");
+        assert.strictEqual(csvEscape('@alert'), "'@alert");
+        assert.strictEqual(csvEscape('Acme Studio'), 'Acme Studio');
     });
 
     console.log(`\nALL ${passed} SECURITY UNIT TESTS PASSED.`);
