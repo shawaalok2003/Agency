@@ -54,7 +54,8 @@ function AuthFormInner() {
           localStorage.setItem('token', data.token);
           if (data.user) localStorage.setItem('user', JSON.stringify(data.user));
           setSuccessMessage('Signed in with Google. Redirecting...');
-          setTimeout(() => router.push(isLogin ? '/' : '/onboarding'), 250);
+          const nextRoute = typeof data.isNewUser === 'boolean' ? (data.isNewUser ? '/onboarding' : '/') : (isLogin ? '/' : '/onboarding');
+          setTimeout(() => router.push(nextRoute), 250);
         } else {
           setError('Google authentication failed. No access token received.');
         }
@@ -105,8 +106,12 @@ function AuthFormInner() {
     setSuccessMessage('');
 
     const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError('Please enter a valid work email address.');
+      return;
+    }
+    if (isLogin && !password) {
+      setError('Please enter your password.');
       return;
     }
     if (!isLogin && password.length < 8) {

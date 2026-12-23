@@ -76,29 +76,39 @@ export default function CrmPipelineView({
 
   const openLeadHistory = async (lead: Lead) => {
     setSelectedLead(lead);
+    setActivities([]);
+    setNoteText('');
+    setError('');
     setFollowUpDate(lead.followUpAt ? new Date(lead.followUpAt).toISOString().slice(0, 10) : '');
     try {
       const { data } = await api.get(`/leads/${lead.id}/activities`);
       setActivities(data || []);
     } catch {
       setActivities([]);
+      setError('Could not load lead history.');
     }
   };
 
   const moveLeadToStage = async (leadId: string, nextStage: string) => {
+    const current = leads.find((l) => l.id === leadId);
+    if (current && (current.status || 'NEW').toUpperCase() === nextStage) return;
     setError('');
     setOverrides((curr) => ({ ...curr, [leadId]: nextStage }));
     try {
       await api.patch(`/leads/${leadId}/status`, { status: nextStage });
-      onRefresh?.();
+      if (selectedLead?.id === leadId) {
+        setSelectedLead((prev) => (prev ? { ...prev, status: nextStage } : prev));
+      }
+      await onRefresh?.();
       await reloadFollowups();
     } catch {
+      setError('Could not update lead stage.');
+    } finally {
       setOverrides((curr) => {
         const copy = { ...curr };
         delete copy[leadId];
         return copy;
       });
-      setError('Could not update lead stage.');
     }
   };
 
@@ -110,7 +120,7 @@ export default function CrmPipelineView({
       const { data } = await api.post(`/leads/${selectedLead.id}/activities`, {
         type: noteType,
         message: noteText.trim(),
-        followUpAt: followUpDate ? new Date(followUpDate).toISOString() : undefined,
+        followUpAt: followUpDate ? new Date(followUpDate).toISOString() : null,
       });
       setActivities((curr) => [data, ...curr]);
       setNoteText('');
@@ -242,8 +252,19 @@ export default function CrmPipelineView({
               <div>
                 <h3 className="text-[15px] font-semibold text-[#0F172A]">{selectedLead.name}</h3>
                 <p className="text-[12px] text-[#64748B]">
-                  {selectedLead.company || 'Direct lead'} · Stage: {selectedLead.status}
+                  {selectedLead.company || 'Direct lead'}
                 </p>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <label htmlFor="lead-stage-select" className="text-[11px] font-medium text-[#64748B]">Stage:</label>
+                  <select
+                    id="lead-stage-select"
+                    value={(selectedLead.status || 'NEW').toUpperCase()}
+                    onChange={(e) => moveLeadToStage(selectedLead.id, e.target.value)}
+                    className="h-7 rounded-md border border-[#E2E8F0] bg-white px-2 text-[11px] font-medium text-[#0F172A]"
+                  >
+                    {STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                  </select>
+                </div>
               </div>
               <button
                 type="button"

@@ -11,8 +11,15 @@ const webhookSchema = z.object({
     events: z.string().trim().min(1).max(300).default('ALL'),
 });
 
-const icsDate = (date: Date): string =>
-    date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const icsEscape = (value: string): string =>
+    String(value || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/\r?\n/g, '\\n')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,');
+
+const icsDateOnly = (date: Date): string =>
+    date.toISOString().slice(0, 10).replace(/-/g, '');
 
 export async function integrationRoutes(server: FastifyInstance) {
     // --- CSV / Accounting Exports (formula-injection safe) ---
@@ -199,21 +206,22 @@ export async function integrationRoutes(server: FastifyInstance) {
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
             'PRODID:-//Buildstead Studio//ScopeSync//EN',
-            `X-WR-CALNAME:${project.name.replace(/[\r\n,;]/g, ' ')}`,
+            `X-WR-CALNAME:${icsEscape(project.name)}`,
         ];
 
+        const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
         for (const task of project.tasks) {
             if (!task.dueDate) continue;
             const start = new Date(task.dueDate);
-            const end = new Date(start.getTime() + 60 * 60 * 1000);
+            const end = new Date(start.getTime() + 86400000);
             lines.push(
                 'BEGIN:VEVENT',
                 `UID:${task.id}@scopesync.buildsteadstudio.com`,
-                `DTSTAMP:${icsDate(new Date())}`,
-                `DTSTART:${icsDate(start)}`,
-                `DTEND:${icsDate(end)}`,
-                `SUMMARY:${task.title.replace(/[\r\n,;]/g, ' ')}`,
-                `DESCRIPTION:Project: ${project.name.replace(/[\r\n,;]/g, ' ')} | Status: ${task.status}`,
+                `DTSTAMP:${stamp}`,
+                `DTSTART;VALUE=DATE:${icsDateOnly(start)}`,
+                `DTEND;VALUE=DATE:${icsDateOnly(end)}`,
+                `SUMMARY:${icsEscape(task.title)}`,
+                `DESCRIPTION:${icsEscape(`Project: ${project.name} | Status: ${task.status}`)}`,
                 'END:VEVENT'
             );
         }

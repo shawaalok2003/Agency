@@ -171,12 +171,15 @@ export async function proposalRoutes(server: FastifyInstance) {
         };
     });
 
-    // Delete proposal
+    // Delete proposal (block deleting signed proposals)
     server.delete('/proposals/:id', { preHandler: [authenticate] }, async (request, reply) => {
         const ctx = getTenantContext((request as any).user);
         const { id } = request.params as { id: string };
         const existing = await prisma.proposal.findFirst({ where: { id, companyName: ctx.tenantKey } });
         if (!existing) return reply.code(404).send({ error: 'Proposal not found' });
+        if (existing.status === 'ACCEPTED') {
+            return reply.code(409).send({ error: 'Signed proposals cannot be deleted.' });
+        }
         await prisma.proposal.delete({ where: { id } });
         return { success: true };
     });
@@ -188,6 +191,16 @@ export async function proposalRoutes(server: FastifyInstance) {
         if (!proposal) return reply.code(404).send({ error: 'Proposal not found or link expired.' });
 
         const ws = await getOrCreateWorkspaceSetting(proposal.companyName, proposal.companyName);
+        let clientPortalUrl: string | null = null;
+        if (proposal.status === 'ACCEPTED' && proposal.projectId) {
+            const proj = await prisma.project.findUnique({
+                where: { id: proposal.projectId },
+                select: { clientAccessParam: true, clientTokenRevokedAt: true, clientTokenExpiresAt: true },
+            });
+            if (proj && !proj.clientTokenRevokedAt && (!proj.clientTokenExpiresAt || proj.clientTokenExpiresAt > new Date())) {
+                clientPortalUrl = `${getWebUrl()}/client/access/${proj.clientAccessParam}`;
+            }
+        }
         return {
             id: proposal.id,
             title: proposal.title,
@@ -202,6 +215,7 @@ export async function proposalRoutes(server: FastifyInstance) {
             approverName: proposal.approverName,
             signatureText: proposal.signatureText,
             signedAt: proposal.signedAt,
+            clientPortalUrl,
             branding: {
                 displayName: ws.displayName || proposal.companyName,
                 logoUrl: ws.logoUrl || null,
@@ -220,8 +234,14 @@ export async function proposalRoutes(server: FastifyInstance) {
 
         const proposal = await prisma.proposal.findUnique({ where: { accessToken: token } });
         if (!proposal) return reply.code(404).send({ error: 'Proposal not found' });
-        if (proposal.status === 'ACCEPTED') {
-            return reply.code(409).send({ error: 'This proposal has already been accepted and signed.' });
+        if (proposal.status !== 'SENT') {
+            return reply.code(409).send({
+                error: proposal.status === 'ACCEPTED'
+                    ? 'This proposal has already been accepted and signed.'
+                    : proposal.status === 'DRAFT'
+                    ? 'This proposal has not been sent by the agency yet.'
+                    : 'This proposal is no longer open for signature.',
+            });
         }
 
         // Resolve workspace owner to assign project ownership
@@ -239,6 +259,19 @@ export async function proposalRoutes(server: FastifyInstance) {
         const depositAmt = Number(((totalAmt * proposal.depositPercent) / 100).toFixed(2));
 
         const created = await prisma.$transaction(async (tx) => {
+            // Atomically claim SENT status to eliminate double-accept race conditions
+            const claimed = await tx.proposal.updateMany({
+                where: { id: proposal.id, status: 'SENT' },
+                data: {
+                    status: 'ACCEPTED',
+                    approverName: parsed.data.approverName,
+                    approverEmail: parsed.data.approverEmail || proposal.clientEmail,
+                    signatureText: parsed.data.signatureText,
+                    signedAt: new Date(),
+                },
+            });
+            if (claimed.count === 0) return null;
+
             const project = await tx.project.create({
                 data: {
                     name: proposal.title,
@@ -294,7 +327,7 @@ export async function proposalRoutes(server: FastifyInstance) {
                     data: {
                         projectId: project.id,
                         invoiceNumber: allocated.invoiceNumber,
-                        currency: allocated.currency,
+                        currency: proposal.currency || allocated.currency,
                         taxLabel: allocated.taxLabel,
                         taxRate: allocated.taxRate,
                         amount: depositAmt,
@@ -314,11 +347,6 @@ export async function proposalRoutes(server: FastifyInstance) {
             const updatedProposal = await tx.proposal.update({
                 where: { id: proposal.id },
                 data: {
-                    status: 'ACCEPTED',
-                    approverName: parsed.data.approverName,
-                    approverEmail: parsed.data.approverEmail || proposal.clientEmail,
-                    signatureText: parsed.data.signatureText,
-                    signedAt: new Date(),
                     projectId: project.id,
                     scopeId: scope.id,
                     invoiceId,
@@ -327,6 +355,10 @@ export async function proposalRoutes(server: FastifyInstance) {
 
             return { proposal: updatedProposal, project, scope, invoiceId };
         });
+
+        if (!created) {
+            return reply.code(409).send({ error: 'This proposal has already been accepted or closed.' });
+        }
 
         sendProcessUpdateEmail({
             to: owner.email,
@@ -359,10 +391,13 @@ export async function proposalRoutes(server: FastifyInstance) {
         const { token } = request.params as { token: string };
         const proposal = await prisma.proposal.findUnique({ where: { accessToken: token } });
         if (!proposal) return reply.code(404).send({ error: 'Proposal not found' });
-        if (proposal.status === 'ACCEPTED') {
-            return reply.code(409).send({ error: 'Accepted proposals cannot be declined.' });
+        const updated = await prisma.proposal.updateMany({
+            where: { id: proposal.id, status: 'SENT' },
+            data: { status: 'DECLINED' },
+        });
+        if (updated.count === 0) {
+            return reply.code(409).send({ error: 'Only open sent proposals can be declined.' });
         }
-        await prisma.proposal.update({ where: { id: proposal.id }, data: { status: 'DECLINED' } });
         return { success: true, status: 'DECLINED' };
     });
 }

@@ -240,6 +240,7 @@ export async function projectRoutes(server: FastifyInstance) {
                 await tx.invoice.deleteMany({ where: { id: { in: invoiceIds } } });
             }
 
+            await tx.recurringInvoice.deleteMany({ where: { projectId: id } });
             await tx.scopeChangeRequest.deleteMany({ where: { projectId: id } });
             await tx.scope.deleteMany({ where: { projectId: id } });
             await tx.project.delete({ where: { id } });

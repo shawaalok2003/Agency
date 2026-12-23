@@ -121,7 +121,7 @@ export async function sendPasswordResetEmail(to: string, otp: string, resetUrl?:
       <div class="code-box">
         <div class="code">${safeOtp}</div>
       </div>
-      ${resetUrl ? `<div style="text-align: center;"><a href="${escapeHtml(resetUrl)}" class="button">Open Password Reset</a></div>` : ''}
+      ${resetUrl && /^https?:\/\//i.test(resetUrl) ? `<div style="text-align: center;"><a href="${escapeHtml(resetUrl)}" class="button" rel="noopener noreferrer">Open Password Reset</a></div>` : ''}
       <p style="color: #9ca3af; font-size: 13px; line-height: 1.5; margin: 18px 0 0;">If you did not request a password reset, you can safely ignore this email.</p>
     `;
     const html = emailTemplateWrapper(contentHtml, `Your password reset code is ${otp}.`);
@@ -168,7 +168,7 @@ export async function sendProcessUpdateEmail(payload: ProcessUpdatePayload) {
       ${actionButtonHtml}
     `;
 
-    const subject = `[ScopeSync] ${payload.title}`;
+    const subject = `[ScopeSync] ${String(payload.title || '').replace(/[\r\n]+/g, ' ').trim()}`;
     const text = `${payload.title}\n\n${payload.description}${safeActionUrl ? `\n\n${safeActionUrl}` : ''}`;
     const html = emailTemplateWrapper(contentHtml, payload.description);
     return deliverEmail({ to: payload.to, subject, text, html });

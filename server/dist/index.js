@@ -54,6 +54,7 @@ const getAllowedOrigins = () => {
 const buildServer = async () => {
     const isProd = process.env.NODE_ENV === 'production';
     const server = (0, fastify_1.default)({
+        trustProxy: true,
         logger: isProd ? { level: 'warn' } : true,
         bodyLimit: 1024 * 1024, // 1 MB JSON payload limit
         rewriteUrl: (req) => {
@@ -79,7 +80,7 @@ const buildServer = async () => {
             if (allowedOrigins.has(normalized)) {
                 return cb(null, true);
             }
-            return cb(new Error('Origin not allowed by CORS policy'), false);
+            return cb(Object.assign(new Error('Origin not allowed by CORS policy'), { statusCode: 403 }), false);
         },
     });
     // Security response headers

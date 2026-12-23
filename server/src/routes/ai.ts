@@ -31,9 +31,11 @@ async function callLlmJson(systemPrompt: string, userPrompt: string): Promise<{ 
                 `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
                 {
                     method: 'POST',
+                    signal: AbortSignal.timeout(15000),
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        contents: [{ role: 'user', parts: [{ text: `${systemPrompt}\n\nRespond ONLY with valid JSON.\n\n${userPrompt}` }] }],
+                        systemInstruction: { parts: [{ text: `${systemPrompt} Respond ONLY with valid JSON.` }] },
+                        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
                         generationConfig: { responseMimeType: 'application/json', temperature: 0.3 },
                     }),
                 }
@@ -47,6 +49,7 @@ async function callLlmJson(systemPrompt: string, userPrompt: string): Promise<{ 
         if (provider === 'openai' && process.env.OPENAI_API_KEY) {
             const res = await fetch('https://api.openai.com/v1/chat/completions', {
                 method: 'POST',
+                signal: AbortSignal.timeout(15000),
                 headers: {
                     Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
                     'Content-Type': 'application/json',
@@ -209,11 +212,16 @@ export async function aiRoutes(server: FastifyInstance) {
 
         const scored = members.map((m) => {
             const dept = (m.department || '').toUpperCase();
-            const openCount = tasks.filter((t) => (t.assignee || '').toLowerCase().includes(m.name.toLowerCase())).length;
-            const onLeave = leaveSet.has(m.email.toLowerCase()) || m.status === 'ON_LEAVE';
+            const mName = m.name.trim().toLowerCase();
+            const mEmail = m.email.trim().toLowerCase();
+            const openCount = tasks.filter((t) => {
+                const a = (t.assignee || '').trim().toLowerCase();
+                return Boolean(a) && (a === mName || a === mEmail);
+            }).length;
+            const onLeave = leaveSet.has(mEmail) || m.status === 'ON_LEAVE';
             let score = 50;
             const reasons: string[] = [];
-            if (dept.includes(preferredDept) || (preferredDept === 'DEVELOPMENT' && dept.includes('TECH'))) {
+            if (dept.includes(preferredDept) || (preferredDept === 'DEVELOPMENT' && (dept.includes('TECH') || dept.includes('DEVELOPER') || dept.includes('ENG')))) {
                 score += 35;
                 reasons.push(`Department match (${m.department})`);
             }
@@ -223,6 +231,7 @@ export async function aiRoutes(server: FastifyInstance) {
                 score -= 60;
                 reasons.push('Currently on approved leave');
             }
+            score = Math.max(0, Math.min(100, score));
             return { id: m.id, name: m.name, email: m.email, department: m.department, score, onLeave, openTasks: openCount, reasons };
         }).sort((a, b) => b.score - a.score);
 
@@ -242,9 +251,12 @@ export async function aiRoutes(server: FastifyInstance) {
             },
         });
 
+        const startOfToday = new Date();
+        startOfToday.setUTCHours(0, 0, 0, 0);
+
         const predictions = projects.map((p) => {
             const openTasks = p.tasks.filter((t) => t.status !== 'DONE');
-            const overdue = openTasks.filter((t) => t.dueDate && new Date(t.dueDate) < now);
+            const overdue = openTasks.filter((t) => t.dueDate && new Date(t.dueDate) < startOfToday);
             const doneMap = new Set(p.tasks.filter((t) => t.status === 'DONE').map((t) => t.id));
             const blocked = openTasks.filter((t) => t.dependsOnTaskId && !doneMap.has(t.dependsOnTaskId));
             const budget = Number(p.scopes[0]?.price || 0);
@@ -254,6 +266,10 @@ export async function aiRoutes(server: FastifyInstance) {
 
             let riskScore = 0;
             const factors: string[] = [];
+            if (p.targetEndDate && new Date(p.targetEndDate) < startOfToday) {
+                riskScore += 40;
+                factors.push('Project target end date has passed');
+            }
             if (overdue.length > 0) {
                 riskScore += Math.min(50, overdue.length * 18);
                 factors.push(`${overdue.length} overdue task${overdue.length === 1 ? '' : 's'}`);
@@ -262,7 +278,7 @@ export async function aiRoutes(server: FastifyInstance) {
                 riskScore += Math.min(25, blocked.length * 12);
                 factors.push(`${blocked.length} task${blocked.length === 1 ? '' : 's'} waiting on dependencies`);
             }
-            if (budget > 0 && burnPct >= 80 && completionPct < 75) {
+            if (budget > 0 && ((burnPct >= 80 && completionPct < 75) || (burnPct >= 100 && completionPct < 100))) {
                 riskScore += 30;
                 factors.push(`Budget burn ${burnPct}% vs ${completionPct}% task completion`);
             }
@@ -302,7 +318,7 @@ export async function aiRoutes(server: FastifyInstance) {
         if (!project) return reply.code(404).send({ error: 'Project not found' });
 
         const completed = project.tasks.filter((t) => t.status === 'DONE').slice(0, 8);
-        const inProgress = project.tasks.filter((t) => t.status === 'IN_PROGRESS' || t.status === 'TODO').slice(0, 6);
+        const inProgress = project.tasks.filter((t) => t.status === 'IN_PROGRESS' || t.status === 'REVIEW' || t.status === 'TODO').slice(0, 6);
         const pendingCRs = project.changeRequests.filter((c) => c.status === 'PENDING');
         const total = project.tasks.length;
         const pct = total > 0 ? Math.round((project.tasks.filter((t) => t.status === 'DONE').length / total) * 100) : 0;

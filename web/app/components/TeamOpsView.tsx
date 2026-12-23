@@ -88,6 +88,8 @@ export default function TeamOpsView({ isAdmin = true }: { isAdmin?: boolean }) {
     try {
       await api.patch(`/leave-requests/${id}`, { status });
       await refreshLeaves();
+      const { data: wl } = await api.get('/team/workload');
+      setWorkload(wl || []);
     } catch {
       setError('Could not update leave request.');
     }

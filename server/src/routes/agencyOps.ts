@@ -14,9 +14,16 @@ const tenantLeadWhere = (ctx: ReturnType<typeof getTenantContext>) => ({
 
 const addInterval = (date: Date, interval: string): Date => {
     const d = new Date(date);
-    if (interval === 'WEEKLY') d.setDate(d.getDate() + 7);
-    else if (interval === 'QUARTERLY') d.setMonth(d.getMonth() + 3);
-    else d.setMonth(d.getMonth() + 1);
+    if (interval === 'WEEKLY') {
+        d.setUTCDate(d.getUTCDate() + 7);
+        return d;
+    }
+    const day = d.getUTCDate();
+    const monthsToAdd = interval === 'QUARTERLY' ? 3 : 1;
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() + monthsToAdd);
+    const maxDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    d.setUTCDate(Math.min(day, maxDay));
     return d;
 };
 
@@ -237,9 +244,20 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
         if (parsed.data.dependsOnTaskId) {
             const dep = await prisma.task.findFirst({
                 where: { id: parsed.data.dependsOnTaskId, projectId: existing.projectId },
-                select: { id: true },
+                select: { id: true, dependsOnTaskId: true },
             });
             if (!dep) return reply.code(400).send({ error: 'Dependency task must belong to the same project.' });
+            // Prevent circular dependency chains (A -> B -> ... -> A)
+            const visited = new Set<string>([id]);
+            let cursor: string | null = dep.id;
+            while (cursor) {
+                if (visited.has(cursor)) {
+                    return reply.code(400).send({ error: 'Circular task dependency is not allowed.' });
+                }
+                visited.add(cursor);
+                const parent: { dependsOnTaskId: string | null } | null = await prisma.task.findUnique({ where: { id: cursor }, select: { dependsOnTaskId: true } });
+                cursor = parent?.dependsOnTaskId || null;
+            }
         }
 
         const sd = parsed.data.startDate ? new Date(parsed.data.startDate) : undefined;
@@ -263,9 +281,13 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
         if (!task) return reply.code(404).send({ error: 'Task not found' });
 
         const result = await prisma.$transaction(async (tx) => {
-            const completed = await tx.task.update({ where: { id }, data: { status: 'DONE' } });
+            const completed = await tx.task.updateMany({
+                where: { id, status: { not: 'DONE' } },
+                data: { status: 'DONE' },
+            });
+            const updatedTask = await tx.task.findUnique({ where: { id } });
             let nextTask = null;
-            if (task.recurrence && task.recurrence !== 'NONE') {
+            if (completed.count > 0 && task.recurrence && task.recurrence !== 'NONE') {
                 const base = task.dueDate ? new Date(task.dueDate) : new Date();
                 if (task.recurrence === 'DAILY') base.setDate(base.getDate() + 1);
                 else if (task.recurrence === 'WEEKLY') base.setDate(base.getDate() + 7);
@@ -283,7 +305,7 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
                     },
                 });
             }
-            return { completed, nextTask };
+            return { completed: updatedTask, nextTask };
         });
         return result;
     });
@@ -340,8 +362,8 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
             const nameLower = m.name.toLowerCase();
             const emailLower = m.email.toLowerCase();
             const assignedTasks = tasks.filter((t) => {
-                const a = (t.assignee || '').toLowerCase();
-                return a && (a === nameLower || a === emailLower || a.includes(nameLower));
+                const a = (t.assignee || '').trim().toLowerCase();
+                return Boolean(a) && (a === nameLower || a === emailLower);
             });
             const openTasks = assignedTasks.filter((t) => t.status !== 'DONE');
             const overdueTasks = openTasks.filter((t) => t.dueDate && new Date(t.dueDate) < now);
@@ -390,6 +412,8 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
         if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || endDate < startDate) {
             return reply.code(400).send({ error: 'End date must be on or after start date.' });
         }
+        // Include the entire final day in UTC so single-day leaves register as ON LEAVE
+        endDate.setUTCHours(23, 59, 59, 999);
         return prisma.leaveRequest.create({
             data: {
                 companyName: ctx.tenantKey,
@@ -439,8 +463,9 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
     // =========================================================================
     // 5. Reports — Monthly Performance, Profitability & Productivity
     // =========================================================================
-    server.get('/reports/overview', { preHandler: [authenticate] }, async (request) => {
+    server.get('/reports/overview', { preHandler: [authenticate] }, async (request, reply) => {
         const ctx = getTenantContext((request as any).user);
+        if (!ctx.isAdmin) return reply.code(403).send({ error: 'Admin access required to view financial reports.' });
         const [projects, invoices, timeEntries, leads, tasks] = await Promise.all([
             prisma.project.findMany({
                 where: tenantProjectWhere(ctx),
@@ -459,9 +484,9 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
         const monthMap = new Map<string, { month: string; invoiced: number; collected: number; laborCost: number }>();
         for (let i = 5; i >= 0; i--) {
             const d = new Date();
-            d.setDate(1);
-            d.setMonth(d.getMonth() - i);
-            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            d.setUTCDate(1);
+            d.setUTCMonth(d.getUTCMonth() - i);
+            const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
             monthMap.set(key, { month: key, invoiced: 0, collected: 0, laborCost: 0 });
         }
         for (const inv of invoices) {
@@ -469,9 +494,12 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
             const bucket = monthMap.get(key);
             if (bucket) {
                 bucket.invoiced += Number(inv.amount || 0);
-                bucket.collected += inv.payments
-                    .filter((p) => p.status === 'COMPLETED')
-                    .reduce((s, p) => s + Number(p.amount || 0), 0);
+            }
+            for (const p of inv.payments) {
+                if (p.status !== 'COMPLETED') continue;
+                const pKey = new Date(p.createdAt).toISOString().slice(0, 7);
+                const pBucket = monthMap.get(pKey);
+                if (pBucket) pBucket.collected += Number(p.amount || 0);
             }
         }
         for (const e of timeEntries) {
@@ -604,7 +632,20 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
         });
         const generated: string[] = [];
         for (const r of due) {
-            await prisma.$transaction(async (tx) => {
+            const invNum = await prisma.$transaction(async (tx) => {
+                // Atomic claim prevents concurrent duplicate recurring invoices
+                const claimed = await tx.recurringInvoice.updateMany({
+                    where: { id: r.id, active: true, nextRunAt: r.nextRunAt },
+                    data: { lastRunAt: now, nextRunAt: addInterval(r.nextRunAt, r.interval) },
+                });
+                if (claimed.count === 0) return null;
+
+                const projExists = await tx.project.findUnique({ where: { id: r.projectId }, select: { id: true } });
+                if (!projExists) {
+                    await tx.recurringInvoice.update({ where: { id: r.id }, data: { active: false } });
+                    return null;
+                }
+
                 const alloc = await allocateNextInvoiceNumber(tx, ctx.tenantKey);
                 const inv = await tx.invoice.create({
                     data: {
@@ -618,12 +659,9 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
                         dueDate: new Date(Date.now() + 14 * 86400000),
                     },
                 });
-                await tx.recurringInvoice.update({
-                    where: { id: r.id },
-                    data: { lastRunAt: now, nextRunAt: addInterval(r.nextRunAt, r.interval) },
-                });
-                generated.push(inv.invoiceNumber || inv.id);
+                return inv.invoiceNumber || inv.id;
             });
+            if (invNum) generated.push(invNum);
         }
         return { generatedCount: generated.length, invoiceNumbers: generated };
     });
@@ -640,6 +678,7 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
 
     server.get('/invoices/:id/upi-link', { preHandler: [authenticate] }, async (request, reply) => {
         const ctx = getTenantContext((request as any).user);
+        if (!ctx.isAdmin) return reply.code(403).send({ error: 'Admin access required.' });
         const { id } = request.params as { id: string };
         const inv = await prisma.invoice.findFirst({
             where: { id, project: tenantProjectWhere(ctx) },
@@ -651,8 +690,15 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
         if (!setting?.upiId) {
             return reply.code(400).send({ error: 'Configure your UPI ID in Workspace Settings first.' });
         }
+        const invCurrency = (inv.currency || setting.currency || 'USD').toUpperCase();
+        if (invCurrency !== 'INR') {
+            return reply.code(400).send({ error: 'UPI links are only available for INR invoices.' });
+        }
         const paid = inv.payments.filter((p) => p.status === 'COMPLETED').reduce((s, p) => s + Number(p.amount || 0), 0);
         const balance = Math.max(0, Number(inv.amount) - paid);
+        if (inv.status === 'PAID' || balance <= 0) {
+            return reply.code(409).send({ error: 'This invoice is already paid in full.' });
+        }
         const params = new URLSearchParams({
             pa: setting.upiId,
             pn: setting.upiPayeeName || setting.displayName || ctx.tenantKey,
@@ -688,7 +734,7 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
         if (!ctx.isAdmin) return reply.code(403).send({ error: 'Admin access required.' });
         const { id } = request.params as { id: string };
         const schema = z.object({
-            githubRepo: z.string().trim().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, 'Format must be owner/repo').or(z.literal('')).nullable(),
+            githubRepo: z.string().trim().regex(/^(?!\.\.?$)[A-Za-z0-9_.-]+\/(?!\.\.?$)[A-Za-z0-9_.-]+$/, 'Format must be owner/repo').refine((v) => !v.includes('..'), 'Invalid repository path').or(z.literal('')).nullable(),
         });
         const parsed = schema.safeParse(request.body);
         if (!parsed.success) return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid repo' });
@@ -713,25 +759,30 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
 
         try {
             const [cRes, pRes] = await Promise.all([
-                fetch(`https://api.github.com/repos/${project.githubRepo}/commits?per_page=8`, { headers }),
-                fetch(`https://api.github.com/repos/${project.githubRepo}/pulls?state=open&per_page=6`, { headers }),
+                fetch(`https://api.github.com/repos/${project.githubRepo}/commits?per_page=8`, { headers, signal: AbortSignal.timeout(10000) }),
+                fetch(`https://api.github.com/repos/${project.githubRepo}/pulls?state=open&per_page=6`, { headers, signal: AbortSignal.timeout(10000) }),
             ]);
+            if (cRes.status === 409) {
+                return { linked: true, repo: project.githubRepo, commits: [], pulls: [] };
+            }
             if (!cRes.ok) {
                 return reply.code(502).send({ error: `GitHub API returned HTTP ${cRes.status}. Ensure the repo is public or set GITHUB_TOKEN.` });
             }
-            const commitsRaw = (await cRes.json()) as any[];
-            const pullsRaw = pRes.ok ? ((await pRes.json()) as any[]) : [];
+            const commitsRaw = await cRes.json();
+            const pullsRaw = pRes.ok ? await pRes.json() : [];
+            const commitsList = Array.isArray(commitsRaw) ? commitsRaw : [];
+            const pullsList = Array.isArray(pullsRaw) ? pullsRaw : [];
             return {
                 linked: true,
                 repo: project.githubRepo,
-                commits: commitsRaw.map((c) => ({
+                commits: commitsList.map((c: any) => ({
                     sha: String(c.sha || '').slice(0, 7),
                     message: String(c.commit?.message || '').split('\n')[0],
                     author: c.commit?.author?.name || c.author?.login || 'Unknown',
                     date: c.commit?.author?.date,
                     url: c.html_url,
                 })),
-                pulls: pullsRaw.map((pr) => ({
+                pulls: pullsList.map((pr: any) => ({
                     number: pr.number,
                     title: pr.title,
                     author: pr.user?.login || 'Unknown',
@@ -787,6 +838,9 @@ export async function agencyOpsRoutes(server: FastifyInstance) {
         const parsed = schema.safeParse(request.body);
         if (!parsed.success) return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid phone or message' });
         const digits = parsed.data.phone.replace(/[^\d]/g, '');
+        if (!/^\d{7,15}$/.test(digits)) {
+            return reply.code(400).send({ error: 'Enter a valid phone number (7–15 digits with country code).' });
+        }
         const waLink = `https://wa.me/${digits}?text=${encodeURIComponent(parsed.data.message)}`;
 
         if (parsed.data.sendViaCloudApi) {

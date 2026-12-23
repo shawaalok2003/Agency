@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../index';
-import { authenticate, getTenantContext, sanitizeTeamMember } from '../utils/auth';
+import { authenticate, getTenantContext, isHttpUrl, sanitizeTeamMember } from '../utils/auth';
 
 const createTeamSchema = z.object({
     name: z.string().trim().min(1, 'Name is required').max(120),
@@ -15,7 +15,7 @@ const createTeamSchema = z.object({
     dealsClosed: z.number().int().nonnegative().default(0),
     revenueGenerated: z.number().nonnegative().default(0),
     rating: z.number().min(1).max(5).default(5.0),
-    avatarUrl: z.string().url().optional().nullable(),
+    avatarUrl: z.string().url().refine((u) => isHttpUrl(u), 'Only http(s) URLs are allowed').optional().nullable(),
 });
 
 const updateTeamSchema = createTeamSchema.partial();
@@ -70,8 +70,8 @@ export async function teamRoutes(server: FastifyInstance) {
         const existing = await prisma.teamMember.findUnique({ where: { email: normalizedEmail } });
 
         if (existing) {
-            if (existing.companyName && existing.companyName !== ctx.tenantKey) {
-                return reply.code(409).send({ error: 'A member with this email already belongs to another workspace.' });
+            if (existing.companyName !== ctx.tenantKey) {
+                return reply.code(409).send({ error: 'This email cannot be added to your workspace.' });
             }
             const updated = await prisma.teamMember.update({
                 where: { email: normalizedEmail },

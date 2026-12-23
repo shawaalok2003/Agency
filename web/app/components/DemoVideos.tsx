@@ -105,7 +105,8 @@ export default function DemoVideos({ compact = false }: { compact?: boolean }) {
                 <img
                   src={`https://i.ytimg.com/vi/${activeVideo.id}/maxresdefault.jpg`}
                   onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = `https://i.ytimg.com/vi/${activeVideo.id}/hqdefault.jpg`;
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = `https://i.ytimg.com/vi/${activeVideo.id}/hqdefault.jpg`;
                   }}
                   alt={activeVideo.title}
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
@@ -180,21 +181,8 @@ export default function DemoVideos({ compact = false }: { compact?: boolean }) {
                   : 'border-[#E2E8F0] hover:border-[#BFDBFE] hover:shadow-sm'
               }`}
             >
-              <button
-                type="button"
-                onClick={() => {
-                  if (compact) {
-                    setPlayingId(video.id);
-                    setActiveId(video.id);
-                  } else {
-                    selectVideo(video.id, true);
-                    window.scrollTo({ top: 140, behavior: 'smooth' });
-                  }
-                }}
-                className="relative aspect-video w-full overflow-hidden bg-[#0F172A] text-left"
-                aria-label={`Play ${video.title}`}
-              >
-                {compact && playingId === video.id ? (
+              {compact && playingId === video.id ? (
+                <div className="relative aspect-video w-full overflow-hidden bg-[#0F172A]">
                   <iframe
                     src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0`}
                     title={video.title}
@@ -202,24 +190,37 @@ export default function DemoVideos({ compact = false }: { compact?: boolean }) {
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                   />
-                ) : (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`}
-                      alt={video.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-slate-950/25 transition-colors group-hover:bg-slate-950/15" />
-                    <span className="absolute inset-0 flex items-center justify-center">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[#2563EB] shadow-md transition-transform duration-200 group-hover:scale-110">
-                        <Play className="ml-0.5 h-5 w-5 fill-[#2563EB]" />
-                      </span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (compact) {
+                      setPlayingId(video.id);
+                      setActiveId(video.id);
+                    } else {
+                      selectVideo(video.id, true);
+                      window.scrollTo({ top: 140, behavior: 'smooth' });
+                    }
+                  }}
+                  className="relative aspect-video w-full overflow-hidden bg-[#0F172A] text-left"
+                  aria-label={`Play ${video.title}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`}
+                    alt={video.title}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-slate-950/25 transition-colors group-hover:bg-slate-950/15" />
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[#2563EB] shadow-md transition-transform duration-200 group-hover:scale-110">
+                      <Play className="ml-0.5 h-5 w-5 fill-[#2563EB]" />
                     </span>
-                  </>
-                )}
-              </button>
+                  </span>
+                </button>
+              )}
 
               <div className="flex flex-1 flex-col justify-between p-4">
                 <div>

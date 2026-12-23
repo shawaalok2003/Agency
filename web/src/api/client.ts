@@ -40,7 +40,7 @@ api.interceptors.response.use(
         if (typeof window !== 'undefined' && error.response?.status === 401) {
             const url = String(error.config?.url || '');
             const isAuthAttempt = url.includes('/auth/login') || url.includes('/auth/register') || url.includes('/auth/google');
-            const isClientPortal = window.location.pathname.startsWith('/client/access');
+            const isClientPortal = window.location.pathname.startsWith('/client/access') || window.location.pathname.startsWith('/proposal/');
             if (!isAuthAttempt && !isClientPortal) {
                 localStorage.removeItem('token');
                 localStorage.removeItem('user');

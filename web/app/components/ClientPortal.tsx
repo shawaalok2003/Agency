@@ -149,7 +149,15 @@ export default function ClientPortal({ token, embedded = false }: { token: strin
         headers: savedOtp ? { 'x-client-otp-token': savedOtp } : undefined,
       });
       setData(res.data);
-      if (savedOtp) setOtpToken(savedOtp);
+      if (res.data?.requiresOtp) {
+        if (typeof window !== 'undefined') sessionStorage.removeItem(`portal_otp_${token}`);
+        setOtpToken('');
+        setOtpSent(false);
+        setOtpCode('');
+        setNotice('');
+      } else if (savedOtp) {
+        setOtpToken(savedOtp);
+      }
       setError('');
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
@@ -225,7 +233,7 @@ export default function ClientPortal({ token, embedded = false }: { token: strin
           comments: comments.trim() || undefined,
           approverName: approverName.trim() || undefined,
         },
-        { headers: { 'x-client-token': token } }
+        { headers: { 'x-client-token': token, ...(otpToken ? { 'x-client-otp-token': otpToken } : {}) } }
       );
       setFeedback('');
       setNotice(action === 'APPROVE' ? 'Deliverable approval recorded.' : 'Revision feedback submitted.');
@@ -253,7 +261,7 @@ export default function ClientPortal({ token, embedded = false }: { token: strin
           approverEmail: signEmail.trim() || undefined,
           signatureText: signText.trim(),
         },
-        { headers: { 'x-client-token': token } }
+        { headers: { 'x-client-token': token, ...(otpToken ? { 'x-client-otp-token': otpToken } : {}) } }
       );
       setSignText('');
       setNotice('Scope electronically signed and locked as the project baseline.');
@@ -274,7 +282,7 @@ export default function ClientPortal({ token, embedded = false }: { token: strin
       await api.post(
         `/client/change-requests/${crId}/decide`,
         { decision, approverName: reviewer, signatureText: signText.trim() || reviewer },
-        { headers: { 'x-client-token': token } }
+        { headers: { 'x-client-token': token, ...(otpToken ? { 'x-client-otp-token': otpToken } : {}) } }
       );
       setNotice(
         decision === 'APPROVE'
@@ -394,8 +402,8 @@ export default function ClientPortal({ token, embedded = false }: { token: strin
       <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            {branding.logoUrl ? (
-              <img src={branding.logoUrl} alt={branding.displayName} className="h-8 w-8 shrink-0 rounded-lg border border-[#E2E8F0] bg-white object-contain" />
+            {safeHref(branding.logoUrl) ? (
+              <img src={safeHref(branding.logoUrl)} alt={branding.displayName} className="h-8 w-8 shrink-0 rounded-lg border border-[#E2E8F0] bg-white object-contain" />
             ) : (
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-semibold text-white" style={{ backgroundColor: brandColor }}>
                 {branding.displayName.charAt(0).toUpperCase()}
@@ -446,14 +454,14 @@ export default function ClientPortal({ token, embedded = false }: { token: strin
 
                   return (
                     <article key={del.id} className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-                      {showImg && (
+                      {showImg && safeHref(del.fileUrl) && (
                         <div className="border-b border-[#E2E8F0] bg-[#F7F8FA] p-2">
-                          <img src={del.fileUrl} alt={`Deliverable v${del.version}`} className="mx-auto max-h-80 rounded-lg object-contain" />
+                          <img src={safeHref(del.fileUrl)} alt={`Deliverable v${del.version}`} referrerPolicy="no-referrer" className="mx-auto max-h-80 rounded-lg object-contain" />
                         </div>
                       )}
-                      {showPdf && (
+                      {showPdf && safeHref(del.fileUrl) && (
                         <div className="border-b border-[#E2E8F0] bg-[#F7F8FA]">
-                          <iframe src={del.fileUrl} title={`Deliverable v${del.version} PDF`} className="h-80 w-full" />
+                          <iframe src={safeHref(del.fileUrl)} title={`Deliverable v${del.version} PDF`} sandbox="" referrerPolicy="no-referrer" className="h-80 w-full" />
                         </div>
                       )}
 

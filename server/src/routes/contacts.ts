@@ -18,7 +18,7 @@ export async function contactRoutes(server: FastifyInstance) {
         const ctx = getTenantContext((request as any).user);
         return prisma.contact.findMany({
             where: {
-                user: { companyName: ctx.tenantKey },
+                OR: [{ user: { companyName: ctx.tenantKey } }, { userId: ctx.userId }],
             },
             orderBy: { createdAt: 'desc' },
         });
@@ -52,7 +52,7 @@ export async function contactRoutes(server: FastifyInstance) {
         }
 
         const existing = await prisma.contact.findFirst({
-            where: { id, user: { companyName: ctx.tenantKey } },
+            where: { id, OR: [{ user: { companyName: ctx.tenantKey } }, { userId: ctx.userId }] },
         });
         if (!existing) return reply.code(404).send({ error: 'Contact not found' });
 
@@ -73,7 +73,7 @@ export async function contactRoutes(server: FastifyInstance) {
         const ctx = getTenantContext((request as any).user);
 
         const existing = await prisma.contact.findFirst({
-            where: { id, user: { companyName: ctx.tenantKey } },
+            where: { id, OR: [{ user: { companyName: ctx.tenantKey } }, { userId: ctx.userId }] },
         });
         if (!existing) return reply.code(404).send({ error: 'Contact not found' });
 

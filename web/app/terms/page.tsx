@@ -60,7 +60,7 @@ export default function TermsPage() {
           <section>
             <h2 className="text-[18px] font-semibold text-[#0F172A]">4. Billing &amp; Taxes Disclaimer</h2>
             <p className="mt-2 text-[#475569]">
-              Invoicing tools in ScopeSync are for record-keeping and workflow tracking only. ScopeSync does not provide tax, accounting, or legal advice, and does not currently process payments directly.
+              Invoicing tools in ScopeSync are for record-keeping and workflow tracking only. ScopeSync does not provide tax, accounting, or legal advice, and does not currently process payments directly. Electronic proposal and scope sign-offs record workflow intent between agencies and their clients; Buildstead Studio is not a party to those agreements and does not guarantee their legal enforceability in any specific jurisdiction.
             </p>
           </section>
 

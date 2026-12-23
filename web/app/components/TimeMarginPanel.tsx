@@ -133,8 +133,13 @@ export default function TimeMarginPanel({ projectId, currency }: { projectId: st
   };
 
   const handleDelete = async (entryId: string) => {
-    await api.delete(`/projects/${projectId}/time/${entryId}`);
-    await load();
+    setError('');
+    try {
+      await api.delete(`/projects/${projectId}/time/${entryId}`);
+      await load();
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Could not delete time entry.');
+    }
   };
 
   const barColor =
@@ -142,6 +147,8 @@ export default function TimeMarginPanel({ projectId, currency }: { projectId: st
       ? '#DC2626'
       : summary?.marginStatus === 'AT_RISK'
       ? '#D97706'
+      : summary?.marginStatus === 'NO_BUDGET'
+      ? '#64748B'
       : '#16A34A';
 
   return (
@@ -157,6 +164,8 @@ export default function TimeMarginPanel({ projectId, currency }: { projectId: st
               ? 'bg-[#FEF2F2] text-[#DC2626]'
               : summary?.marginStatus === 'AT_RISK'
               ? 'bg-[#FFFBEB] text-[#D97706]'
+              : summary?.marginStatus === 'NO_BUDGET'
+              ? 'bg-[#F1F5F9] text-[#475569]'
               : 'bg-[#F0FDF4] text-[#16A34A]'
           }`}>
             {summary?.marginStatus?.replace('_', ' ') || 'HEALTHY'}

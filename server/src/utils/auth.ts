@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { FastifyRequest, FastifyReply } from 'fastify';
 
 const IS_PROD = process.env.NODE_ENV === 'production';
+const IS_HTTPS_ENV = process.env.NODE_ENV !== 'development' && process.env.NODE_ENV !== 'test';
 
 const resolveJwtSecret = (): string => {
     const secret = process.env.JWT_SECRET?.trim();
@@ -15,14 +16,36 @@ const resolveJwtSecret = (): string => {
     if (IS_PROD) {
         throw new Error('FATAL: JWT_SECRET environment variable must be set (minimum 16 characters) in production.');
     }
-    if (!secret) {
-        console.warn('[Security Warning] JWT_SECRET is not set. Using ephemeral dev secret — set JWT_SECRET in server/.env.');
-        return crypto.createHash('sha256').update(`scopesync-dev-${process.cwd()}`).digest('hex');
-    }
-    return secret;
+    console.warn('[Security Warning] JWT_SECRET is missing or <16 chars. Using ephemeral random dev secret — set a 32-byte JWT_SECRET in server/.env.');
+    return crypto.randomBytes(32).toString('hex');
 };
 
 const JWT_SECRET = resolveJwtSecret();
+const OTP_HMAC_SECRET = process.env.OTP_HMAC_SECRET?.trim() || crypto.createHmac('sha256', JWT_SECRET).update('scopesync-otp-subkey').digest('hex');
+
+export const isHttpUrl = (raw?: string | null): boolean => {
+    if (!raw || typeof raw !== 'string') return false;
+    try {
+        const parsed = new URL(raw.trim());
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch {
+        return false;
+    }
+};
+
+export const signPortalOtpToken = (projectId: string): string => {
+    return jwt.sign({ purpose: 'client-portal-otp', projectId }, JWT_SECRET, { expiresIn: '2h' });
+};
+
+export const verifyPortalOtpToken = (token: string | undefined, expectedProjectId: string): boolean => {
+    if (!token) return false;
+    try {
+        const decoded = jwt.verify(token, JWT_SECRET) as { purpose?: string; projectId?: string };
+        return decoded?.purpose === 'client-portal-otp' && decoded?.projectId === expectedProjectId;
+    } catch {
+        return false;
+    }
+};
 
 export const AUTH_COOKIE_NAME = 'scopesync_token';
 
@@ -146,7 +169,11 @@ export const parseCookies = (cookieHeader?: string): Record<string, string> => {
         if (eqIdx <= 0) continue;
         const key = part.slice(0, eqIdx).trim();
         const val = part.slice(eqIdx + 1).trim();
-        result[key] = decodeURIComponent(val);
+        try {
+            result[key] = decodeURIComponent(val);
+        } catch {
+            // Skip malformed cookie values instead of throwing URIError
+        }
     }
     return result;
 };
@@ -159,7 +186,7 @@ export const setAuthCookie = (reply: FastifyReply, token: string) => {
         'SameSite=Lax',
         `Max-Age=${7 * 24 * 60 * 60}`,
     ];
-    if (IS_PROD) {
+    if (IS_HTTPS_ENV) {
         attrs.push('Secure');
     }
     reply.header('Set-Cookie', attrs.join('; '));
@@ -173,7 +200,7 @@ export const clearAuthCookie = (reply: FastifyReply) => {
         'SameSite=Lax',
         'Max-Age=0',
     ];
-    if (IS_PROD) {
+    if (IS_HTTPS_ENV) {
         attrs.push('Secure');
     }
     reply.header('Set-Cookie', attrs.join('; '));
@@ -224,7 +251,7 @@ export const sanitizeTeamMember = <T extends Record<string, any>>(member: T) => 
  */
 export const hashOtp = (purpose: string, email: string, code: string): string => {
     return crypto
-        .createHmac('sha256', JWT_SECRET)
+        .createHmac('sha256', OTP_HMAC_SECRET)
         .update(`${purpose}:${email.toLowerCase().trim()}:${code.trim()}`)
         .digest('hex');
 };

@@ -13,6 +13,7 @@ const ALLOWED_MIME_TYPES = new Set([
     'application/pdf',
     'video/mp4',
     'application/zip',
+    'application/x-zip-compressed',
 ]);
 
 const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB

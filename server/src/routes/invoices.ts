@@ -235,6 +235,8 @@ export async function invoiceRoutes(server: FastifyInstance) {
         }
 
         const txResult = await prisma.$transaction(async (tx) => {
+            // Row lock prevents concurrent double-spend / overpayment races
+            await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${id} FOR UPDATE`;
             const invoice = await tx.invoice.findFirst({
                 where: { id, project: tenantProjectWhere(ctx) },
                 include: { project: true, payments: true },
@@ -253,7 +255,7 @@ export async function invoiceRoutes(server: FastifyInstance) {
             if (balance <= 0) {
                 return { error: 'ALREADY_PAID' as const };
             }
-            if (parsed.data.amount > balance + 0.01) {
+            if (Number(parsed.data.amount.toFixed(2)) > balance) {
                 return { error: 'OVERPAYMENT' as const, balance };
             }
 
@@ -266,8 +268,8 @@ export async function invoiceRoutes(server: FastifyInstance) {
                 },
             });
 
-            const newBalance = Number((balance - parsed.data.amount).toFixed(2));
-            const isFullyPaid = newBalance <= 0.01;
+            const newBalance = Math.max(0, Number((balance - parsed.data.amount).toFixed(2)));
+            const isFullyPaid = newBalance === 0;
 
             const updatedInvoice = await tx.invoice.update({
                 where: { id },
@@ -285,7 +287,7 @@ export async function invoiceRoutes(server: FastifyInstance) {
 
         if ('error' in txResult) {
             if (txResult.error === 'NOT_FOUND') return reply.code(404).send({ error: 'Invoice not found' });
-            if (txResult.error === 'DUPLICATE') return { invoice: txResult.invoice, payment: txResult.payment, deduplicated: true };
+            if (txResult.error === 'DUPLICATE') return { invoice: { ...txResult.invoice, ...computeInvoiceBalance(txResult.invoice) }, payment: txResult.payment, deduplicated: true };
             if (txResult.error === 'ALREADY_PAID') return reply.code(409).send({ error: 'This invoice is already paid in full.' });
             return reply.code(400).send({ error: `Payment exceeds remaining balance of ${(txResult.balance ?? 0).toFixed(2)}.` });
         }

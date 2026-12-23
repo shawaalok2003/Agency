@@ -1,12 +1,12 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../index';
-import { authenticate, getTenantContext } from '../utils/auth';
+import { authenticate, getTenantContext, isHttpUrl } from '../utils/auth';
 
 const postMessageSchema = z.object({
     channel: z.string().trim().min(1).max(60).default('general'),
     content: z.string().trim().min(1, 'Message cannot be empty').max(4000),
-    attachmentUrl: z.string().url().optional().or(z.literal('')).nullable(),
+    attachmentUrl: z.string().url().refine((u) => isHttpUrl(u), 'Only http(s) URLs are allowed').optional().or(z.literal('')).nullable(),
     recipientEmail: z.string().email().optional().nullable(),
 });
 

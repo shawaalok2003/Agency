@@ -14,7 +14,7 @@ const updateSettingsSchema = z.object({
     taxRate: z.coerce.number().min(0).max(50).optional(),
     invoicePrefix: z.string().trim().regex(/^[A-Za-z0-9-]{1,10}$/, 'Prefix must be 1-10 letters, numbers, or dashes').optional(),
     gstin: z.string().trim().max(20).optional().or(z.literal('')).nullable(),
-    upiId: z.string().trim().max(100).optional().or(z.literal('')).nullable(),
+    upiId: z.string().trim().regex(/^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9]{2,}$/, 'Invalid UPI ID format (e.g. name@upi)').max(100).optional().or(z.literal('')).nullable(),
     upiPayeeName: z.string().trim().max(100).optional().or(z.literal('')).nullable(),
 });
 
@@ -56,6 +56,9 @@ export async function workspaceRoutes(server: FastifyInstance) {
                 taxRate: data.taxRate ?? 0,
                 invoicePrefix: (data.invoicePrefix || 'INV').toUpperCase(),
                 nextInvoiceSeq: 1,
+                gstin: data.gstin || null,
+                upiId: data.upiId || null,
+                upiPayeeName: data.upiPayeeName || null,
             },
             update: {
                 ...(data.displayName !== undefined ? { displayName: data.displayName } : {}),

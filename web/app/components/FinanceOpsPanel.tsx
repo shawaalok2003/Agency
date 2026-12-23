@@ -33,6 +33,7 @@ export default function FinanceOpsPanel({ projects = [] }: { projects?: ProjectO
   const [status, setStatus] = useState<IntegrationStatus | null>(null);
   const [projectId, setProjectId] = useState(projects[0]?.id || '');
   const [amount, setAmount] = useState('');
+  const [currency, setCurrency] = useState('USD');
   const [interval, setInterval] = useState<'WEEKLY' | 'MONTHLY' | 'QUARTERLY'>('MONTHLY');
   const [nextRunAt, setNextRunAt] = useState(() => new Date().toISOString().slice(0, 10));
   const [waPhone, setWaPhone] = useState('');
@@ -45,10 +46,12 @@ export default function FinanceOpsPanel({ projects = [] }: { projects?: ProjectO
     Promise.all([
       api.get('/finance/recurring').catch(() => ({ data: [] })),
       api.get('/finance/integrations-status').catch(() => ({ data: null })),
-    ]).then(([r, s]) => {
+      api.get('/workspace/settings').catch(() => ({ data: null })),
+    ]).then(([r, s, ws]) => {
       if (!active) return;
       setRows(r.data || []);
       setStatus(s.data || null);
+      if (ws?.data?.currency) setCurrency(ws.data.currency);
     });
     return () => {
       active = false;
@@ -70,7 +73,7 @@ export default function FinanceOpsPanel({ projects = [] }: { projects?: ProjectO
         amount: Number(amount),
         interval,
         nextRunAt: new Date(nextRunAt).toISOString(),
-        currency: 'INR',
+        currency,
       });
       setAmount('');
       setNotice('Recurring invoice schedule saved.');

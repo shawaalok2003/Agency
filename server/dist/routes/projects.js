@@ -221,6 +221,7 @@ async function projectRoutes(server) {
                 await tx.payment.deleteMany({ where: { invoiceId: { in: invoiceIds } } });
                 await tx.invoice.deleteMany({ where: { id: { in: invoiceIds } } });
             }
+            await tx.recurringInvoice.deleteMany({ where: { projectId: id } });
             await tx.scopeChangeRequest.deleteMany({ where: { projectId: id } });
             await tx.scope.deleteMany({ where: { projectId: id } });
             await tx.project.delete({ where: { id } });

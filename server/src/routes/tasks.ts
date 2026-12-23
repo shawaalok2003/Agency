@@ -10,12 +10,14 @@ const createTaskSchema = z.object({
     title: z.string().trim().min(1, 'Task title is required').max(200),
     assignee: z.string().trim().max(120).optional().nullable(),
     status: z.enum(['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE']).default('TODO'),
+    priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).default('MEDIUM'),
     dueDate: z.string().optional().nullable(),
 });
 
 const updateTaskSchema = z.object({
     title: z.string().trim().min(1).max(200).optional(),
     status: z.enum(['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE']).optional(),
+    priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
     assignee: z.string().trim().max(120).optional().nullable(),
     dueDate: z.string().optional().nullable(),
 });
@@ -89,6 +91,7 @@ export async function taskRoutes(server: FastifyInstance) {
                 title: parsed.data.title,
                 assignee: parsed.data.assignee || null,
                 status: parsed.data.status,
+                priority: parsed.data.priority,
                 dueDate: parsedDueDate && !Number.isNaN(parsedDueDate.getTime()) ? parsedDueDate : undefined,
             },
             include: {
@@ -142,6 +145,7 @@ export async function taskRoutes(server: FastifyInstance) {
             data: {
                 ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
                 ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
+                ...(parsed.data.priority !== undefined ? { priority: parsed.data.priority } : {}),
                 ...(parsed.data.assignee !== undefined ? { assignee: parsed.data.assignee } : {}),
                 ...(parsedDueDate !== undefined && (parsedDueDate === null || !Number.isNaN(parsedDueDate.getTime()))
                     ? { dueDate: parsedDueDate }
@@ -185,6 +189,7 @@ export async function taskRoutes(server: FastifyInstance) {
         if (!existing) return reply.code(404).send({ error: 'Task not found' });
 
         await prisma.$transaction([
+            prisma.task.updateMany({ where: { dependsOnTaskId: id }, data: { dependsOnTaskId: null } }),
             prisma.subtask.deleteMany({ where: { taskId: id } }),
             prisma.task.delete({ where: { id } }),
         ]);

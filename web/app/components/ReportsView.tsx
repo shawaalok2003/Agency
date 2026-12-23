@@ -38,13 +38,17 @@ export default function ReportsView({ currency = 'INR' }: { currency?: string })
   }, []);
 
   const exportCsv = async (path: string, filename: string) => {
-    const res = await api.get(path, { responseType: 'blob' });
-    const href = URL.createObjectURL(res.data);
-    const a = document.createElement('a');
-    a.href = href;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(href);
+    try {
+      const res = await api.get(path, { responseType: 'blob' });
+      const href = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(href);
+    } catch {
+      alert(`Could not export ${filename}. Admin access is required for financial exports.`);
+    }
   };
 
   if (loading) {
@@ -54,7 +58,7 @@ export default function ReportsView({ currency = 'INR' }: { currency?: string })
     return <div className="rounded-xl border border-[#E2E8F0] bg-white p-8 text-[13px] text-[#64748B]">Unable to load report data.</div>;
   }
 
-  const maxMonthly = Math.max(1, ...data.monthly.map((m) => Math.max(m.collected, m.laborCost, m.invoiced)));
+  const maxMonthly = Math.max(1, ...data.monthly.map((m) => Math.max(m.collected, m.laborCost)));
 
   return (
     <div className="space-y-6">

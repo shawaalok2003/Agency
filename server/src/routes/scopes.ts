@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../index';
-import { authenticate, getTenantContext } from '../utils/auth';
+import { authenticate, getTenantContext, verifyPortalOtpToken } from '../utils/auth';
 import { createRateLimiter } from '../utils/rateLimit';
 import { allocateNextInvoiceNumber } from '../utils/workspace';
 import { sendProcessUpdateEmail } from '../services/emailService';
@@ -290,6 +290,14 @@ export async function scopeRoutes(server: FastifyInstance) {
             return reply.code(400).send({ error: parsed.error.errors[0]?.message || 'Invalid change request' });
         }
 
+        if (parsed.data.baseScopeId) {
+            const baseScope = await prisma.scope.findFirst({
+                where: { id: parsed.data.baseScopeId, projectId },
+                select: { id: true },
+            });
+            if (!baseScope) return reply.code(400).send({ error: 'baseScopeId does not belong to this project.' });
+        }
+
         const cr = await prisma.scopeChangeRequest.create({
             data: {
                 projectId,
@@ -347,9 +355,17 @@ export async function scopeRoutes(server: FastifyInstance) {
         if (scope.project.clientTokenExpiresAt && scope.project.clientTokenExpiresAt < new Date()) {
             return reply.code(410).send({ error: 'This portal link has expired.' });
         }
+        if (scope.project.clientRequireOtp && !verifyPortalOtpToken(request.headers['x-client-otp-token'] as string | undefined, scope.projectId)) {
+            return reply.code(401).send({ error: 'Email OTP verification is required before signing.' });
+        }
 
         const approval = await prisma.$transaction(async (tx) => {
-            const sig = await tx.scopeApproval.create({
+            const locked = await tx.scope.updateMany({
+                where: { id: scopeId, isLocked: false },
+                data: { isLocked: true },
+            });
+            if (locked.count === 0) return null;
+            return tx.scopeApproval.create({
                 data: {
                     scopeId,
                     version: scope.version,
@@ -360,9 +376,10 @@ export async function scopeRoutes(server: FastifyInstance) {
                     userAgent: String(request.headers['user-agent'] || 'Unknown').slice(0, 300),
                 },
             });
-            await tx.scope.update({ where: { id: scopeId }, data: { isLocked: true } });
-            return sig;
         });
+        if (!approval) {
+            return reply.code(409).send({ error: 'This scope version has already been signed and locked.' });
+        }
 
         if (scope.project.user?.email) {
             sendProcessUpdateEmail({
@@ -408,29 +425,45 @@ export async function scopeRoutes(server: FastifyInstance) {
         if (cr.project.clientTokenExpiresAt && cr.project.clientTokenExpiresAt < new Date()) {
             return reply.code(410).send({ error: 'This portal link has expired.' });
         }
+        if (cr.project.clientRequireOtp && !verifyPortalOtpToken(request.headers['x-client-otp-token'] as string | undefined, cr.projectId)) {
+            return reply.code(401).send({ error: 'Email OTP verification is required before deciding change requests.' });
+        }
         if (cr.status !== 'PENDING') {
             return reply.code(409).send({ error: `This change request has already been ${cr.status.toLowerCase()}.` });
         }
 
         const result = await prisma.$transaction(async (tx) => {
+            // Atomically claim PENDING status to prevent double-billing race conditions
+            const claimed = await tx.scopeChangeRequest.updateMany({
+                where: { id, status: 'PENDING' },
+                data: {
+                    status: parsed.data.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED',
+                    approverName: parsed.data.approverName,
+                    approverEmail: parsed.data.approverEmail || null,
+                    signatureText: parsed.data.signatureText || parsed.data.approverName,
+                    decidedAt: new Date(),
+                },
+            });
+            if (claimed.count === 0) return null;
+
             let linkedInvoiceId: string | null = null;
             const delta = Number(cr.costImpact || 0);
 
             if (parsed.data.decision === 'APPROVE' && delta > 0) {
                 const companyKey = cr.project.companyName || `ws-${cr.project.userId}`;
+                const allocated = await allocateNextInvoiceNumber(tx, companyKey);
                 const existingDraft = await tx.invoice.findFirst({
-                    where: { projectId: cr.projectId, status: 'DRAFT' },
+                    where: { projectId: cr.projectId, status: 'DRAFT', currency: allocated.currency },
                     orderBy: { createdAt: 'desc' },
                 });
 
                 if (existingDraft) {
                     const updatedInv = await tx.invoice.update({
                         where: { id: existingDraft.id },
-                        data: { amount: Number(existingDraft.amount) + delta },
+                        data: { amount: { increment: delta } },
                     });
                     linkedInvoiceId = updatedInv.id;
                 } else {
-                    const allocated = await allocateNextInvoiceNumber(tx, companyKey);
                     const createdInv = await tx.invoice.create({
                         data: {
                             projectId: cr.projectId,
@@ -446,20 +479,14 @@ export async function scopeRoutes(server: FastifyInstance) {
                 }
             }
 
-            const updatedCr = await tx.scopeChangeRequest.update({
+            return tx.scopeChangeRequest.update({
                 where: { id },
-                data: {
-                    status: parsed.data.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED',
-                    approverName: parsed.data.approverName,
-                    approverEmail: parsed.data.approverEmail || null,
-                    signatureText: parsed.data.signatureText || parsed.data.approverName,
-                    decidedAt: new Date(),
-                    invoiceId: linkedInvoiceId,
-                },
+                data: { invoiceId: linkedInvoiceId },
             });
-
-            return updatedCr;
         });
+        if (!result) {
+            return reply.code(409).send({ error: 'This change request has already been decided.' });
+        }
 
         if (cr.project.user?.email) {
             sendProcessUpdateEmail({

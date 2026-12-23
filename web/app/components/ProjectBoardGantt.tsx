@@ -59,6 +59,8 @@ export default function ProjectBoardGantt({
   const [ghError, setGhError] = useState('');
 
   const moveTask = async (taskId: string, status: string) => {
+    const target = tasks.find((t) => t.id === taskId);
+    if (target && target.status === status) return;
     if (status === 'DONE') {
       await api.post(`/tasks/${taskId}/complete-recur`, {});
     } else {
@@ -90,7 +92,10 @@ export default function ProjectBoardGantt({
     e.preventDefault();
     setGhError('');
     try {
-      await api.patch(`/projects/${projectId}/github`, { githubRepo: repo.trim() || null });
+      const cleaned = repo.trim();
+      if (cleaned !== (initialGithubRepo || '').trim()) {
+        await api.patch(`/projects/${projectId}/github`, { githubRepo: cleaned || null });
+      }
       const { data } = await api.get(`/projects/${projectId}/github/activity`);
       setGhData(data);
     } catch (err: unknown) {
@@ -98,16 +103,20 @@ export default function ProjectBoardGantt({
     }
   };
 
-  // Gantt range calculation
+  // Gantt range calculation (includes task startDate or default 3-day span)
   const datedTasks = tasks.filter((t) => t.dueDate);
-  const times = datedTasks.map((t) => new Date(t.dueDate!).getTime());
-  const minT = times.length ? Math.min(...times) - 2 * 86400000 : 0;
-  const maxT = times.length ? Math.max(...times) + 2 * 86400000 : 14 * 86400000;
+  const startTimes = datedTasks.map((t) =>
+    t.startDate ? new Date(t.startDate).getTime() : new Date(t.dueDate!).getTime() - 3 * 86400000
+  );
+  const endTimes = datedTasks.map((t) => new Date(t.dueDate!).getTime());
+  const minT = startTimes.length ? Math.min(...startTimes) - 86400000 : 0;
+  const maxT = endTimes.length ? Math.max(...endTimes) + 86400000 : 14 * 86400000;
   const span = Math.max(86400000, maxT - minT);
 
   const cols = [
     { id: 'TODO', label: 'To Do' },
     { id: 'IN_PROGRESS', label: 'In Progress' },
+    { id: 'REVIEW', label: 'In Review' },
     { id: 'DONE', label: 'Done' },
   ];
 
@@ -159,8 +168,17 @@ export default function ProjectBoardGantt({
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#F1F5F9]">
                     <div className="flex items-center gap-1">
+                      <select
+                        aria-label={`Change status for ${t.title}`}
+                        value={t.status}
+                        onChange={(e) => moveTask(t.id, e.target.value)}
+                        className="rounded border border-[#E2E8F0] bg-white px-1 py-0.5 text-[10px]"
+                      >
+                        {cols.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                      </select>
                       <Repeat className="h-3 w-3 text-[#64748B]" />
                       <select
+                        aria-label={`Recurrence for ${t.title}`}
                         value={t.recurrence || 'NONE'}
                         onChange={(e) => setRecurrence(t.id, e.target.value)}
                         className="rounded border border-[#E2E8F0] bg-white px-1 py-0.5 text-[10px]"

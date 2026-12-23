@@ -180,8 +180,8 @@ export default function ProjectTemplatesView({
       setActiveTemplate(null);
       onCreated?.();
       router.push(`/projects/${data.id}`);
-    } catch {
-      setError('Could not create project from template.');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Could not create project from template.');
     } finally {
       setCreating(false);
     }
@@ -437,6 +437,11 @@ export default function ProjectTemplatesView({
             </div>
 
             <form onSubmit={handleInstantiate} className="mt-4 space-y-4">
+              {error && (
+                <div role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] text-[#DC2626]">
+                  {error}
+                </div>
+              )}
               <div>
                 <label htmlFor="inst-proj" className="mb-1.5 block text-[12px] font-medium text-[#0F172A]">
                   Project name <span className="text-[#DC2626]">*</span>

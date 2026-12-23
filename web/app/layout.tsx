@@ -18,9 +18,6 @@ export const metadata: Metadata = {
   },
   description:
     'Manage clients, project scopes, deliverables, approvals, and agency operations in one connected workspace. A product by Buildstead Studio.',
-  alternates: {
-    canonical: SITE_URL,
-  },
   openGraph: {
     type: 'website',
     siteName: 'ScopeSync',

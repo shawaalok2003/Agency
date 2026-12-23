@@ -145,10 +145,15 @@ export async function timeEntryRoutes(server: FastifyInstance) {
 
         const endedAt = new Date();
         const durationSeconds = Math.max(1, Math.floor((endedAt.getTime() - new Date(entry.startedAt).getTime()) / 1000));
-        return prisma.timeEntry.update({
-            where: { id: entryId },
+        // Atomic update prevents concurrent stop calls from overwriting duration
+        const claimed = await prisma.timeEntry.updateMany({
+            where: { id: entryId, projectId, companyName: ctx.tenantKey, endedAt: null },
             data: { endedAt, durationSeconds },
         });
+        if (claimed.count === 0) {
+            return prisma.timeEntry.findUnique({ where: { id: entryId } });
+        }
+        return prisma.timeEntry.findUnique({ where: { id: entryId } });
     });
 
     // Log manual time entry

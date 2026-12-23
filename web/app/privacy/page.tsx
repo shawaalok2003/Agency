@@ -52,7 +52,7 @@ export default function PrivacyPage() {
               <li>Account details: name, email address, bcrypt-hashed password (never plaintext), role, department, and workspace identifier.</li>
               <li>Workspace records: projects, scope versions, deliverable URLs, tasks, leads, contacts, invoices, payment logs, daily work reports, attendance timestamps, and team messages.</li>
               <li>Client approval logs: action (approve / request changes), optional comments, IP address, user-agent header, and timestamp.</li>
-              <li>Session data: signed JWT stored in an HttpOnly cookie (and optional browser storage for API requests).</li>
+              <li>Session data: signed JWT stored in an HttpOnly cookie, plus browser <code className="rounded bg-[#F1F5F9] px-1 py-0.5 text-[12px]">localStorage</code> (<code className="rounded bg-[#F1F5F9] px-1 py-0.5 text-[12px]">token</code> / user profile) and <code className="rounded bg-[#F1F5F9] px-1 py-0.5 text-[12px]">sessionStorage</code> (temporary client-portal OTP unlock token).</li>
             </ul>
             <p className="mt-3 text-[#475569]">
               Contact information and workspace data are never sold, rented, or traded to third parties.
@@ -66,6 +66,10 @@ export default function PrivacyPage() {
               <li><strong className="text-[#0F172A]">Neon (PostgreSQL)</strong> &mdash; managed relational database storage (AWS <code className="rounded bg-[#F1F5F9] px-1 py-0.5 text-[12px]">us-east-1</code>).</li>
               <li><strong className="text-[#0F172A]">Resend</strong> (or configured SMTP provider) &mdash; transactional email delivery.</li>
               <li><strong className="text-[#0F172A]">Google Identity Services</strong> &mdash; optional Google OAuth sign-in authentication.</li>
+              <li><strong className="text-[#0F172A]">AWS S3 / Cloudflare R2</strong> (when configured) &mdash; optional direct deliverable file storage.</li>
+              <li><strong className="text-[#0F172A]">Google Gemini / OpenAI</strong> (when configured) &mdash; optional LLM processing for AI Studio prompts, briefs, and meeting notes.</li>
+              <li><strong className="text-[#0F172A]">Meta WhatsApp Cloud API</strong> (when configured) &mdash; optional automated WhatsApp notifications triggered by workspace admins.</li>
+              <li><strong className="text-[#0F172A]">YouTube (<code className="rounded bg-[#F1F5F9] px-1 py-0.5 text-[12px]">youtube-nocookie.com</code>)</strong> &mdash; privacy-enhanced video walkthrough embeds on <code className="rounded bg-[#F1F5F9] px-1 py-0.5 text-[12px]">/demos</code>, loaded only when clicked.</li>
             </ul>
           </section>
 

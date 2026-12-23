@@ -58,6 +58,11 @@ export async function leadRoutes(server: FastifyInstance) {
         const assignedToEmail = result.data.assignedToEmail || (ctx.role === 'SALES' ? ctx.email : null);
         const assignedToName = result.data.assignedToName || (ctx.role === 'SALES' ? ctx.name : null);
 
+        const parsedFollowUp = result.data.followUpAt ? new Date(result.data.followUpAt) : null;
+        if (parsedFollowUp && Number.isNaN(parsedFollowUp.getTime())) {
+            return reply.code(400).send({ error: 'Invalid follow-up date.' });
+        }
+
         const lead = await prisma.lead.create({
             data: {
                 name: result.data.name,
@@ -69,7 +74,7 @@ export async function leadRoutes(server: FastifyInstance) {
                 assignedToEmail,
                 assignedToName,
                 priority: result.data.priority || 'MEDIUM',
-                followUpAt: result.data.followUpAt ? new Date(result.data.followUpAt) : null,
+                followUpAt: parsedFollowUp,
                 notes: result.data.notes || null,
                 ownerId: ctx.userId,
                 companyName: ctx.tenantKey,
@@ -167,11 +172,22 @@ export async function leadRoutes(server: FastifyInstance) {
         const result = await prisma.$transaction(async (tx) => {
             const lead = await tx.lead.findFirst({ where: { id, ...tenantLeadWhere(ctx) } });
             if (!lead) return { error: 'NOT_FOUND' as const };
-            if (lead.status === 'WON') return { error: 'ALREADY_WON' as const };
 
-            await tx.lead.update({
-                where: { id },
+            // Atomic conditional update prevents concurrent duplicate project conversion
+            const claimed = await tx.lead.updateMany({
+                where: { id, status: { not: 'WON' }, ...tenantLeadWhere(ctx) },
                 data: { status: 'WON' },
+            });
+            if (claimed.count === 0) return { error: 'ALREADY_WON' as const };
+
+            await tx.leadActivity.create({
+                data: {
+                    leadId: id,
+                    companyName: ctx.tenantKey,
+                    type: 'WON',
+                    message: 'Lead converted to active project.',
+                    actorName: ctx.name || ctx.email,
+                },
             });
 
             if (lead.assignedToEmail) {
@@ -244,6 +260,9 @@ export async function leadRoutes(server: FastifyInstance) {
                 ...(parsed.data.assignedToEmail !== undefined ? { assignedToEmail: parsed.data.assignedToEmail || null } : {}),
                 ...(parsed.data.assignedToName !== undefined ? { assignedToName: parsed.data.assignedToName } : {}),
                 ...(parsed.data.priority !== undefined ? { priority: parsed.data.priority } : {}),
+                ...(parsed.data.followUpAt !== undefined
+                    ? { followUpAt: parsed.data.followUpAt ? new Date(parsed.data.followUpAt) : null }
+                    : {}),
                 ...(parsed.data.notes !== undefined ? { notes: parsed.data.notes } : {}),
             },
         });

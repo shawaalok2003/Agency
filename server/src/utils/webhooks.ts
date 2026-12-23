@@ -70,8 +70,8 @@ export const isSafeWebhookUrl = (rawUrl: string): boolean => {
 
 export const csvEscape = (value: unknown): string => {
     let s = String(value ?? '');
-    // Prevent CSV formula injection in Excel / Google Sheets
-    if (/^[=+\-@\t\r]/.test(s)) {
+    // Prevent CSV formula injection including leading whitespace/control chars
+    if (/^[\s\u0000-\u001f]*[=+\-@]|^[\t\r\n]/.test(s)) {
         s = `'${s}`;
     }
     if (/[",\n\r]/.test(s)) {

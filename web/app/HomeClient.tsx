@@ -232,6 +232,9 @@ export default function Dashboard({ initialHasSession = false }: { initialHasSes
                 setIsCommandPaletteOpen(false);
                 setShowNotifications(false);
                 setModalType(null);
+                setFormData({});
+                setEditingTeamMember(null);
+                setSelectedInvoice(null);
             }
         };
         window.addEventListener('keydown', handleKeyDown);
@@ -1573,7 +1576,7 @@ export default function Dashboard({ initialHasSession = false }: { initialHasSes
                 }}
             />
 
-            <main className="min-w-0 flex-1 p-4 sm:p-6 xl:p-10 overflow-y-auto relative">
+            <main className="min-w-0 flex-1 p-4 pt-16 sm:p-6 md:pt-6 xl:p-10 overflow-y-auto relative">
                 <div className="fixed top-0 right-0 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[140px] -z-10 pointer-events-none" />
                 <div className="fixed bottom-0 left-0 w-[500px] h-[500px] bg-purple-600/5 rounded-full blur-[140px] -z-10 pointer-events-none" />
 

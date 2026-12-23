@@ -1,15 +1,16 @@
 import { FastifyInstance } from 'fastify';
 import crypto from 'crypto';
-import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { prisma } from '../index';
-import { authenticate, getTenantContext, hashOtp, timingSafeEqualHex } from '../utils/auth';
+import { authenticate, getTenantContext, hashOtp, signPortalOtpToken, timingSafeEqualHex, verifyPortalOtpToken } from '../utils/auth';
 import { createRateLimiter } from '../utils/rateLimit';
 import { allocateNextInvoiceNumber, getOrCreateWorkspaceSetting } from '../utils/workspace';
 import { sendOtpEmail, sendProcessUpdateEmail } from '../services/emailService';
 import { getWebUrl } from '../utils/config';
 
-const PORTAL_JWT_SECRET = process.env.JWT_SECRET?.trim() || 'dev-only-scopesync-portal-secret';
+const ALLOWED_DELIVERABLE_MIMES = new Set([
+    'image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf', 'video/mp4', 'application/zip', 'application/x-zip-compressed',
+]);
 
 const createDeliverableSchema = z.object({
     projectId: z.string().min(1, 'projectId is required'),
@@ -17,8 +18,8 @@ const createDeliverableSchema = z.object({
         .string()
         .url('Please provide a valid URL')
         .refine((u) => /^https?:\/\//i.test(u), 'Only http(s) URLs are allowed'),
-    mimeType: z.string().max(100).optional().nullable(),
-    fileSize: z.coerce.number().int().positive().max(100 * 1024 * 1024).optional().nullable(),
+    mimeType: z.string().max(100).refine((m) => ALLOWED_DELIVERABLE_MIMES.has(m.toLowerCase()), 'Unsupported file MIME type').optional().nullable(),
+    fileSize: z.coerce.number().int().positive().max(50 * 1024 * 1024, 'File size exceeds 50 MB limit').optional().nullable(),
     storageKey: z.string().max(400).optional().nullable(),
     notes: z.string().max(4000).optional().nullable(),
 });
@@ -39,16 +40,6 @@ const otpRateLimit = createRateLimiter({ name: 'client-otp', max: 8, windowMs: 1
 const tenantProjectWhere = (ctx: ReturnType<typeof getTenantContext>) => ({
     OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }],
 });
-
-const verifyPortalOtpToken = (token: string | undefined, expectedProjectId: string): boolean => {
-    if (!token) return false;
-    try {
-        const decoded = jwt.verify(token, PORTAL_JWT_SECRET) as { purpose?: string; projectId?: string };
-        return decoded?.purpose === 'client-portal-otp' && decoded?.projectId === expectedProjectId;
-    } catch {
-        return false;
-    }
-};
 
 export async function deliverableRoutes(server: FastifyInstance) {
     // Agency uploads deliverable link or presigned S3/R2 file
@@ -251,11 +242,7 @@ export async function deliverableRoutes(server: FastifyInstance) {
         }
 
         await prisma.otpVerification.deleteMany({ where: { email: key } });
-        const otpSessionToken = jwt.sign(
-            { purpose: 'client-portal-otp', projectId: project.id },
-            PORTAL_JWT_SECRET,
-            { expiresIn: '2h' }
-        );
+        const otpSessionToken = signPortalOtpToken(project.id);
         return { success: true, otpSessionToken };
     });
 
@@ -447,9 +434,15 @@ export async function deliverableRoutes(server: FastifyInstance) {
         if (deliverable.project.clientTokenExpiresAt && deliverable.project.clientTokenExpiresAt < new Date()) {
             return reply.code(410).send({ error: 'This portal link has expired.' });
         }
+        if (deliverable.project.clientRequireOtp && !verifyPortalOtpToken(request.headers['x-client-otp-token'] as string | undefined, deliverable.projectId)) {
+            return reply.code(401).send({ error: 'Email OTP verification is required before approving deliverables.' });
+        }
 
         const { action, comments, approverName } = parsed.data;
         const alreadyApproved = deliverable.approvals.some((a) => a.action === 'APPROVE');
+        if (alreadyApproved) {
+            return reply.code(409).send({ error: 'This deliverable version has already been approved.' });
+        }
 
         const approval = await prisma.$transaction(async (tx) => {
             const log = await tx.approvalAuditLog.create({

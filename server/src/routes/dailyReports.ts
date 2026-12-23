@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../index';
-import { authenticate, getTenantContext } from '../utils/auth';
+import { authenticate, getTenantContext, isHttpUrl } from '../utils/auth';
 
 const createDailyReportSchema = z.object({
     tasksCompleted: z.string().trim().min(2, 'Please specify tasks completed today').max(4000),
@@ -10,12 +10,12 @@ const createDailyReportSchema = z.object({
     leadsContacted: z.coerce.number().int().min(0).max(10000).default(0),
     dealsClosedValue: z.coerce.number().min(0).max(100000000).default(0),
     blockers: z.string().max(2000).optional().nullable(),
-    proofUrl: z.string().url().optional().or(z.literal('')).nullable(),
+    proofUrl: z.string().url().refine((u) => isHttpUrl(u), 'Only http(s) URLs are allowed').optional().or(z.literal('')).nullable(),
     date: z.string().optional(),
 });
 
 const updateDailyReportSchema = z.object({
-    status: z.enum(['SUBMITTED', 'REVIEWED', 'NEEDS_FOLLOWUP']).optional(),
+    status: z.enum(['SUBMITTED', 'REVIEWED', 'ACKNOWLEDGED', 'NEEDS_FOLLOWUP']).optional(),
     adminFeedback: z.string().max(2000).optional().nullable(),
 });
 

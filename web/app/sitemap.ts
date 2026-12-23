@@ -15,10 +15,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/terms', priority: 0.3, changeFrequency: 'yearly' as const },
   ];
 
-  const now = new Date();
+  const lastUpdated = '2026-12-23';
   return routes.map((route) => ({
     url: `${BASE}${route.path}`,
-    lastModified: now,
+    lastModified: lastUpdated,
     changeFrequency: route.changeFrequency,
     priority: route.priority,
   }));

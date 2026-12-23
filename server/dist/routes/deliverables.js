@@ -5,7 +5,6 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.deliverableRoutes = deliverableRoutes;
 const crypto_1 = __importDefault(require("crypto"));
-const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const zod_1 = require("zod");
 const index_1 = require("../index");
 const auth_1 = require("../utils/auth");
@@ -13,15 +12,17 @@ const rateLimit_1 = require("../utils/rateLimit");
 const workspace_1 = require("../utils/workspace");
 const emailService_1 = require("../services/emailService");
 const config_1 = require("../utils/config");
-const PORTAL_JWT_SECRET = process.env.JWT_SECRET?.trim() || 'dev-only-scopesync-portal-secret';
+const ALLOWED_DELIVERABLE_MIMES = new Set([
+    'image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf', 'video/mp4', 'application/zip', 'application/x-zip-compressed',
+]);
 const createDeliverableSchema = zod_1.z.object({
     projectId: zod_1.z.string().min(1, 'projectId is required'),
     fileUrl: zod_1.z
         .string()
         .url('Please provide a valid URL')
         .refine((u) => /^https?:\/\//i.test(u), 'Only http(s) URLs are allowed'),
-    mimeType: zod_1.z.string().max(100).optional().nullable(),
-    fileSize: zod_1.z.coerce.number().int().positive().max(100 * 1024 * 1024).optional().nullable(),
+    mimeType: zod_1.z.string().max(100).refine((m) => ALLOWED_DELIVERABLE_MIMES.has(m.toLowerCase()), 'Unsupported file MIME type').optional().nullable(),
+    fileSize: zod_1.z.coerce.number().int().positive().max(50 * 1024 * 1024, 'File size exceeds 50 MB limit').optional().nullable(),
     storageKey: zod_1.z.string().max(400).optional().nullable(),
     notes: zod_1.z.string().max(4000).optional().nullable(),
 });
@@ -38,17 +39,6 @@ const otpRateLimit = (0, rateLimit_1.createRateLimiter)({ name: 'client-otp', ma
 const tenantProjectWhere = (ctx) => ({
     OR: [{ companyName: ctx.tenantKey }, { userId: ctx.userId }],
 });
-const verifyPortalOtpToken = (token, expectedProjectId) => {
-    if (!token)
-        return false;
-    try {
-        const decoded = jsonwebtoken_1.default.verify(token, PORTAL_JWT_SECRET);
-        return decoded?.purpose === 'client-portal-otp' && decoded?.projectId === expectedProjectId;
-    }
-    catch {
-        return false;
-    }
-};
 async function deliverableRoutes(server) {
     // Agency uploads deliverable link or presigned S3/R2 file
     server.post('/deliverables', { preHandler: [auth_1.authenticate] }, async (request, reply) => {
@@ -234,7 +224,7 @@ async function deliverableRoutes(server) {
             return reply.code(400).send({ error: 'Invalid verification code.' });
         }
         await index_1.prisma.otpVerification.deleteMany({ where: { email: key } });
-        const otpSessionToken = jsonwebtoken_1.default.sign({ purpose: 'client-portal-otp', projectId: project.id }, PORTAL_JWT_SECRET, { expiresIn: '2h' });
+        const otpSessionToken = (0, auth_1.signPortalOtpToken)(project.id);
         return { success: true, otpSessionToken };
     });
     // Branded Public Client Portal View (enforces revocation, expiry, and optional OTP gate)
@@ -277,7 +267,7 @@ async function deliverableRoutes(server) {
         };
         if (meta.clientRequireOtp) {
             const otpHeader = request.headers['x-client-otp-token'];
-            if (!verifyPortalOtpToken(otpHeader, meta.id)) {
+            if (!(0, auth_1.verifyPortalOtpToken)(otpHeader, meta.id)) {
                 const maskedEmail = meta.clientEmail
                     ? `${meta.clientEmail.split('@')[0].slice(0, 2)}***@${meta.clientEmail.split('@')[1]}`
                     : null;
@@ -418,8 +408,14 @@ async function deliverableRoutes(server) {
         if (deliverable.project.clientTokenExpiresAt && deliverable.project.clientTokenExpiresAt < new Date()) {
             return reply.code(410).send({ error: 'This portal link has expired.' });
         }
+        if (deliverable.project.clientRequireOtp && !(0, auth_1.verifyPortalOtpToken)(request.headers['x-client-otp-token'], deliverable.projectId)) {
+            return reply.code(401).send({ error: 'Email OTP verification is required before approving deliverables.' });
+        }
         const { action, comments, approverName } = parsed.data;
         const alreadyApproved = deliverable.approvals.some((a) => a.action === 'APPROVE');
+        if (alreadyApproved) {
+            return reply.code(409).send({ error: 'This deliverable version has already been approved.' });
+        }
         const approval = await index_1.prisma.$transaction(async (tx) => {
             const log = await tx.approvalAuditLog.create({
                 data: {

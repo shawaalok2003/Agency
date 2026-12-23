@@ -68,7 +68,21 @@ export default function ProposalsView({ leads = [] }: { leads?: Lead[] }) {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    api
+      .get('/proposals')
+      .then(({ data }) => {
+        if (active) setProposals(data || []);
+      })
+      .catch(() => {
+        if (active) setError('Could not load proposals.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSelectLead = (leadId: string) => {
@@ -78,7 +92,12 @@ export default function ProposalsView({ leads = [] }: { leads?: Lead[] }) {
       setTitle(`${lead.company || lead.name} — Project Proposal`);
       setClientName(lead.name);
       setClientEmail(lead.email || '');
-      if (lead.value) setTotalAmount(String(lead.value));
+      setTotalAmount(lead.value != null && Number(lead.value) > 0 ? String(lead.value) : '');
+    } else {
+      setTitle('');
+      setClientName('');
+      setClientEmail('');
+      setTotalAmount('');
     }
   };
 
@@ -92,8 +111,14 @@ export default function ProposalsView({ leads = [] }: { leads?: Lead[] }) {
         .map((line) => line.trim())
         .filter(Boolean)
         .map((line) => {
-          const [t, c] = line.split(':');
-          return { title: (t || line).trim(), cost: Number(c?.trim()) || 0 };
+          const idx = line.lastIndexOf(':');
+          if (idx > 0) {
+            const parsedCost = Number(line.slice(idx + 1).trim());
+            if (!Number.isNaN(parsedCost)) {
+              return { title: line.slice(0, idx).trim(), cost: parsedCost };
+            }
+          }
+          return { title: line.trim(), cost: 0 };
         });
       const exclusions = exclLines.split('\n').map((l) => l.trim()).filter(Boolean);
 
@@ -105,8 +130,8 @@ export default function ProposalsView({ leads = [] }: { leads?: Lead[] }) {
         summary: summary.trim(),
         deliverables,
         exclusions,
-        totalAmount: Number(totalAmount) || 0,
-        depositPercent: Number(depositPercent) || 0,
+        ...(totalAmount.trim() !== '' ? { totalAmount: Number(totalAmount) } : {}),
+        depositPercent: Math.round(Number(depositPercent) || 0),
       });
 
       setShowModal(false);
@@ -311,7 +336,7 @@ export default function ProposalsView({ leads = [] }: { leads?: Lead[] }) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="mb-1 block text-[12px] font-medium text-[#0F172A]">Total fee</label>
-                  <input type="number" min="0" value={totalAmount} onChange={(e) => setTotalAmount(e.target.value)} placeholder="8000" className="h-9 w-full rounded-lg border border-[#E2E8F0] px-3 font-mono" />
+                  <input type="number" min="0" step="0.01" value={totalAmount} onChange={(e) => setTotalAmount(e.target.value)} placeholder="Auto-sum deliverables" className="h-9 w-full rounded-lg border border-[#E2E8F0] px-3 font-mono" />
                 </div>
                 <div>
                   <label className="mb-1 block text-[12px] font-medium text-[#0F172A]">Deposit %</label>

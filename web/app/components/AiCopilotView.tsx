@@ -72,6 +72,7 @@ export default function AiCopilotView({
   // Tool states
   const [brief, setBrief] = useState('');
   const [clientName, setClientName] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
   const [budget, setBudget] = useState('50000');
   const [notes, setNotes] = useState('');
   const [taskTitle, setTaskTitle] = useState('');
@@ -110,17 +111,27 @@ export default function AiCopilotView({
     }
   };
 
+  const activeProjectId = selectedProjectId && projects.some((p) => p.id === selectedProjectId)
+    ? selectedProjectId
+    : projects[0]?.id || '';
+
   const saveProposalDraft = async () => {
     if (!result || !result.title) return;
+    if (!clientEmail.trim() || !clientEmail.includes('@')) {
+      setError('Enter a valid client email before saving the proposal draft.');
+      return;
+    }
+    const delivSum = (result.deliverables || []).reduce((s, d) => s + (Number(d.cost) || 0), 0);
+    const totalAmount = Number(budget) > 0 ? Number(budget) : delivSum;
     try {
       await api.post('/proposals', {
         title: result.title,
         clientName: clientName.trim() || 'Client',
-        clientEmail: 'client@example.com',
+        clientEmail: clientEmail.trim(),
         summary: result.summary || '',
         deliverables: result.deliverables || [],
         exclusions: result.exclusions || [],
-        totalAmount: Number(budget) || 0,
+        totalAmount,
         depositPercent: result.depositPercent || 50,
       });
       setNotice('Saved as draft proposal in CRM → Proposals.');
@@ -192,9 +203,12 @@ export default function AiCopilotView({
       {/* Proposal & Scope */}
       {(activeTool === 'proposal' || activeTool === 'scope') && (
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-3 text-[13px]">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {activeTool === 'proposal' && (
-              <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Client name" className="h-9 rounded-lg border border-[#E2E8F0] px-3" />
+              <>
+                <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Client name" className="h-9 rounded-lg border border-[#E2E8F0] px-3" />
+                <input type="email" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} placeholder="Client email (for saving draft)" className="h-9 rounded-lg border border-[#E2E8F0] px-3" />
+              </>
             )}
             <input type="number" min="0" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder={`Target budget (${currency})`} className="h-9 rounded-lg border border-[#E2E8F0] px-3 font-mono" />
           </div>
@@ -357,13 +371,13 @@ export default function AiCopilotView({
       {activeTool === 'update' && (
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-3 text-[13px]">
           <div className="flex gap-2">
-            <select value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)} className="h-9 flex-1 rounded-lg border border-[#E2E8F0] px-3">
+            <select value={activeProjectId} onChange={(e) => setSelectedProjectId(e.target.value)} className="h-9 flex-1 rounded-lg border border-[#E2E8F0] px-3">
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
             <button
               type="button"
-              disabled={!selectedProjectId || loading}
-              onClick={() => runTool(() => api.post('/ai/client-update', { projectId: selectedProjectId }).then((r) => r.data))}
+              disabled={!activeProjectId || loading}
+              onClick={() => runTool(() => api.post('/ai/client-update', { projectId: activeProjectId }).then((r) => r.data))}
               className="h-9 rounded-lg bg-[#2563EB] px-4 text-[13px] font-medium text-white hover:bg-[#1D4ED8]"
             >
               Draft Update

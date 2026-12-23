@@ -192,16 +192,20 @@ async function authRoutes(server) {
             ? tokenInfo.name.trim()
             : normalizedEmail.split('@')[0];
         let user = await index_1.prisma.user.findUnique({ where: { email: normalizedEmail } });
+        let isNewUser = false;
         if (!user) {
+            isNewUser = true;
             const randomPasswordHash = await bcryptjs_1.default.hash(crypto_1.default.randomBytes(32).toString('hex'), 12);
             const workspaceSlug = (0, auth_1.deriveWorkspaceSlug)(normalizedEmail, crypto_1.default.randomUUID(), null);
+            const collision = await index_1.prisma.user.findFirst({ where: { companyName: workspaceSlug }, select: { id: true } });
+            const safeSlug = collision ? `${workspaceSlug}-${crypto_1.default.randomBytes(3).toString('hex')}` : workspaceSlug;
             user = await index_1.prisma.user.create({
                 data: {
                     name: googleName,
                     email: normalizedEmail,
                     passwordHash: randomPasswordHash,
                     role: 'OWNER',
-                    companyName: workspaceSlug,
+                    companyName: safeSlug,
                     department: 'MANAGEMENT',
                     plan: 'FREE',
                 },
@@ -224,7 +228,7 @@ async function authRoutes(server) {
             department: user.department || 'MANAGEMENT',
         });
         (0, auth_1.setAuthCookie)(reply, token);
-        return { token, user: buildPublicUser(user, ctx.tenantKey) };
+        return { token, isNewUser, user: buildPublicUser(user, ctx.tenantKey) };
     });
     // 2. Register user (always creates workspace OWNER — prevents client-side privilege escalation)
     server.post('/auth/register', { preHandler: [authRateLimit] }, async (request, reply) => {
@@ -239,7 +243,10 @@ async function authRoutes(server) {
             return reply.code(409).send({ error: 'An account with this email already exists' });
         }
         const hashedPassword = await bcryptjs_1.default.hash(password, 12);
-        const workspaceSlug = (0, auth_1.deriveWorkspaceSlug)(normalizedEmail, crypto_1.default.randomUUID(), companyName);
+        const baseSlug = (0, auth_1.deriveWorkspaceSlug)(normalizedEmail, crypto_1.default.randomUUID(), companyName);
+        const existingSlug = await index_1.prisma.user.findFirst({ where: { companyName: baseSlug }, select: { id: true } });
+        // Never attach a public signup as OWNER of an existing tenant
+        const workspaceSlug = existingSlug ? `${baseSlug}-${crypto_1.default.randomBytes(3).toString('hex')}` : baseSlug;
         const user = await index_1.prisma.user.create({
             data: {
                 name: name || normalizedEmail.split('@')[0],
@@ -378,6 +385,10 @@ async function authRoutes(server) {
                 message: `Credentials updated for ${name} (${normalizedEmail}). Share the temporary password securely.`,
                 user: (0, auth_1.sanitizeUser)(updatedUser),
             };
+        }
+        const existingMember = await index_1.prisma.teamMember.findUnique({ where: { email: normalizedEmail } });
+        if (existingMember && existingMember.companyName !== ctx.tenantKey) {
+            return reply.code(409).send({ error: 'This email cannot be added to your workspace.' });
         }
         const newUser = await index_1.prisma.$transaction(async (tx) => {
             const u = await tx.user.create({

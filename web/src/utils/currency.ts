@@ -66,16 +66,24 @@ export const currencyLabel = (code: string) =>
   code === 'INR' ? 'INR - Indian rupee (₹)' : code;
 
 export function invoiceTotals(
-  invoices: { amount: number | string; currency?: string | null; status: string; balance?: number }[],
+  invoices: { amount: number | string; currency?: string | null; status: string; paid?: number; balance?: number }[],
   fallback: string,
   paid: boolean,
 ) {
   const totals = new Map<string, number>();
   for (const invoice of invoices) {
-    if ((invoice.status === 'PAID') !== paid) continue;
     const code = invoice.currency || fallback;
-    const amount = paid ? invoice.amount : invoice.balance ?? invoice.amount;
-    totals.set(code, (totals.get(code) || 0) + Number(amount));
+    if (paid) {
+      const collected = typeof invoice.paid === 'number'
+        ? invoice.paid
+        : invoice.status === 'PAID'
+        ? Number(invoice.amount || 0)
+        : 0;
+      if (collected > 0) totals.set(code, (totals.get(code) || 0) + collected);
+    } else if (invoice.status !== 'PAID') {
+      const outstanding = Number(invoice.balance ?? invoice.amount ?? 0);
+      if (outstanding > 0) totals.set(code, (totals.get(code) || 0) + outstanding);
+    }
   }
   return Array.from(totals, ([code, value]) => formatMoney(value, code)).join(' / ') || formatMoney(0, fallback);
 }

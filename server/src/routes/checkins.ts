@@ -16,7 +16,7 @@ export async function checkInRoutes(server: FastifyInstance) {
         const existingActive = await prisma.checkIn.findFirst({
             where: {
                 userId: ctx.userId,
-                checkInAt: { gte: todayStart },
+                companyName: ctx.tenantKey,
                 status: 'CHECKED_IN',
                 checkOutAt: null,
             },
@@ -57,7 +57,7 @@ export async function checkInRoutes(server: FastifyInstance) {
         const activeCheckIn = await prisma.checkIn.findFirst({
             where: {
                 userId: ctx.userId,
-                checkInAt: { gte: todayStart },
+                companyName: ctx.tenantKey,
                 status: 'CHECKED_IN',
                 checkOutAt: null,
             },
@@ -81,12 +81,18 @@ export async function checkInRoutes(server: FastifyInstance) {
         const todayStart = new Date();
         todayStart.setHours(0, 0, 0, 0);
 
-        const sessions = await prisma.checkIn.findMany({
-            where: { userId: ctx.userId, checkInAt: { gte: todayStart } },
-            orderBy: { checkInAt: 'desc' },
-        });
+        const [sessions, openSession] = await Promise.all([
+            prisma.checkIn.findMany({
+                where: { userId: ctx.userId, checkInAt: { gte: todayStart } },
+                orderBy: { checkInAt: 'desc' },
+            }),
+            prisma.checkIn.findFirst({
+                where: { userId: ctx.userId, companyName: ctx.tenantKey, status: 'CHECKED_IN', checkOutAt: null },
+                orderBy: { checkInAt: 'desc' },
+            }),
+        ]);
 
-        const activeSession = sessions.find((s) => s.status === 'CHECKED_IN' && !s.checkOutAt) || null;
+        const activeSession = openSession || null;
         return { isCheckedIn: Boolean(activeSession), activeSession, historyToday: sessions };
     });
 

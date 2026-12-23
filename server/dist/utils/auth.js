@@ -3,10 +3,11 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.timingSafeEqualHex = exports.hashOtp = exports.sanitizeTeamMember = exports.sanitizeUser = exports.authenticate = exports.clearAuthCookie = exports.setAuthCookie = exports.parseCookies = exports.verifyToken = exports.signToken = exports.isSameTenant = exports.getTenantContext = exports.deriveWorkspaceSlug = exports.PERSONAL_EMAIL_DOMAINS = exports.AUTH_COOKIE_NAME = void 0;
+exports.timingSafeEqualHex = exports.hashOtp = exports.sanitizeTeamMember = exports.sanitizeUser = exports.authenticate = exports.clearAuthCookie = exports.setAuthCookie = exports.parseCookies = exports.verifyToken = exports.signToken = exports.isSameTenant = exports.getTenantContext = exports.deriveWorkspaceSlug = exports.PERSONAL_EMAIL_DOMAINS = exports.AUTH_COOKIE_NAME = exports.verifyPortalOtpToken = exports.signPortalOtpToken = exports.isHttpUrl = void 0;
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const crypto_1 = __importDefault(require("crypto"));
 const IS_PROD = process.env.NODE_ENV === 'production';
+const IS_HTTPS_ENV = process.env.NODE_ENV !== 'development' && process.env.NODE_ENV !== 'test';
 const resolveJwtSecret = () => {
     const secret = process.env.JWT_SECRET?.trim();
     if (secret && secret.length >= 16) {
@@ -18,13 +19,39 @@ const resolveJwtSecret = () => {
     if (IS_PROD) {
         throw new Error('FATAL: JWT_SECRET environment variable must be set (minimum 16 characters) in production.');
     }
-    if (!secret) {
-        console.warn('[Security Warning] JWT_SECRET is not set. Using ephemeral dev secret — set JWT_SECRET in server/.env.');
-        return crypto_1.default.createHash('sha256').update(`scopesync-dev-${process.cwd()}`).digest('hex');
-    }
-    return secret;
+    console.warn('[Security Warning] JWT_SECRET is missing or <16 chars. Using ephemeral random dev secret — set a 32-byte JWT_SECRET in server/.env.');
+    return crypto_1.default.randomBytes(32).toString('hex');
 };
 const JWT_SECRET = resolveJwtSecret();
+const OTP_HMAC_SECRET = process.env.OTP_HMAC_SECRET?.trim() || crypto_1.default.createHmac('sha256', JWT_SECRET).update('scopesync-otp-subkey').digest('hex');
+const isHttpUrl = (raw) => {
+    if (!raw || typeof raw !== 'string')
+        return false;
+    try {
+        const parsed = new URL(raw.trim());
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    }
+    catch {
+        return false;
+    }
+};
+exports.isHttpUrl = isHttpUrl;
+const signPortalOtpToken = (projectId) => {
+    return jsonwebtoken_1.default.sign({ purpose: 'client-portal-otp', projectId }, JWT_SECRET, { expiresIn: '2h' });
+};
+exports.signPortalOtpToken = signPortalOtpToken;
+const verifyPortalOtpToken = (token, expectedProjectId) => {
+    if (!token)
+        return false;
+    try {
+        const decoded = jsonwebtoken_1.default.verify(token, JWT_SECRET);
+        return decoded?.purpose === 'client-portal-otp' && decoded?.projectId === expectedProjectId;
+    }
+    catch {
+        return false;
+    }
+};
+exports.verifyPortalOtpToken = verifyPortalOtpToken;
 exports.AUTH_COOKIE_NAME = 'scopesync_token';
 exports.PERSONAL_EMAIL_DOMAINS = new Set([
     'gmail.com',
@@ -128,7 +155,12 @@ const parseCookies = (cookieHeader) => {
             continue;
         const key = part.slice(0, eqIdx).trim();
         const val = part.slice(eqIdx + 1).trim();
-        result[key] = decodeURIComponent(val);
+        try {
+            result[key] = decodeURIComponent(val);
+        }
+        catch {
+            // Skip malformed cookie values instead of throwing URIError
+        }
     }
     return result;
 };
@@ -141,7 +173,7 @@ const setAuthCookie = (reply, token) => {
         'SameSite=Lax',
         `Max-Age=${7 * 24 * 60 * 60}`,
     ];
-    if (IS_PROD) {
+    if (IS_HTTPS_ENV) {
         attrs.push('Secure');
     }
     reply.header('Set-Cookie', attrs.join('; '));
@@ -155,7 +187,7 @@ const clearAuthCookie = (reply) => {
         'SameSite=Lax',
         'Max-Age=0',
     ];
-    if (IS_PROD) {
+    if (IS_HTTPS_ENV) {
         attrs.push('Secure');
     }
     reply.header('Set-Cookie', attrs.join('; '));
@@ -207,7 +239,7 @@ exports.sanitizeTeamMember = sanitizeTeamMember;
  */
 const hashOtp = (purpose, email, code) => {
     return crypto_1.default
-        .createHmac('sha256', JWT_SECRET)
+        .createHmac('sha256', OTP_HMAC_SECRET)
         .update(`${purpose}:${email.toLowerCase().trim()}:${code.trim()}`)
         .digest('hex');
 };
