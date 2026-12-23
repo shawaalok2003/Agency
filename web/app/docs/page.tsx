@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   description:
     'Learn how to set up ScopeSync workspaces, manage locked scopes, share client portal links, track invoices, and configure Google OAuth and Resend emails.',
   alternates: { canonical: 'https://scopesync.buildsteadstudio.com/docs' },
+  openGraph: {
+    url: 'https://scopesync.buildsteadstudio.com/docs',
+    title: 'Documentation & Setup Guide | ScopeSync',
+    description: 'Learn how to set up ScopeSync workspaces, manage locked scopes, share client portal links, track invoices, and configure Google OAuth and Resend emails.',
+  },
 };
 
 const DOC_SECTIONS = [

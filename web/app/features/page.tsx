@@ -23,6 +23,11 @@ export const metadata: Metadata = {
   description:
     'Explore ScopeSync features: versioned project scopes, client approval portals, CRM pipeline, tasks, attendance, team chat, and invoice tracking.',
   alternates: { canonical: 'https://scopesync.buildsteadstudio.com/features' },
+  openGraph: {
+    url: 'https://scopesync.buildsteadstudio.com/features',
+    title: 'Features — Agency CRM, Scopes & Client Portal | ScopeSync',
+    description: 'Explore ScopeSync features: versioned project scopes, client approval portals, CRM pipeline, tasks, attendance, team chat, and invoice tracking.',
+  },
 };
 
 const DEMO_MONTHLY_REVENUE = [

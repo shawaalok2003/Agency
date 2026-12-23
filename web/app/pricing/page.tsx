@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   description:
     'ScopeSync is free during early access. Run your agency CRM, scope baselines, deliverables, approvals, and client portals at no cost.',
   alternates: { canonical: 'https://scopesync.buildsteadstudio.com/pricing' },
+  openGraph: {
+    url: 'https://scopesync.buildsteadstudio.com/pricing',
+    title: 'Pricing — Free During Early Access | ScopeSync',
+    description: 'ScopeSync is free during early access. Run your agency CRM, scope baselines, deliverables, approvals, and client portals at no cost.',
+  },
 };
 
 const INCLUDED = [
@@ -19,7 +24,7 @@ const INCLUDED = [
   'Tokenized client portal links with rotation',
   'CRM leads pipeline and deal-to-project conversion',
   'Client contacts directory',
-  'Manual invoicing, PDF exports, and partial payment tracking',
+  'Manual invoicing, CSV exports, and partial payment tracking',
   'Team management, role-based access, and workspace chat',
   'Daily attendance check-ins and work reports',
   'Email/password, Google OAuth, and password recovery',

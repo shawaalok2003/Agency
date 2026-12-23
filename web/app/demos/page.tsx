@@ -11,6 +11,11 @@ export const metadata: Metadata = {
   description:
     'Watch quick ScopeSync walkthroughs covering the agency dashboard, client portal, CRM sales pipeline, proposals, locked scopes, tasks, deliveries, and team management.',
   alternates: { canonical: 'https://scopesync.buildsteadstudio.com/demos' },
+  openGraph: {
+    url: 'https://scopesync.buildsteadstudio.com/demos',
+    title: 'Product Demos & Video Guides | ScopeSync',
+    description: 'Watch 8 short ScopeSync walkthroughs covering Agency Overview, Client Portal, Sales, Proposals, Scope, Tasks, Delivery, and Team.',
+  },
 };
 
 export default function DemosPage() {

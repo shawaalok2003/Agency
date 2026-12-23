@@ -25,6 +25,11 @@ export const metadata: Metadata = {
   description:
     'A complete plain-English text guide to every feature in ScopeSync: CRM pipeline, proposals and e-sign, locked scopes, tasks, Gantt, time and margin tracking, client portal, invoicing, team ops, reports, AI Studio, and integrations.',
   alternates: { canonical: 'https://scopesync.buildsteadstudio.com/guide' },
+  openGraph: {
+    url: 'https://scopesync.buildsteadstudio.com/guide',
+    title: 'Feature Guide — Everything in ScopeSync',
+    description: 'Plain-English step-by-step guide to CRM, proposals, locked scopes, tasks, client portals, invoicing, time tracking, reports, AI Studio, and integrations.',
+  },
 };
 
 interface GuideSection {
